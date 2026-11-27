@@ -89,8 +89,10 @@
   width: 1px;
   background: var(--surface-inset);
 }
-.portfolio-risk-checks .risk-bar:hover,
 .portfolio-risk-checks .risk-bar:focus-within { border-color: var(--hairline-strong); }
+@media (hover: hover) and (pointer: fine) {
+  .portfolio-risk-checks .risk-bar:hover { border-color: var(--hairline-strong); }
+}
 .portfolio-risk-checks .risk-bar--lower .risk-reading > strong,
 .portfolio-risk-checks .risk-status--lower { color: var(--risk-positive); }
 .portfolio-risk-checks .risk-bar--watch .risk-reading > strong,

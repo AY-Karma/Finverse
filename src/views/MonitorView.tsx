@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { PullToRefresh } from './PullToRefresh'
 import { holdingIdentity } from '../monitor'
 import { useMonitor } from '../useMonitor'
 import { useStore } from '../useStore'
@@ -69,6 +70,7 @@ export function MonitorView({ onRequestImport, initialQuery = '' }: { onRequestI
     <header className="mp-hero"><div className="mp-hero-main">
       <div><h1 className="page-title">Monitor</h1><p>{controller.allowExternalData ? 'Your news, market calendar and watches.' : 'Market data paused · reload this tab'}</p></div>
       <button className="mp-button" type="button" disabled={controller.refreshing || !controller.allowExternalData} onClick={() => { void controller.refresh(); refreshEvents() }}>{controller.refreshing ? 'Refreshing prices…' : 'Refresh prices'}</button>
+      <PullToRefresh onRefresh={() => { refreshEvents(); return controller.refresh() }} disabled={controller.refreshing || !controller.allowExternalData} />
     </div></header>
     <nav className="mp-section-links" aria-label="Monitor sections"><a href="#monitor-news-heading">News</a><a href="#monitor-calendar">Calendar</a><a href="#monitor-watch-rules">Watches</a></nav>
     <div className="mp-content-flow" data-has-portfolio="true">

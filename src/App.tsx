@@ -1,4 +1,4 @@
-import { Activity, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Activity, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { loadedView, loadView } from './viewModules'
 import { NAVIGATE_ANCHOR_EVENT } from './views/MonitorCalendar'
 import type { Position } from './types'
@@ -11,6 +11,8 @@ import { ActionIcon } from './views/ActionIcon'
 import { MarketStoriesEntry } from './views/MarketStoriesEntry'
 import { NotFound } from './NotFound'
 import { loadIpos } from './ipos'
+import { installSheetDismiss } from './sheetDismiss'
+import { installTouchTitles } from './touchTitles'
 
 
 const PortfolioImportDialog = lazy(() => import('./views/PortfolioImportDialog').then((module) => ({ default: module.PortfolioImportDialog })))
@@ -28,6 +30,11 @@ const NAV: { id: View; label: string }[] = [
   { id: 'settings', label: 'Settings' },
 ]
 
+function scrollToTop() {
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
+}
+
 export default function App({ initialView }: { initialView: View }) {
   const [view, setView] = useState<View>(initialView)
   const [notFound, setNotFound] = useState(false)
@@ -42,6 +49,26 @@ export default function App({ initialView }: { initialView: View }) {
   const { settings } = useStore()
 
   const [viewError, setViewError] = useState<View | null>(null)
+
+  // Each screen keeps its own scroll position, like the tabs of a phone app.
+  const scrollPositions = useRef(new Map<View, number>())
+  const shownView = useRef(view)
+  const restoreScroll = useRef(true)
+  const rememberScroll = (restore: boolean) => {
+    scrollPositions.current.set(shownView.current, window.scrollY)
+    restoreScroll.current = restore
+  }
+  useLayoutEffect(() => {
+    if (shownView.current === view) return
+    shownView.current = view
+    if (restoreScroll.current) window.scrollTo(0, scrollPositions.current.get(view) ?? 0)
+  }, [view])
+
+  useEffect(() => {
+    const removeSheetDismiss = installSheetDismiss()
+    const removeTouchTitles = installTouchTitles()
+    return () => { removeSheetDismiss(); removeTouchTitles() }
+  }, [])
   const navigation = useRef(0)
 
   // A screen opens only once its code is ready, so it never appears as a placeholder that is swapped later.
@@ -59,6 +86,7 @@ export default function App({ initialView }: { initialView: View }) {
     if (nextView === 'holdings') setMonitorQuery('')
     setResearchReturn(false)
     setNotFound(false)
+    rememberScroll(!anchor)
     setView(nextView)
     // An already-open screen reacts to its anchor (for example a Monitor calendar tab).
     if (anchor) window.setTimeout(() => window.dispatchEvent(new CustomEvent(NAVIGATE_ANCHOR_EVENT, { detail: anchor })))
@@ -114,6 +142,7 @@ export default function App({ initialView }: { initialView: View }) {
       const show = () => {
         if (request !== navigation.current) return
         setVisitedViews((visited) => visited.has(route.view) ? visited : new Set([...visited, route.view]))
+        rememberScroll(!window.location.hash)
         setView(route.view)
       }
       loadView(route.view).then(show, () => { setViewError(route.view); show() })
@@ -181,7 +210,7 @@ function AppShell({ view, navigate, highlightsEntry, children }: { view: View; n
       <a className="skip-link" href="#main-content">Skip to content</a>
       <aside className="sidebar">
         <div className="sidebar-head">
-          <button className="brand brand--home" type="button" onClick={() => navigate('overview')} title="Go to Overview">
+          <button className="brand brand--home" type="button" onClick={() => view === 'overview' ? scrollToTop() : navigate('overview')} title="Go to Overview">
             <img className="brand-mark" src="/favicon.svg?v=2" alt="" width={30} height={30} />
             <div>
               <div className="brand-name">Finverse</div>
@@ -221,7 +250,7 @@ function AppShell({ view, navigate, highlightsEntry, children }: { view: View; n
               onPointerEnter={() => preloadView(item.id, settings.allowExternalData)}
               onFocus={() => preloadView(item.id, settings.allowExternalData)}
               onTouchStart={() => preloadView(item.id, settings.allowExternalData)}
-              onClick={() => navigate(item.id)}
+              onClick={() => view === item.id ? scrollToTop() : navigate(item.id)}
             >
               <span className="nav-item-icon"><ActionIcon name={item.id} /></span>
               <span className="nav-item-label">

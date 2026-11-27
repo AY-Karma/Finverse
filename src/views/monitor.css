@@ -20,15 +20,15 @@
 .mp-hero { margin-bottom: var(--sp-xl); }
 .mp-section-links { display: flex; flex-wrap: wrap; gap: 20px; border-bottom: 1px solid var(--hairline); margin-bottom: 20px; }
 .mp-section-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink-muted); font-size: 14px; text-decoration: none; }
-.mp-section-links a:hover { color: var(--mp-accent); }
+@media (hover: hover) and (pointer: fine) { .mp-section-links a:hover { color: var(--mp-accent); } }
 #monitor-news-heading, #monitor-calendar, #monitor-watch-rules { scroll-margin-top: 24px; }
 .mp-hero-main { display: flex; justify-content: space-between; gap: 24px; align-items: end; }
 .mp-kicker { color: var(--ink-subtle); font-size: 14px; font-weight: 500; letter-spacing: 0; }
 .mp-hero-main p { margin-top: 8px; color: var(--ink-subtle); font-size: 14px; }
 .mp-button, .mp-page .mp-section-head > button, .mp-page .mp-actions > button:not([class]) { display: inline-flex; justify-content: center; align-items: center; gap: 7px; min-height: 40px; border: 1px solid var(--hairline-strong); border-radius: 7px; padding: 7px 12px; background: var(--surface-2); color: var(--ink); font-size: 14px; font-weight: 500; line-height: 1.4; white-space: nowrap; transition: background .15s, border-color .15s; }
-.mp-button:hover, .mp-page .mp-section-head > button:hover, .mp-page .mp-actions > button:not([class]):hover { background: var(--surface-3); border-color: color-mix(in srgb, var(--mp-accent) 45%, var(--hairline-strong)); }
+@media (hover: hover) and (pointer: fine) { .mp-button:hover, .mp-page .mp-section-head > button:hover, .mp-page .mp-actions > button:not([class]):hover { background: var(--surface-3); border-color: color-mix(in srgb, var(--mp-accent) 45%, var(--hairline-strong)); } }
 .mp-text-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 6px 0; border: 0; background: transparent; color: var(--ink-muted); font-size: 14px; line-height: 1.4; }
-.mp-text-button:hover { color: var(--ink); }
+@media (hover: hover) and (pointer: fine) { .mp-text-button:hover { color: var(--ink); } }
 .mp-panel { min-width: 0; overflow: hidden; border: 1px solid var(--hairline); border-radius: var(--r-lg); background: var(--surface-1); }
 .mp-panel > section { min-width: 0; }
 .mp-section-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 18px 20px 16px; }
@@ -85,18 +85,19 @@
 .mp-rule-menu { position: relative; flex-shrink: 0; }
 .mp-rule-menu summary { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 1px solid var(--hairline-strong); border-radius: 6px; background: var(--surface-2); color: var(--ink-muted); list-style: none; cursor: pointer; }
 .mp-rule-menu summary::-webkit-details-marker { display: none; }
-.mp-rule-menu summary:hover, .mp-rule-menu[open] summary { background: var(--surface-3); color: var(--ink); }
+.mp-rule-menu[open] summary { background: var(--surface-3); color: var(--ink); }
+@media (hover: hover) and (pointer: fine) { .mp-rule-menu summary:hover { background: var(--surface-3); color: var(--ink); } }
 .mp-rule-menu summary svg { width: 18px; height: 18px; }
 .mp-rule-menu-actions { position: absolute; right: 0; top: 43px; display: grid; min-width: 140px; gap: 3px; z-index: 3; padding: 5px; border: 1px solid var(--hairline-strong); border-radius: 8px; background: var(--surface-2); box-shadow: 0 8px 24px #0003; }
 .mp-page .mp-rule-menu-actions button { display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 7px 10px; border: 0; border-radius: 5px; background: transparent; color: var(--ink); font-size: 14px; text-align: left; }
-.mp-page .mp-rule-menu-actions button:hover { background: var(--surface-3); }
+@media (hover: hover) and (pointer: fine) { .mp-page .mp-rule-menu-actions button:hover { background: var(--surface-3); } }
 .mp-dialog { width: min(480px, calc(100vw - 32px)); max-height: calc(100dvh - 40px); margin: auto; padding: 24px; overflow-y: auto; border: 1px solid var(--hairline-strong); border-radius: 12px; background: var(--surface-1); color: var(--ink); box-shadow: 0 20px 80px #0005; }
 .mp-dialog::backdrop { background: #0009; backdrop-filter: blur(3px); }
 .mp-dialog h2 { font-size: 23px; font-weight: 550; letter-spacing: -.03em; line-height: 1.4; }
 .mp-dialog > p, .mp-dialog form > p { color: var(--ink-muted); font-size: 15px; line-height: 1.6; }
 .mp-dialog .mp-section-head { padding: 0 0 9px; }
 .mp-icon-button { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; min-width: 40px; min-height: 40px; border: 1px solid var(--hairline-strong); border-radius: 7px; background: var(--surface-2); color: var(--ink); font-size: 20px !important; }
-.mp-icon-button:hover { background: var(--surface-3); }
+@media (hover: hover) and (pointer: fine) { .mp-icon-button:hover { background: var(--surface-3); } }
 .mp-form { display: grid; gap: 17px; margin-top: 0; }
 .mp-field { display: flex; flex-direction: column; gap: 7px; color: var(--ink-muted); font-size: 15px; }
 .mp-field input, .mp-field select, .mp-field textarea { min-width: 0; width: 100%; min-height: 44px; padding: 9px 11px; border: 1px solid var(--hairline-strong); border-radius: 7px; background: var(--surface-2); color: var(--ink); font-size: 16px; }
@@ -125,7 +126,7 @@
   .mp-section-links { margin-bottom: var(--sp-md); }
   .mp-section-links a { justify-content: center; min-height: 44px; padding: 8px 2px; border-radius: 6px 6px 0 0; }
   .mp-section-head { padding: 14px 14px 12px; }
-  .mp-section-links a:hover { background: var(--surface-2); }
+  @media (hover: hover) and (pointer: fine) { .mp-section-links a:hover { background: var(--surface-2); } }
   #monitor-news-heading, #monitor-calendar, #monitor-watch-rules { scroll-margin-top: 128px; }
   .mp-hero-main { flex-wrap: nowrap; align-items: center; gap: 12px; }
   .mp-hero-main > div { flex: 1; min-width: 0; }
@@ -148,17 +149,17 @@
 .mp-content-flow[data-has-portfolio='false'] { grid-template-columns: minmax(0, 1fr); }
 .mp-section-note { padding: 14px 20px 18px; color: var(--ink-muted); font-size: 14px; line-height: 1.6; }
 .mp-show-more { display: block; width: calc(100% - 40px); min-height: 40px; margin: 12px 20px; padding: 6px 10px; border: 1px solid var(--hairline-strong); border-radius: 6px; background: var(--surface-2); color: var(--ink-muted); font-size: 14px; }
-.mp-show-more:hover { color: var(--ink); background: var(--surface-3); }
+@media (hover: hover) and (pointer: fine) { .mp-show-more:hover { color: var(--ink); background: var(--surface-3); } }
 .mp-small-action, .mp-company-link { min-height: 36px; padding: 4px 0; border: 0; background: transparent; color: var(--mp-accent); font-size: 14px; text-align: left; }
 .mp-company-link { min-height: 26px; font-size: 14px; font-weight: 550; overflow-wrap: anywhere; }
-.mp-small-action:hover, .mp-company-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) { .mp-small-action:hover, .mp-company-link:hover { text-decoration: underline; text-underline-offset: 3px; } }
 .mp-rule-state--waiting { color: var(--mp-amber) !important; }
 .mp-rule-state--unavailable { color: var(--ink-muted) !important; }
 .mp-agenda-event { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 3px 12px; padding: 12px 20px; border-top: 1px solid var(--hairline); }
 .mp-agenda-event > time, .mp-reminder-date { grid-row: span 2; padding-top: 5px; color: var(--ink-muted); font-family: var(--font-mono); font-size: 14px; }
 .mp-agenda-event > div:not(.mp-reminder-date) { min-width: 0; grid-column: 2; }
 .mp-agenda-event a { display: block; color: var(--ink); font-size: 14px; line-height: 1.6; text-decoration: none; overflow-wrap: anywhere; }
-.mp-agenda-event a:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) { .mp-agenda-event a:hover { text-decoration: underline; text-underline-offset: 3px; } }
 .mp-agenda-event span { display: block; color: var(--ink-subtle); font-family: var(--font-body); font-size: 14px; }
 .mp-agenda-event strong { color: var(--ink); font-size: 14px; font-weight: 550; overflow-wrap: anywhere; }
 .mp-agenda-event > .mp-small-action { grid-column: 2; justify-self: start; }
@@ -171,8 +172,10 @@
 .pa-inactive-reminders .mp-agenda-event > div { grid-column: 1; }
 .pa-inactive-reminders .mp-agenda-event > .mp-reminder-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; align-self: center; grid-column: 2; grid-row: 1; gap: 12px; }
 .mp-reminder-actions .mp-reminder-delete { color: var(--ink-subtle); }
-.mp-reminder-actions .mp-reminder-delete:hover,
 .mp-reminder-actions .mp-reminder-delete:focus-visible { color: var(--semantic-danger); }
+@media (hover: hover) and (pointer: fine) {
+  .mp-reminder-actions .mp-reminder-delete:hover { color: var(--semantic-danger); }
+}
 .mp-feature-head { gap: 12px; border-bottom: 1px solid var(--hairline); background: color-mix(in srgb, var(--mp-accent) 3%, var(--surface-1)); }
 .mp-feature-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .mp-heading-mark { display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px; border-radius: 8px; background: color-mix(in srgb, var(--mp-accent) 10%, var(--surface-1)); color: var(--mp-accent); }
@@ -180,7 +183,7 @@
 .mp-page .mp-section-head > .mp-reminder-action, .mc-action > .mp-reminder-action { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; gap: 8px; min-height: 38px; padding: 8px 12px; border-color: color-mix(in srgb, var(--mp-accent) 28%, var(--hairline-strong)); background: color-mix(in srgb, var(--mp-accent) 7%, var(--surface-1)); color: var(--ink); line-height: 1.2; }
 .mp-reminder-action svg { display: block; flex: 0 0 14px; width: 14px; height: 14px; color: var(--mp-accent); }
 .mp-reminder-action > span { white-space: nowrap; }
-.mp-page .mp-section-head > .mp-reminder-action:hover:not(:disabled) { border-color: var(--mp-accent); background: color-mix(in srgb, var(--mp-accent) 12%, var(--surface-1)); }
+@media (hover: hover) and (pointer: fine) { .mp-page .mp-section-head > .mp-reminder-action:hover:not(:disabled) { border-color: var(--mp-accent); background: color-mix(in srgb, var(--mp-accent) 12%, var(--surface-1)); } }
 .mp-page .mp-section-head > .mp-reminder-action:disabled, .mc-action > .mp-reminder-action:disabled { color: var(--ink-muted); border-color: var(--hairline); background: var(--surface-2); }
 .mp-reminder-action:disabled svg { color: var(--ink-subtle); }
 .mp-agenda-list { position: relative; padding: 4px 0; }
@@ -188,7 +191,8 @@
 .mp-agenda-event--official { --mp-event-accent: var(--mp-accent); position: relative; grid-template-columns: 48px minmax(0, 1fr); gap: 14px; padding-top: 16px; padding-bottom: 16px; border-top: 0; transition: background .16s; }
 .mp-agenda-event--official[data-kind='dividend'] { --mp-event-accent: var(--mp-amber); }
 .mp-agenda-event--official[data-kind='corporate-action'] { --mp-event-accent: var(--chart-value); }
-.mp-agenda-event--official:hover, .mp-agenda-event--official:focus-within { background: color-mix(in srgb, var(--mp-event-accent) 3%, transparent); }
+.mp-agenda-event--official:focus-within { background: color-mix(in srgb, var(--mp-event-accent) 3%, transparent); }
+@media (hover: hover) and (pointer: fine) { .mp-agenda-event--official:hover { background: color-mix(in srgb, var(--mp-event-accent) 3%, transparent); } }
 .mp-agenda-event--official > .mp-calendar-date { position: relative; display: flex; flex-direction: column; align-items: center; align-self: start; gap: 2px; grid-row: auto; padding: 7px 4px 8px; border: 1px solid color-mix(in srgb, var(--mp-event-accent) 24%, var(--hairline)); border-radius: 9px; background: color-mix(in srgb, var(--mp-event-accent) 7%, var(--surface-2)); font-family: var(--font-mono); }
 .mp-calendar-date > span { color: var(--mp-event-accent); font-size: 14px; font-weight: 550; letter-spacing: .07em; text-transform: uppercase; }
 .mp-calendar-date > strong { color: var(--ink); font-family: var(--font-mono); font-size: 25px; font-weight: 550; line-height: 1.2; letter-spacing: -.06em; }
@@ -200,16 +204,17 @@
 .mp-event-body .mp-event-remind { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; margin-top: 10px; padding: 5px 9px; border: 1px solid var(--hairline-strong); border-radius: 6px; background: var(--surface-2); color: var(--ink-muted); transition: color .16s, border-color .16s, background .16s; }
 .mp-event-remind .action-icon { width: 13px; height: 13px; }
 .mp-event-remind > span { color: inherit; font-size: 14px; }
-.mp-event-body .mp-event-remind:hover { color: var(--mp-event-accent); border-color: color-mix(in srgb, var(--mp-event-accent) 40%, var(--hairline-strong)); background: color-mix(in srgb, var(--mp-event-accent) 5%, var(--surface-2)); text-decoration: none; }
+@media (hover: hover) and (pointer: fine) { .mp-event-body .mp-event-remind:hover { color: var(--mp-event-accent); border-color: color-mix(in srgb, var(--mp-event-accent) 40%, var(--hairline-strong)); background: color-mix(in srgb, var(--mp-event-accent) 5%, var(--surface-2)); text-decoration: none; } }
 .mp-section-more { display: flex; justify-content: center; align-items: center; gap: 9px; width: 100%; min-height: 46px; padding: 10px 20px; border: 0; border-top: 1px solid var(--hairline); background: transparent; color: var(--ink-muted); font-size: 14px; transition: color .16s, background .16s; }
-.mp-section-more:hover { color: var(--mp-accent); background: var(--surface-2); }
+@media (hover: hover) and (pointer: fine) { .mp-section-more:hover { color: var(--mp-accent); background: var(--surface-2); } }
 .mp-section-more > span { color: var(--mp-accent); }
 .mp-updates-scroll { max-height: clamp(260px, 46dvh, 420px); overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: var(--ink) transparent; border-radius: 0 0 var(--r-lg) var(--r-lg); }
 .mp-updates-scroll::-webkit-scrollbar-thumb { background: var(--ink); }
 .mp-updates-scroll:focus-visible { outline: 2px solid var(--mp-accent); outline-offset: -2px; }
 .mc-company .mp-updates-scroll article { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; row-gap: 2px; padding: 12px 20px; border-bottom: 1px solid var(--hairline); transition: background .16s; }
 .mc-company .mp-updates-scroll article:last-child { border-bottom: 0; }
-.mc-company .mp-updates-scroll article:hover, .mc-company .mp-updates-scroll article:focus-within { background: color-mix(in srgb, var(--mp-accent) 3%, transparent); }
+.mc-company .mp-updates-scroll article:focus-within { background: color-mix(in srgb, var(--mp-accent) 3%, transparent); }
+@media (hover: hover) and (pointer: fine) { .mc-company .mp-updates-scroll article:hover { background: color-mix(in srgb, var(--mp-accent) 3%, transparent); } }
 .mp-filing-meta { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; grid-column: 1; gap: 3px 12px; min-width: 0; }
 .mp-filing-meta .mp-company-link { min-height: 27px; padding: 0; color: var(--ink); font-size: 14px; font-weight: 600; }
 .mp-filing-meta > span { color: var(--ink-subtle); font-size: 14px; }
@@ -217,8 +222,8 @@
 .mp-filing-link > span:first-child { min-width: 0; }
 .mp-filing-open { display: grid; place-items: center; flex-shrink: 0; width: 24px; height: 24px; margin-top: -1px; border-radius: 5px; color: var(--ink-subtle); transition: background .16s, color .16s; }
 .mp-filing-open .action-icon { width: 13px; height: 13px; }
-.mp-filing-link:hover > span:first-child { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
-.mp-filing-link:hover .mp-filing-open { color: var(--mp-accent); background: color-mix(in srgb, var(--mp-accent) 10%, var(--surface-2)); }
+@media (hover: hover) and (pointer: fine) { .mp-filing-link:hover > span:first-child { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; } }
+@media (hover: hover) and (pointer: fine) { .mp-filing-link:hover .mp-filing-open { color: var(--mp-accent); background: color-mix(in srgb, var(--mp-accent) 10%, var(--surface-2)); } }
 .mp-company-dialog { width: min(520px, calc(100vw - 32px)); }
 .mp-context-observation { display: flex; flex-direction: column; gap: 5px; margin-top: 12px !important; color: var(--ink-muted); font-size: 14px; }
 .mp-context-observation strong { color: var(--ink); font-family: var(--font-mono); font-size: 23px; font-weight: 550; }
@@ -227,7 +232,7 @@
 .mp-context-events { margin-top: 24px; }
 .mp-context-events h3 { font-size: 14px; }
 .mp-context-events a { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--hairline); color: var(--ink); font-size: 14px; text-decoration: none; }
-.mp-context-events a:hover { text-decoration: underline; }
+@media (hover: hover) and (pointer: fine) { .mp-context-events a:hover { text-decoration: underline; } }
 .mp-context-events small { color: var(--ink-subtle); font-size: 14px; }
 .mp-context-research { margin-top: 24px; }
 @media (max-width: 640px) {
@@ -242,7 +247,7 @@
 /* Layout polish (17 Nov 2026): quiet header action, desktop without jump links, one card-header style, bounded news. */
 .mp-hero-main { align-items: center; }
 .mp-hero-main > .mp-button { min-height: 36px; padding: 6px 12px; background: transparent; color: var(--ink-muted); font-size: 14px; }
-.mp-hero-main > .mp-button:hover:not(:disabled) { color: var(--ink); }
+@media (hover: hover) and (pointer: fine) { .mp-hero-main > .mp-button:hover:not(:disabled) { color: var(--ink); } }
 .mp-content-flow .mn-feed-scroll { max-height: clamp(320px, 58dvh, 560px); }
 .mp-rules-note { padding: 10px 20px 14px; color: var(--ink-subtle); font-size: 14px; }
 .mp-rule-list:empty + .mp-empty, .mp-watch-rules .mp-empty { align-items: start; padding: 14px 20px 4px; text-align: left; font-size: 14px; }
@@ -261,7 +266,7 @@
 
 /* Sidebar polish (17 Nov 2026): one header-action style, lighter IPO status and disclaimer, compact upcoming rows. */
 .mp-page .mp-section-head > button, .mp-page .mp-section-head > .mp-reminder-action, .mc-action > .mp-reminder-action { min-height: 36px; padding: 0 12px; border: 1px solid var(--hairline-strong); border-radius: 8px; background: transparent; color: var(--ink); font-size: 14px; font-weight: 500; }
-.mp-page .mp-section-head > button:hover:not(:disabled), .mp-page .mp-section-head > .mp-reminder-action:hover:not(:disabled), .mc-action > .mp-reminder-action:hover:not(:disabled) { border-color: color-mix(in srgb, var(--mp-accent) 45%, var(--hairline-strong)); background: var(--surface-2); color: var(--ink); }
+@media (hover: hover) and (pointer: fine) { .mp-page .mp-section-head > button:hover:not(:disabled), .mp-page .mp-section-head > .mp-reminder-action:hover:not(:disabled), .mc-action > .mp-reminder-action:hover:not(:disabled) { border-color: color-mix(in srgb, var(--mp-accent) 45%, var(--hairline-strong)); background: var(--surface-2); color: var(--ink); } }
 .mp-source-issues > summary { padding: 12px 20px; }
 .mp-section-note + .mp-source-issues, .mp-agenda-list + .mp-source-issues { border-top: 1px solid var(--hairline); }
 .mp-page .mi-availability { margin: 14px var(--mi-inset) 6px !important; font-size: 14px; }
@@ -301,7 +306,7 @@
 .mc-when { color: var(--ink-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mc-region { justify-self: start; padding: 0 5px; border: 1px solid var(--hairline-strong); border-radius: 4px; color: var(--ink-muted); font-size: 12px; font-weight: 600; line-height: 18px; }
 .mc-title { min-width: 0; color: var(--ink); font-size: 15px; font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; text-decoration: none; }
-.mc-title:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) { .mc-title:hover { text-decoration: underline; text-underline-offset: 3px; } }
 .mc-figures { display: flex; gap: 12px; color: var(--ink-subtle); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mc-figures strong { color: var(--ink-muted); font-weight: 500; }
 .mc-note, .mc-empty { margin: 0; padding: 14px 20px 4px; color: var(--ink-muted); font-size: 14px; }

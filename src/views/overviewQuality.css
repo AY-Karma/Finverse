@@ -55,7 +55,7 @@
 @media (hover: hover) and (pointer: fine) {
   .ledger-page-button:hover:not(:disabled) { background: var(--surface-2); color: var(--ink); }
 }
-.ledger-toolbar .ledger-sort-menu > summary:hover { background: transparent; }
+@media (hover: hover) and (pointer: fine) { .ledger-toolbar .ledger-sort-menu > summary:hover { background: transparent; } }
 
 @media (min-width: 801px) {
   .panel--ledger .ledger-head { display: flex; flex-wrap: wrap; column-gap: 8px; }

@@ -24,7 +24,7 @@
 .rd-list-head > span { font-size: 14px; color: var(--rd-muted); }
 .rd-holding-list { flex: 1; min-height: 0; contain: size; overflow-y: auto; scrollbar-width: thin; }
 .rd-holding { display: flex; align-items: center; gap: 12px; width: 100%; padding: 17px 14px; min-height: 76px; border: 0; border-bottom: 1px solid var(--hairline); background: transparent; color: var(--ink); text-align: left; font: inherit; cursor: pointer; box-shadow: inset 3px 0 transparent; }
-.rd-holding:hover { background: var(--surface-2); }
+@media (hover: hover) and (pointer: fine) { .rd-holding:hover { background: var(--surface-2); } }
 .rd-holding[aria-current='true'] { background: color-mix(in srgb, var(--primary) 8%, var(--surface-1)); box-shadow: inset 3px 0 var(--primary-hover); }
 .rd-holding-copy { display: grid; min-width: 0; gap: 6px; flex: 1; }
 .rd-holding-copy strong { font-size: 14px; line-height: 1.45; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -85,7 +85,7 @@
 .rd-source strong { font-size: 14px; font-weight: 550; }
 .rd-source span span { color: var(--rd-muted); font-size: 14px; line-height: 1.6; }
 .rd-source small { color: var(--rd-muted); font-size: 14px; line-height: 1.6; }
-.rd-source:hover strong { text-decoration: underline; text-underline-offset: 4px; }
+@media (hover: hover) and (pointer: fine) { .rd-source:hover strong { text-decoration: underline; text-underline-offset: 4px; } }
 .rd-external { display: inline-flex; color: var(--rd-muted); }
 .rd-callout { padding: 14px 16px; background: var(--surface-2); border-left: 2px solid var(--primary-hover); color: var(--rd-muted); font-size: 14px; line-height: 1.7; margin: 12px 0 0; border-radius: 0 var(--r-sm) var(--r-sm) 0; }
 .rd-dossier-foot { padding: 22px 28px; border-top: 1px solid var(--hairline-strong); background: color-mix(in srgb, var(--surface-2) 45%, var(--surface-1)); }
@@ -161,7 +161,7 @@
 .rd-watch-head { display: flex; align-items: center; gap: 16px; }
 .rd-watch-head h4 { margin: 0; font-size: 14px; font-weight: 600; }
 .rd-watch-action { min-height: 36px; padding: 4px 0; border: 0; background: transparent; color: var(--primary-hover); font: 500 14px var(--font-body); cursor: pointer; }
-.rd-watch-action:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) { .rd-watch-action:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; } }
 .rd-watch-action:disabled { color: var(--ink-subtle); cursor: not-allowed; }
 .rd-watch-list { display: grid; gap: 2px; margin: 4px 0 0; padding: 0; list-style: none; }
 .rd-watch-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 40px; }
@@ -179,10 +179,11 @@
 .rd-watch-menu-actions { display: inline-flex; align-items: center; gap: 2px; animation: rd-watch-reveal .18s cubic-bezier(.23, 1, .32, 1); }
 .rd-watch-menu-actions[hidden] { display: none; }
 .rd-watch-menu-actions .rd-watch-action { min-height: 30px; padding: 0 10px; border-radius: 999px; color: var(--ink); text-decoration: none; }
-.rd-watch-menu-actions .rd-watch-action:hover:not(:disabled) { background: var(--surface-3); text-decoration: none; }
+@media (hover: hover) and (pointer: fine) { .rd-watch-menu-actions .rd-watch-action:hover:not(:disabled) { background: var(--surface-3); text-decoration: none; } }
 .rd-watch-menu-actions .rd-watch-delete { color: var(--pct-down); }
 .rd-watch-more { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--rd-muted); cursor: pointer; }
-.rd-watch-more:hover, .rd-watch-more[aria-expanded='true'] { background: var(--surface-3); color: var(--ink); }
+.rd-watch-more[aria-expanded='true'] { background: var(--surface-3); color: var(--ink); }
+@media (hover: hover) and (pointer: fine) { .rd-watch-more:hover { background: var(--surface-3); color: var(--ink); } }
 .rd-watch-more svg { width: 16px; height: 16px; }
 @keyframes rd-watch-reveal { from { opacity: 0; transform: translateX(8px); } }
 @media (prefers-reduced-motion: reduce) { .rd-watch-menu-actions { animation: none; } }

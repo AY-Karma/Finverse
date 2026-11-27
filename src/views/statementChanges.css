@@ -2,7 +2,7 @@
 .statement-changes--unread { border-color: color-mix(in srgb, var(--primary) 45%, var(--hairline-strong)); background: color-mix(in srgb, var(--primary) 9%, var(--surface-1)); }
 .statement-changes > summary { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto 16px; align-items: center; gap: 12px; padding: 16px; cursor: pointer; color: var(--ink); list-style: none; }
 .statement-changes > summary::-webkit-details-marker { display: none; }
-.statement-changes > summary:hover { background: color-mix(in srgb, var(--primary) 5%, transparent); }
+@media (hover: hover) and (pointer: fine) { .statement-changes > summary:hover { background: color-mix(in srgb, var(--primary) 5%, transparent); } }
 .statement-changes > summary > .action-icon { width: 18px; height: 18px; color: var(--primary-hover); }
 .statement-change-copy { display: grid; gap: 4px; min-width: 0; }
 .statement-change-copy strong { font-size: 13px; font-weight: 550; }

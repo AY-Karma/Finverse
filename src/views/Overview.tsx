@@ -1,4 +1,5 @@
 import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { PullToRefresh } from './PullToRefresh'
 import { combinedPositionMembers, computePortfolioStats, effectivePrice as livePriceOf, formatCurrency, formatPercent, gainTone, hasSupportedValuationCurrency, isLiveQuote, positionPnl, positionPnlPct, positionValue, quoteKey, signedCurrency } from '../valuation'
 import { useStore } from '../useStore'
 import { numberFormatter } from '../formatters'
@@ -407,6 +408,7 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
                 </svg>
               </button>
               </span>
+              <PullToRefresh onRefresh={onManualRefresh} disabled={refreshing || refreshCoolingDown || positions.length === 0 || navOnly} />
             </div>
           </div>
           <div className="overview-meta">
