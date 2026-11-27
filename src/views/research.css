@@ -121,7 +121,10 @@
 }
 @media (max-width: 768px) {
   .rd-dossier-head h2 { font-size: 22px; }
-  .research-desk { gap: 16px; }
+  .research-desk { gap: 12px; }
+  .rd-holding { min-height: 64px; padding: 10px 14px; }
+  .rd-holding-copy { gap: 2px; }
+  .rd-filter { padding-block: 5px; }
   .rd-tabs { gap: 22px; }
   .rd-section-head { flex-direction: column; }
   .rd-metrics dd { font-size: 19px; }

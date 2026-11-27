@@ -121,14 +121,17 @@
 }
 @media (max-width: 640px) {
   .mp-section-links { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
-  .mp-section-links a { justify-content: center; min-height: 48px; padding: 10px 2px; border-radius: 6px 6px 0 0; }
+  .mp-hero { margin-bottom: var(--sp-md); }
+  .mp-section-links { margin-bottom: var(--sp-md); }
+  .mp-section-links a { justify-content: center; min-height: 44px; padding: 8px 2px; border-radius: 6px 6px 0 0; }
+  .mp-section-head { padding: 14px 14px 12px; }
   .mp-section-links a:hover { background: var(--surface-2); }
   #monitor-news-heading, #monitor-calendar, #monitor-watch-rules { scroll-margin-top: 128px; }
   .mp-hero-main { flex-wrap: nowrap; align-items: center; gap: 12px; }
   .mp-hero-main > div { flex: 1; min-width: 0; }
   .mp-content-flow { gap: 16px; }
-  .mp-content-flow .mn-panel .mn-head { padding: 15px 16px 13px; }
-  .mp-content-flow .mn-panel .mn-story { padding: 14px 16px; }
+  .mp-content-flow .mn-panel .mn-head { padding: 14px 14px 12px; }
+  .mp-content-flow .mn-panel .mn-story { padding: 12px 14px; }
   .mp-content-flow .mn-panel .mn-story-title { font-size: 14px; }
   .mp-page button { min-height: 44px; }
   .mp-rule-menu summary { width: 44px; height: 44px; }

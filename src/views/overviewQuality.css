@@ -107,12 +107,13 @@
 @media (max-width: 768px) {
   .ledger-sort-menu > summary { scroll-margin-top: 124px; }
   .overview-head .overview-heading { order: 0; }
-  .overview-title-row > .page-title { margin-top: 0; }
+  .overview-title-row > .page-title { margin-top: 0; font-size: 28px; }
   .scoreboard--session-only .score,
-  .overview-market-strip .ticker-item { padding: 14px 6px; }
+  .overview-market-strip .ticker-item { padding: 12px 6px; }
   .scoreboard--session-only .score-value,
-  .overview-market-strip .ticker-val,
-  .overview-market-strip .ticker-delta { font-size: 18px; }
+  .overview-market-strip .ticker-val { font-size: 17px; }
+  /* Change and percentage share one line under the index value. */
+  .overview-market-strip .ticker-delta { font-size: 14px; }
   .overview-market-strip .ticker-quote { gap: 6px; }
   .scoreboard--session-only .score-label,
   .overview-market-strip .ticker-sym { font-weight: 500; }
@@ -120,8 +121,8 @@
   .overview-market-strip .ticker-delta { font-weight: 400; }
   .scoreboard--session-only .score-foot { font-size: 12px; }
   .ledger-table-scroll { display: none; }
-  .ledger-mobile-row { grid-template-columns: minmax(0, 1fr) max-content; gap: 12px; padding: 16px; }
-  .ledger-mobile-value { overflow: visible; text-overflow: clip; font-size: 16px; letter-spacing: 0; }
+  .ledger-mobile-row { grid-template-columns: minmax(0, 1fr) max-content; gap: 12px; padding: 12px 14px; }
+  .ledger-mobile-value { overflow: visible; text-overflow: clip; font-size: 15px; letter-spacing: 0; }
   .ledger-mobile-name,
   .ledger-mobile-value { font-weight: 500; }
   .ledger-mobile-primary--right > .ledger-mobile-secondary { overflow: visible; text-overflow: clip; font-size: 14px; }
@@ -135,7 +136,7 @@
   .ledger-mobile-row--static.ledger-mobile-row--fund { cursor: pointer; }
   .ledger-fund-detail .table--nested td::before { font-size: 14px; }
   .ledger-mobile-row--static .ledger-mobile-name,
-  .ledger-mobile-row--static .ledger-mobile-value { font-size: 16px; line-height: 1.4; }
+  .ledger-mobile-row--static .ledger-mobile-value { font-size: 15px; line-height: 1.4; }
   .ledger-mobile-row--static .ledger-mobile-primary--right { padding-right: 0; }
   .ledger-mobile-row--static .ledger-mobile-primary--right > .ledger-mobile-secondary { line-height: 1.5; }
   .ledger-mobile-detail > div:not(.ledger-members) > span,
@@ -149,7 +150,7 @@
   .overview-market-strip .ticker-item { padding-inline: 4px; }
   .scoreboard--session-only .score-value,
   .overview-market-strip .ticker-val,
-  .overview-market-strip .ticker-delta { font-size: 16px; }
+  .overview-market-strip .ticker-val { font-size: 16px; }
 }
 /* Holdings that include SIP instalments estimated since the last import. */
 .sip-est-marker { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px solid var(--hairline-strong); border-radius: 999px; color: var(--ink-muted); font: 500 12px/18px var(--font-body); letter-spacing: 0; vertical-align: 1px; white-space: nowrap; cursor: help; }

@@ -253,7 +253,9 @@
   .settings-save-status, .settings-page .workspace-recovery > .hint,
   .imported-portfolio-date, .import-source-files .import-source-action, .folio-facts dt,
   .listing-review-copy > span,
-  .data-handling-card p { font-size: 16px; }
+  .data-handling-card p { font-size: 15px; }
+  .setting-copy strong, .data-handling-card h4 { font-size: 16px; }
+  .settings-index-control .select-control-trigger { height: 44px; font-size: 16px; }
   .imported-portfolio-head { flex-wrap: wrap; row-gap: 6px; column-gap: 10px; }
   .imported-portfolio-copy h3 { flex: 1 0 calc(100% - 32px); }
   .imported-portfolio-head > .import-health { margin-left: 0; }
@@ -271,7 +273,7 @@
   .listing-item-header { margin-bottom: 8px; gap: 8px; }
   .listing-item-actions { gap: 8px; }
   .listing-review .instrument-review-item .listing-item-actions > button { min-height: 44px; }
-  .settings-page { gap: 28px; }
+  .settings-page { gap: 20px; }
   .settings-page .holdings-manage > .manage-actions { width: 100%; }
   .setting-row { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px; }
   .setting-row--appearance { grid-template-columns: minmax(0, 1fr); gap: 12px; }
