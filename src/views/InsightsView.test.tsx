@@ -152,6 +152,33 @@ it('keeps the last applied custom contribution results through incomplete dates 
   expect(state.history).toHaveBeenCalledOnce()
 })
 
+it('applies a custom start date from a touch picker only when the picker closes', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-11-04T18:00:00+05:30'))
+  const matchMedia = window.matchMedia
+  window.matchMedia = vi.fn().mockReturnValue({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }) as unknown as typeof window.matchMedia
+  try {
+    state.history.mockResolvedValue([{ date: '2026-09-30', close: 100 }, { date: '2026-11-04', close: 110 }])
+    await renderInsights([])
+    const period = container.querySelector<HTMLSelectElement>('[aria-label="Return contribution period"]')!
+    await act(async () => { period.value = 'custom'; period.dispatchEvent(new Event('change', { bubbles: true })) })
+    const input = container.querySelector<HTMLInputElement>('[aria-label="Contribution start date"]')!
+    document.body.append(container)
+    input.focus()
+    for (const day of ['2026-10-01', '2026-10-02', '2026-10-03']) await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, day)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect(state.history).not.toHaveBeenCalled()
+    expect(input.value).toBe('2026-10-03')
+    await act(async () => input.blur())
+    expect(state.history).toHaveBeenCalledOnce()
+  } finally {
+    container.remove()
+    window.matchMedia = matchMedia
+  }
+})
+
 it('opens import from the empty insights landing without fetching market data', async () => {
   const onRequestImport = vi.fn()
   await renderInsights([], [], [])
