@@ -14,6 +14,7 @@ import type { View } from '../useStore'
 import { MarketRefreshStatus } from './MarketRefreshStatus'
 import { quoteRefreshIssueText, resolveYahooSymbol } from '../live'
 import { MarketCalendar } from './MarketCalendar'
+import { MARKET_MOOD_ANCHOR, MarketMoodLine } from './MarketMood'
 import { ActionIcon } from './ActionIcon'
 import { SegmentBar } from './SegmentBar'
 import { PortfolioWelcome } from './PortfolioWelcome'
@@ -415,6 +416,7 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
             <MarketRefreshStatus externalEnabled={settings.allowExternalData}
               now={marketNow}
               issue={refreshError || marketDataIssue} issueRole={refreshError ? 'alert' : 'status'} />
+            <MarketMoodLine enabled={settings.allowExternalData} onOpen={() => onGoTo('insights', MARKET_MOOD_ANCHOR)} />
             <MarketCalendar now={marketNow} />
           </div>
         </div>

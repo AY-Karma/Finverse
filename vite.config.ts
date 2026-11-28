@@ -9,6 +9,7 @@ import { handleNseListingsRequest } from './api/nseListings'
 import { handleMarketCapRequest } from './api/marketCap'
 import { handleIpoApiRequest } from './api/ipos'
 import { handleEconomicCalendarRequest } from './api/economicCalendar'
+import { handleMarketMoodRequest } from './api/marketMood'
 
 function localMarketDataApi(): Plugin {
   const handlers = new Map([
@@ -21,6 +22,7 @@ function localMarketDataApi(): Plugin {
     ['/api/ipos', handleIpoApiRequest],
     ['/api/ipoGmpHistory', handleIpoApiRequest],
     ['/api/economicCalendar', handleEconomicCalendarRequest],
+    ['/api/marketMood', handleMarketMoodRequest],
   ])
   return {
     name: 'finverse-local-market-data-api',

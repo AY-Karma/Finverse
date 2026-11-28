@@ -1265,11 +1265,6 @@ body {
   gap: var(--sp-lg);
   container-type: inline-size;
 }
-.portfolio-allocation {
-  min-width: 0;
-  padding-top: var(--sp-lg);
-  border-top: 1px solid var(--hairline);
-}
 .portfolio-performance { min-width: 0; }
 .portfolio-performance .panel-head { margin-bottom: 18px; }
 .portfolio-performance .panel-head-titles { padding-right: 0; }
@@ -1324,88 +1319,6 @@ body {
   .portfolio-performance .insight-chart-metric--value { grid-column: 1 / -1; }
   .portfolio-performance .insight-chart-metric--value strong { font-size: 30px; }
 }
-/* ============ Allocation card ============ */
-.alloc-empty {
-  padding: 24px 0;
-  font-size: 13px;
-}
-.alloc-split {
-  display: grid;
-  min-width: 0;
-}
-.alloc-half {
-  min-width: 0;
-}
-
-/* Top half: allocation donut + live legend */
-.alloc-top {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: center;
-  gap: var(--sp-md);
-  width: 100%;
-  padding: 0 0 var(--sp-sm);
-}
-.alloc-donut {
-  position: relative;
-  justify-self: center;
-  width: min(100%, 220px);
-  aspect-ratio: 1;
-}
-.alloc-donut svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.alloc-ring-center {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-  text-align: center;
-}
-.alloc-ring-core {
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 4px;
-  /* Fixed box: idle and hovered states fill the same footprint. */
-  width: 118px;
-  height: 84px;
-}
-.alloc-ring-core span {
-  max-width: 108px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--ink-subtle);
-  font: 500 10px var(--font-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.alloc-ring-core span.ring-sym {
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--ink);
-}
-.alloc-ring-core strong {
-  font-size: 26px;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
-}
-.alloc-ring-core small {
-  color: var(--ink-tertiary);
-  font: 400 11px var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}
-@container (max-width: 450px) {
-  .alloc-top { grid-template-columns: minmax(0, 1fr); gap: var(--sp-sm); }
-  .alloc-donut { width: min(65cqi, 210px); }
-  .portfolio-allocation .scope-switch { width: 100%; margin-left: 0; }
-  .portfolio-allocation .scope-btn { flex: 1; min-height: 36px; padding-inline: 6px; font-size: 13px; white-space: nowrap; }
-}
 .view-loading {
   display: grid;
   place-items: center;
@@ -1434,75 +1347,6 @@ body {
   font-size: 12px;
 }
 
-/* Allocation map tiles (insights) */
-.allocation-map-wrap {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  gap: 12px;
-}
-.allocation-map {
-  display: flex;
-  flex-wrap: wrap;
-  align-content: stretch;
-  gap: 4px;
-}
-.allocation-tile {
-  position: relative;
-  display: grid;
-  flex-grow: 1;
-  flex-shrink: 0;
-  align-content: space-between;
-  min-width: 0;
-  min-height: 58px;
-  padding: 9px;
-  overflow: hidden;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: var(--surface-2);
-  color: var(--ink);
-  text-align: left;
-  transition: border-color 120ms ease;
-}
-.allocation-tile:focus-visible,
-.allocation-tile--active {
-  border-color: var(--ink-subtle);
-  outline: none;
-}
-@media (hover: hover) and (pointer: fine) {
-  .allocation-tile:hover {
-    border-color: var(--ink-subtle);
-    outline: none;
-  }
-}
-.allocation-tile strong,
-.allocation-tile span {
-  position: relative;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.allocation-tile strong { font: 600 11px var(--font-mono); }
-.allocation-tile span { color: var(--ink-muted); font-size: 11px; }
-.allocation-detail {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  padding: 10px;
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-md);
-  background: var(--surface-inset);
-}
-.allocation-detail > div {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-.allocation-detail strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 14px;
-}
 
 /* ============ Insights ============ */
 .insight-grid {
@@ -1511,10 +1355,6 @@ body {
   gap: var(--sp-md);
 }
 .insight-panel { min-width: 0; }
-.insight-panel--allocation {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-}
 .insight-panel--wide { grid-column: span 2; }
 .insight-chart { height: 390px; min-height: 340px; }
 .insight-chart-readout {
@@ -3004,7 +2844,6 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
   .panel .scope-btn { font-size: 14px; }
   .market-calendar { font-size: 13px; }
   .market-calendar-toggle-hint { font-size: 12.5px; }
-  .allocation-detail strong { font-size: 15px; }
   .ledger-mobile-row[aria-expanded]:active { background: var(--surface-2); }
   .overview-heading { order: 1; }
   .overview-notices { transform: none; }
@@ -3083,7 +2922,6 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
   .insight-grid { grid-template-columns: 1fr; }
   .insight-panel--wide { grid-column: auto; }
   .contribution-columns { grid-template-columns: 1fr; }
-  .allocation-detail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .risk-bars { grid-template-columns: 1fr; }
   .insight-chart { height: 280px; min-height: 240px; }
   .insight-chart-metric { padding: 12px; }
@@ -3448,7 +3286,6 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
   :root .main .benchmark-menu summary { font-size: 14px; }
   :root .main .benchmark-menu-group > span { font-size: 13px; }
   :root .main .benchmark-menu-group button { font-size: 15px; }
-  :root .main .allocation-detail .score-label { font-size: 14px; }
   :root .main .contribution-title { font-size: 14px; }
   :root .main .hint { font-size: 13px; }
 }

@@ -13,3 +13,8 @@
 .market-contribution-head + .hint + .contribution-columns { margin-top: 12px; }
 .contributor-empty { height: auto; min-height: 96px; padding: 24px 16px; }
 @media (max-width: 600px) { .contribution-period-control { margin-left: 0; } .contribution-period-control input, .contribution-period-control select { font-size: 16px; height: 40px; } .contribution-period-control input { width: 160px; } }
+
+/* What moved your portfolio: price movers or period contribution, as its own Insights panel. */
+.insight-panel--movers .contribution-bars { gap: 8px; }
+.insight-panel--movers .contribution-row { gap: 4px; padding-block: 2px; }
+.insights-page .insight-panel--movers .contribution-track { height: 8px; }
