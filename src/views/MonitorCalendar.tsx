@@ -57,7 +57,7 @@ export function MonitorCalendar({ tab, onTab, hasPortfolio, action, children }: 
   return <section className="mp-panel mc-panel" id="monitor-calendar" aria-label="Market calendar">
     <div className="mc-head">
       <div className="mc-tabs" role="tablist" aria-label="Market calendar">
-        {tabs.map((item) => <button type="button" role="tab" key={item} id={`${id}-${item}`} aria-selected={tab === item} aria-controls={`${id}-panel`} tabIndex={tab === item ? 0 : -1} onClick={() => onTab(item)} onKeyDown={move} aria-label={LABELS[item]}><span className="mc-label">{LABELS[item]}</span><span className="mc-label-short" aria-hidden="true">{SHORT_LABELS[item]}</span></button>)}
+        {tabs.map((item) => <button type="button" role="tab" key={item} id={`${id}-${item}`} aria-selected={tab === item} aria-controls={`${id}-panel`} tabIndex={tab === item ? 0 : -1} onClick={() => onTab(item)} onKeyDown={move}><span className="mc-label">{LABELS[item]}</span><span className="mc-label-short">{SHORT_LABELS[item]}</span></button>)}
       </div>
       {action && <div className="mc-action">{action}</div>}
     </div>

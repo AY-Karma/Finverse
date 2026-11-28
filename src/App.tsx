@@ -202,8 +202,26 @@ export default function App({ initialView }: { initialView: View }) {
   )
 }
 
+// Phones held sideways are wide enough for the desktop shell but too short for its sidebar: show it as an icon rail.
+const LANDSCAPE_PHONE = '(min-width: 769px) and (max-height: 500px) and (pointer: coarse)'
+
+function useMediaQuery(query: string) {
+  const [matches, setMatches] = useState(() => window.matchMedia?.(query).matches ?? false)
+  useEffect(() => {
+    const list = window.matchMedia?.(query)
+    if (!list) return
+    const update = () => setMatches(list.matches)
+    update()
+    list.addEventListener('change', update)
+    return () => list.removeEventListener('change', update)
+  }, [query])
+  return matches
+}
+
 function AppShell({ view, navigate, highlightsEntry, children }: { view: View; navigate: (view: View, anchor?: string) => void; highlightsEntry: ReactNode; children: ReactNode }) {
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [collapsedByUser, setSidebarCollapsed] = useState(false)
+  const landscapePhone = useMediaQuery(LANDSCAPE_PHONE)
+  const sidebarCollapsed = collapsedByUser || landscapePhone
   const { settings, setSettings } = useStore()
   return (
     <div className={`app-shell${sidebarCollapsed ? ' app-shell--collapsed' : ''}`}>
@@ -234,11 +252,11 @@ function AppShell({ view, navigate, highlightsEntry, children }: { view: View; n
         <nav className="nav" id="workspace-navigation" aria-label="Workspace">
           <div className="nav-heading">
             <span className="nav-label">Workspace</span>
-            <button type="button" className="sidebar-toggle" onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
+            {!landscapePhone && <button type="button" className="sidebar-toggle" onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
               aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               aria-expanded={!sidebarCollapsed} aria-controls="workspace-navigation">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M9 3v18" /><path className="sidebar-toggle-chevron" d="m16 8-4 4 4 4" /></svg>
-            </button>
+            </button>}
           </div>
           {NAV.map((item) => (
             <button

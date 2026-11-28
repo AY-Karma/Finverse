@@ -50,8 +50,8 @@ function IpoSelector<T extends string>({ value, onChange, label, options }: { va
       : (index + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length
     options[next]?.focus()
   }}>
-    <button ref={trigger} type="button" className="mi-board-trigger" aria-label={label} aria-describedby={`${id}-value`} aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>
-      <span id={`${id}-value`}>{options.find((option) => option.value === value)?.label}</span>
+    <button ref={trigger} type="button" className="mi-board-trigger" aria-label={`${label}: ${options.find((option) => option.value === value)?.label ?? ''}`} aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>
+      <span>{options.find((option) => option.value === value)?.label}</span>
       <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m6 8 4 4 4-4" /></svg>
     </button>
     {open && <div className="mi-board-menu" id={id} role="listbox" aria-label={label}>

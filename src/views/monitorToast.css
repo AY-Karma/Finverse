@@ -12,3 +12,4 @@
   .mp-toast, .mp-toast--closing { transform: none; transition-property: opacity; }
   @starting-style { .mp-toast { transform: none; } }
 }
+@media (pointer: coarse) { .mp-toast-dismiss { min-width: 44px; min-height: 44px; } }

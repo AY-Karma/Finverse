@@ -357,3 +357,10 @@
   .portfolio-welcome--monitor .portfolio-welcome-main { grid-template-columns: minmax(0, 1fr); gap: 36px; }
   .portfolio-welcome--monitor .portfolio-welcome-copy { padding-top: 0; }
 }
+
+/* Touch targets on phones: segmented periods get a 44px hit area; short tab labels stay wide enough to hit. */
+@media (pointer: coarse) {
+  .mp-page .mc-panel .mi-periods button { position: relative; }
+  .mp-page .mc-panel .mi-periods button::after { content: ''; position: absolute; inset: min(0px, calc((100% - 44px) / 2)); background: none; }
+  .mp-page .mc-tabs > button { min-width: 44px; }
+}

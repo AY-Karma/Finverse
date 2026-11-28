@@ -72,7 +72,7 @@ function expectPrivateWatch() {
 }
 
 async function openTab(label: string) {
-  const tab = [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((item) => item.getAttribute('aria-label') === label)
+  const tab = [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((item) => item.querySelector('.mc-label')?.textContent === label)
   expect(tab, `Tab: ${label}`).toBeDefined()
   await act(async () => { tab!.click() })
 }
@@ -100,7 +100,7 @@ describe('single-page Monitor', () => {
     await act(async () => root.render(<MonitorView onRequestImport={importHoldings} />))
     expect(container.querySelector('[data-news-identity]')).toBeNull()
     expect(container.querySelector('.mp-monitor-sidebar')).toBeNull()
-    expect([...container.querySelectorAll('[role="tab"]')].map((tab) => tab.getAttribute('aria-label'))).toEqual(['IPOs', 'Economic calendar'])
+    expect([...container.querySelectorAll('[role="tab"]')].map((tab) => tab.querySelector('.mc-label')?.textContent)).toEqual(['IPOs', 'Economic calendar'])
     const calendar = container.querySelector('#monitor-calendar')!
     expect(calendar.querySelector('[data-ipo-panel]')?.getAttribute('data-allowed')).toBe('true')
     expect(calendar.closest('.portfolio-welcome--monitor')).not.toBeNull()
@@ -115,7 +115,7 @@ describe('single-page Monitor', () => {
     await rerender()
     expect(container.querySelector('.portfolio-welcome')).toBeNull()
     expect(container.querySelector('[data-news-identity]')).not.toBeNull()
-    expect([...container.querySelectorAll('[role="tab"]')].map((tab) => tab.getAttribute('aria-label'))).toEqual(['IPOs', 'Economic calendar', 'Company updates'])
+    expect([...container.querySelectorAll('[role="tab"]')].map((tab) => tab.querySelector('.mc-label')?.textContent)).toEqual(['IPOs', 'Economic calendar', 'Company updates'])
     expect(loadMarketEvents).not.toHaveBeenCalled()
     await openTab('Company updates')
     expect(loadMarketEvents).toHaveBeenCalledOnce()
@@ -135,7 +135,7 @@ describe('single-page Monitor', () => {
 
   it('loads each tab only when it is opened and remembers the choice', async () => {
     await renderWatch()
-    expect(container.querySelector('[role="tab"][aria-selected="true"]')?.getAttribute('aria-label')).toBe('IPOs')
+    expect(container.querySelector('[role="tab"][aria-selected="true"] .mc-label')?.textContent).toBe('IPOs')
     expect(container.querySelector('[data-ipo-panel]')).not.toBeNull()
     expect(loadMarketEvents).not.toHaveBeenCalled()
     await openTab('Economic calendar')
@@ -292,7 +292,7 @@ describe('single-page Monitor', () => {
     await act(async () => { root.unmount() })
     root = createRoot(container)
     await rerender()
-    expect(container.querySelector('[role="tab"][aria-selected="true"]')?.getAttribute('aria-label')).toBe('Company updates')
+    expect(container.querySelector('[role="tab"][aria-selected="true"] .mc-label')?.textContent).toBe('Company updates')
     expect(container.textContent).not.toContain('Old results reminder')
     expect(container.querySelector('.pa-inactive-reminders')?.textContent).toContain('Inactive dividend reminder')
     expect(container.querySelector('.mp-personal-reminders')?.textContent).toContain('Active review reminder')

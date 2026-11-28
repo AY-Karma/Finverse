@@ -244,7 +244,7 @@
 .data-handling-grid { display: grid; }
 .data-handling-card { min-width: 0; padding: 16px 20px; }
 .data-handling-card + .data-handling-card { border-top: 1px solid var(--hairline); }
-.data-handling-card h4 { color: var(--ink); font-size: 18px; font-weight: 550; }
+.data-handling-card h3 { color: var(--ink); font-size: 18px; font-weight: 550; }
 .data-handling-card p { color: var(--ink-subtle); font-size: 16px; line-height: 1.6; }
 @media (max-width: 768px) {
   .settings-layout { margin-block: 0; }
@@ -255,7 +255,7 @@
   .imported-portfolio-date, .import-source-files .import-source-action, .folio-facts dt,
   .listing-review-copy > span,
   .data-handling-card p { font-size: 15px; }
-  .setting-copy strong, .data-handling-card h4 { font-size: 16px; }
+  .setting-copy strong, .data-handling-card h3 { font-size: 16px; }
   .settings-index-control .select-control-trigger { height: 44px; font-size: 16px; }
   .imported-portfolio-head { flex-wrap: wrap; row-gap: 6px; column-gap: 10px; }
   .imported-portfolio-copy h3 { flex: 1 0 calc(100% - 32px); }

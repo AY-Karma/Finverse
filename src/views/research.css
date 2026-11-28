@@ -154,7 +154,8 @@
 .rd-sources-preview > summary { color: var(--rd-muted); font-size: 14px; padding-block: 6px; cursor: pointer; }
 .rd-sources-preview[open] > summary { margin-bottom: 12px; }
 .rd-dossier-foot .rd-foot-actions { margin-top: 0; }
-@media (max-width: 768px) { .rd-filter select { min-height: 32px; font-size: 16px; } .rd-search input { font-size: 16px; } .rd-metrics dd { overflow-wrap: normal; } }
+/* Phones: each filter is one 44px row with its label inline, like the Sort row, instead of a label stacked over a field. */
+@media (max-width: 768px) { .rd-filter select { min-height: 44px; font-size: 16px; } .rd-filter { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 6px; padding-block: 0; } .rd-search input { font-size: 16px; } .rd-metrics dd { overflow-wrap: normal; } }
 
 /* Watch rules for the selected holding */
 .rd-watch { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--hairline); font-size: 14px; }

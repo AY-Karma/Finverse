@@ -43,7 +43,8 @@ async function render(allowed = true, props: Omit<Parameters<typeof MonitorIpos>
 async function click(label: string) {
   const button = [...container.querySelectorAll<HTMLButtonElement>('button')]
     .find((candidate) => {
-      if (candidate.getAttribute('aria-label') === label) return true
+      const name = candidate.getAttribute('aria-label')
+      if (name === label || name?.startsWith(`${label}: `)) return true
       const copy = candidate.cloneNode(true) as HTMLElement
       copy.querySelectorAll('[aria-hidden="true"]').forEach((element) => element.remove())
       return copy.textContent?.trim() === label
@@ -138,7 +139,7 @@ describe('Monitor IPOs', () => {
     await render(true, { onWatch, watchedIds: ['xflot:alpha'] })
     await click('Sort IPOs'); await click('GMP: highest')
     await click('Upcoming')
-    expect(container.querySelector('[aria-label="Sort IPOs"]')).toBeNull()
+    expect(container.querySelector('[aria-label^="Sort IPOs"]')).toBeNull()
     expect(upcomingRows()).toHaveLength(4)
     await click('View all 6 IPOs')
     expect(upcomingRows().map((row) => row.querySelector('.mi-name')?.textContent)).toEqual([
@@ -152,7 +153,7 @@ describe('Monitor IPOs', () => {
     expect(loadIpoGmpHistory).not.toHaveBeenCalled()
     expect(onWatch).not.toHaveBeenCalled()
     await click('Open')
-    expect(container.querySelector('[aria-label="Sort IPOs"]')).not.toBeNull()
+    expect(container.querySelector('[aria-label^="Sort IPOs"]')).not.toBeNull()
   })
 
   it('requires an announced closing date and does not offer last-day watches for past IPOs', async () => {
@@ -273,7 +274,7 @@ describe('Monitor IPOs', () => {
     const options = () => [...container.querySelectorAll<HTMLButtonElement>('[role="option"]')]
     await act(async () => { options().find((option) => option.textContent === 'SME')!.click() })
     expect(container.querySelector('[role="listbox"]')).toBeNull()
-    expect(document.activeElement).toBe(container.querySelector('[aria-label="IPO board"]'))
+    expect(document.activeElement).toBe(container.querySelector('.mi-board-trigger'))
     expect(rowButtons()).toHaveLength(1)
     expect(rowButtons()[0].getAttribute('aria-label')).toContain('Company sme-open')
     await click('Upcoming')
@@ -287,7 +288,7 @@ describe('Monitor IPOs', () => {
   it('supports keyboard navigation and dismisses the board menu without changing the filter', async () => {
     setFeed([issue('main'), issue('sme', { board: 'SME' })])
     await render()
-    const trigger = container.querySelector<HTMLButtonElement>('button[aria-label="IPO board"]')!
+    const trigger = container.querySelector<HTMLButtonElement>('.mi-board-trigger')!
     const key = async (value: string) => act(async () => {
       document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: value, bubbles: true }))
     })

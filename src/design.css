@@ -3410,3 +3410,61 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
 .skeleton-rows > div:nth-child(3) i { animation-delay: .3s; }
 @keyframes skeleton-pulse { 50% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .skeleton-rows i { animation: none; } }
+
+/* ============ Touch targets ============
+   Compact controls keep their look; on touch screens an invisible pseudo-element grows each hit area to
+   44px (Apple HIG) without moving anything. The inset only expands sides that are shorter than 44px. */
+@media (pointer: coarse) {
+  :where(.brand--home, .scope-btn, .segmented-control button, .interactive-trend-latest, .risk-help, .icon-btn, .benchmark-menu summary, .market-calendar-details summary) { position: relative; }
+  :is(.brand--home, .scope-btn, .segmented-control button, .interactive-trend-latest, .risk-help, .icon-btn, .benchmark-menu summary)::after,
+  .market-calendar-details summary::before {
+    content: '';
+    position: absolute;
+    inset: min(0px, calc((100% - 44px) / 2));
+  }
+  /* The segmented frame clips its children; let the hit areas through and keep the rounded ends. */
+  .segmented-control { overflow: visible; }
+  .segmented-control button:first-child { border-radius: 5px 0 0 5px; }
+  .segmented-control button:last-child { border-radius: 0 5px 5px 0; }
+  /* A narrow scrolling pill must not scroll vertically because of the taller hit areas. */
+  .panel-head .scope-switch { overflow-y: hidden; }
+  :is(select, input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'])) { min-height: 44px; }
+  .btn, .input, .select { min-height: 44px; }
+}
+
+/* ============ Phone reading sizes ============
+   Labels that name a value, tab and menu text, and status chips meet the 14px floor; footnotes stay 12–13px. */
+@media (max-width: 768px) {
+  :root .main .overview-review-note { font-size: 14px; }
+  :root .main .score-foot { font-size: 13px; }
+  :root .main .segmented-control button { font-size: 14px; }
+  :root .main .insight-chart-metric > span,
+  :root .main .portfolio-performance .insight-chart-metric small,
+  :root .main .insight-chart-metric small { font-size: 14px; }
+  :root .main .interactive-trend-latest { font-size: 13px; }
+  :root .main .section-index { font-size: 12.5px; }
+  :root .main .risk-status, :root .main .risk-daily-limit { font-size: 13px; }
+  :root .main .comparison-periods .scope-btn { font-size: 14px; }
+  :root .main .benchmark-menu summary { font-size: 14px; }
+  :root .main .benchmark-menu-group > span { font-size: 13px; }
+  :root .main .benchmark-menu-group button { font-size: 15px; }
+  :root .main .allocation-detail .score-label { font-size: 14px; }
+  :root .main .contribution-title { font-size: 14px; }
+  :root .main .hint { font-size: 13px; }
+}
+
+/* Short phones (SE-class): slimmer header and tab bar so content keeps the screen. */
+@media (max-width: 768px) and (max-height: 700px) {
+  :root { --tabbar-h: calc(53px + env(safe-area-inset-bottom, 0px)); --shell-head-h: calc(42px + env(safe-area-inset-top, 0px)); }
+  .sidebar { padding-block: calc(3px + env(safe-area-inset-top, 0px)) 3px; }
+  .nav { padding-top: 2px; }
+  .nav-item { min-height: 46px; }
+}
+
+/* Phones held sideways: the sidebar becomes an icon rail (App.tsx collapses it) with touch-sized rows. */
+@media (min-width: 769px) and (max-height: 500px) and (pointer: coarse) {
+  .sidebar { padding: max(8px, env(safe-area-inset-top, 0px)) 8px 8px max(8px, env(safe-area-inset-left, 0px)); gap: 8px; }
+  .sidebar > .nav { margin-top: 44px; }
+  .nav-item { min-height: 44px; }
+  .main { padding-right: max(var(--sp-xl), env(safe-area-inset-right, 0px)); }
+}
