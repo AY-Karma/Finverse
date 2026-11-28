@@ -4,6 +4,7 @@ import { hasCompatibleFundScheme, isMfSchemeMapping } from './fundSchemes'
 import { hasVerifiedNsePricing, normalizePosition } from './instruments'
 import { isNsePricingListing } from './nsePricingProtocol'
 import { MAX_IMPORT_FILE_BYTES } from './importLimits'
+import { randomId } from './randomId'
 const MAX_IMPORT_ROWS = 100_000
 const MAX_IMPORT_POSITIONS = 5_000
 const MAX_IMPORT_SHEETS = 20
@@ -526,7 +527,7 @@ function parseEquityRows(rows: unknown[][], cols: Columns<FieldKey>, validation:
     const metadata = identityFields(row, cols)
 
     const position = prepareHolding({
-      id: crypto.randomUUID(),
+      id: randomId(),
       ticker: String(ticker).trim().toUpperCase(),
       name: cols.name != null ? String(row[cols.name] ?? '').trim() : '',
       // An equity-shaped header has already been detected. Broker exports
@@ -604,7 +605,7 @@ function parseMfRows(rows: unknown[][], cols: Columns<MfField>, validation: RowV
     }
 
     const position = prepareHolding({
-      id: crypto.randomUUID(),
+      id: randomId(),
       // Scheme name serves as the unique key (kept verbatim, not uppercased).
       ticker: schemeStr,
       name: schemeStr,

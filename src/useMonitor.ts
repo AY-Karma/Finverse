@@ -14,6 +14,7 @@ import {
   MONITOR_CHANGED, MONITOR_STORAGE_KEY, parseIpoWatch,
   type AlertState, type MonitorAlert, type RuleCondition,
 } from './monitor'
+import { randomId } from './randomId'
 
 function today(now: number): string {
   const date = new Date(now)
@@ -185,7 +186,7 @@ export function useMonitor() {
       ? { holdingId: watchSecurityKey(security), holding: security.name, instrumentIdentity: watchSecurityKey(security), security }
       : { holdingId: position!.id, holding: position!.name || position!.ticker || existing?.holding || 'Holding', instrumentIdentity: holdingIdentity(position!) }
     const rule = {
-      id: input.id ?? crypto.randomUUID(),
+      id: input.id ?? randomId(),
       ...target,
       condition: input.condition,
       threshold: input.threshold,
@@ -216,7 +217,7 @@ export function useMonitor() {
       return false
     }
     const reminder = {
-      id: crypto.randomUUID(),
+      id: randomId(),
       holding: position?.name || position?.ticker || 'Portfolio',
       holdingId: position?.id,
       title: input.title.trim().slice(0, 160),

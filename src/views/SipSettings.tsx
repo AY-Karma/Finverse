@@ -11,6 +11,7 @@ import { ActionIcon } from './ActionIcon'
 import { SipSelect } from './SipSelect'
 import { FundSchemeReview } from './FundSchemeReview'
 import './sipSettings.css'
+import { randomId } from '../randomId'
 
 type Scheme = { code: number; name: string; usesEquityCalendar: boolean }
 type Draft = { schemeCode: number; amount: string; day: number; start: string; provider: string; method: string }
@@ -108,7 +109,7 @@ export function SipSettings() {
     if (!scheme && !existing) { setError('Confirm this scheme before tracking a SIP.'); return }
     if (!isSipDate(draft.start) || draft.start < today) { setError('Choose today or a later date for the next instalment.'); return }
     const plan: SipPlan = {
-      id: existing?.id ?? crypto.randomUUID(), schemeCode: draft.schemeCode, schemeName: scheme?.name ?? existing!.schemeName,
+      id: existing?.id ?? randomId(), schemeCode: draft.schemeCode, schemeName: scheme?.name ?? existing!.schemeName,
       amount, day: draft.day, start: draft.start, provider: draft.provider, method: draft.method, paused: existing?.paused ?? false,
       ...(existing?.instalments ? { instalments: existing.instalments } : {}),
     }

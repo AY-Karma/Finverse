@@ -39,6 +39,7 @@ import {
   manualRefreshCheck,
   recordManualRefresh,
 } from './live'
+import { randomId } from './randomId'
 
 export type View = 'overview' | 'holdings' | 'insights' | 'research' | 'settings'
 
@@ -407,7 +408,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       const summary = importIdentitySummary(imported)
       return {
-        id: crypto.randomUUID(),
+        id: randomId(),
         fileName: file.name || 'Portfolio',
         positions: summary.normalized,
         duplicateCount: summary.duplicateCount,
