@@ -1,7 +1,10 @@
-import { dateFormatter, numberFormatter } from './formatters'
+import { numberFormatter } from './formatters'
 import { calculateHoldingMarketMoves, holdingMovePeriod, holdingMoveToday, type HoldingMarketMove, type HoldingPriceHistories } from './holdingMarketMoves'
 import type { InvestmentSnapshot } from './investmentWorkspace'
-import type { MarketStory, MarketStoryRow } from './marketStories'
+import { buildMarketStories, type MarketStory, type MarketStoryBenchmark, type MarketStoryRow } from './marketStories'
+import type { MarketMoodPayload } from './marketMood'
+import type { PeriodPositioning } from './periodPositioning'
+import { exposureStory, moodStory, positioningStory } from './marketContextStories'
 import { buildPeriodInsights } from './periodStoryInsights'
 import type { StoryEdition } from './recapSchedule'
 import { compareStatements } from './statementChanges'
@@ -61,37 +64,53 @@ function performanceStory(kind: 'winners' | 'laggards', moves: HoldingMarketMove
   }
 }
 
-export function recapClosingStory(edition: StoryEdition): MarketStory {
-  const from = new Date(`${edition.from}T00:00:00Z`)
-  const through = new Date(`${edition.through}T00:00:00Z`)
-  const end = dateFormatter({ day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(through)
-  const start = dateFormatter({
-    day: 'numeric', timeZone: 'UTC',
-    month: edition.from.slice(0, 7) !== edition.through.slice(0, 7) ? 'short' : undefined,
-    year: edition.from.slice(0, 4) !== edition.through.slice(0, 4) ? 'numeric' : undefined,
-  }).format(from)
-  const range = edition.from === edition.through ? end : `${start}–${end}`
-  return {
-    id: `covered:${edition.key}`, kind: 'covered', eyebrow: `${edition.label} recap`, title: "You're covered.",
-    metric: edition.id === 'monthly' ? dateFormatter({ month: 'long', timeZone: 'UTC' }).format(from) : range,
-    metricLabel: edition.id === 'monthly' ? '' : 'Your week, wrapped up.', tone: 'neutral', rows: [],
-    note: '', actionLabel: '', target: 'overview', from: edition.from, through: edition.through,
-  }
+export interface StoryExtras {
+  positioning?: PeriodPositioning
+  mood?: MarketMoodPayload | null
+  benchmarks?: MarketStoryBenchmark[]
+}
+
+const present = (stories: (MarketStory | undefined)[]) => stories.filter((story): story is MarketStory => !!story)
+const withLeader = (story: MarketStory) => story.metric ? story : undefined
+
+/** Market-wide slides that need no holdings: index moves, mood, then FII/DII positioning and India VIX as the closer. */
+function marketStories(snapshot: InvestmentSnapshot, histories: HoldingPriceHistories, edition: StoryEdition, today: string, extras: StoryExtras, recap: boolean) {
+  const label = recap ? `${edition.label} recap` : edition.label
+  const market = recap ? buildMarketStories(snapshot, histories, today, extras.benchmarks ?? [], { from: edition.from, through: edition.through, label: edition.label })
+    .filter((story) => story.kind === 'market') : []
+  // Mood is a current reading, so only the month-to-date Portfolio edition carries it; recaps describe a completed period.
+  return present([...market, recap ? undefined : moodStory(extras.mood, label), positioningStory(extras.positioning, label)])
+}
+
+/** The month-to-date Portfolio edition: holding insights first, then exposure, performers and the market. */
+export function buildPortfolioStories(snapshot: InvestmentSnapshot, histories: HoldingPriceHistories, edition: StoryEdition, today: string, extras: StoryExtras = {}): MarketStory[] {
+  const base = buildMarketStories(snapshot, histories, edition.through, extras.benchmarks ?? [])
+  if (!base.length) return []
+  const calculated = calculateHoldingMarketMoves(snapshot.positions, {}, histories, edition.from, edition.through)
+  const moves = calculated.rows.filter((row) => row.through >= edition.from)
+  const market = base.filter((story) => story.kind === 'market')
+  return [
+    ...base.filter((story) => story.kind !== 'market'),
+    ...present([exposureStory(snapshot, edition.label), withLeader(performanceStory('winners', moves, histories, edition)), withLeader(performanceStory('laggards', moves, histories, edition))]),
+    ...market,
+    ...marketStories(snapshot, histories, edition, today, extras, false),
+  ]
 }
 
 /** Completed-period insights use historical prices and recorded statement changes. */
-export function buildRecapStories(snapshot: InvestmentSnapshot, histories: HoldingPriceHistories, edition: StoryEdition, today: string, hideValues = false, events: MarketEvent[] = []): MarketStory[] {
+export function buildRecapStories(snapshot: InvestmentSnapshot, histories: HoldingPriceHistories, edition: StoryEdition, today: string, hideValues = false, events: MarketEvent[] = [], extras: StoryExtras = {}): MarketStory[] {
   if (!holdingMovePeriod('custom', edition.from, edition.through) || edition.through > today) return []
-  const closing = recapClosingStory(edition)
-  if (hideValues) return [closing]
-  if (!snapshot.positions.length) {
-    const updates = folioUpdates(snapshot, edition)
-    return updates ? [updates, closing] : [closing]
-  }
+  const market = marketStories(snapshot, histories, edition, today, extras, true)
+  if (hideValues) return market
+  if (!snapshot.positions.length) return present([folioUpdates(snapshot, edition), ...market])
   const insights = buildPeriodInsights(snapshot, histories, edition)
-  if (edition.id === 'weekly') return [...insights.slice(0, 1), ...buildWeeklyStories(snapshot, histories, edition, events), closing]
+  // Weekly keeps its own session and sector pages; Monthly owns the performer pages.
+  if (edition.id === 'weekly') return [...insights.slice(0, 1), ...buildWeeklyStories(snapshot, histories, edition, events), ...market]
   const calculated = calculateHoldingMarketMoves(snapshot.positions, {}, histories, edition.from, edition.through)
   const moves = calculated.rows.filter((row) => row.through >= edition.from)
   const updates = folioUpdates(snapshot, edition)
-  return [...insights.slice(0, updates ? 1 : 2), ...(updates ? [updates] : []), performanceStory('winners', moves, histories, edition), performanceStory('laggards', moves, histories, edition), closing]
+  return present([
+    ...insights.slice(0, updates ? 1 : 2), updates, performanceStory('winners', moves, histories, edition), performanceStory('laggards', moves, histories, edition),
+    ...market,
+  ])
 }

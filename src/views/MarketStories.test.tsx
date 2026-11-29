@@ -18,6 +18,8 @@ vi.mock('../useStore', () => ({ useStore: () => state.store }))
 vi.mock('../marketData', () => ({ BENCHMARKS: [{ id: 'nifty-50', label: 'NIFTY 50', symbol: '^NSEI' }, { id: 'sensex', label: 'Sensex', symbol: '^BSESN' }, { id: 'nifty-bank', label: 'NIFTY Bank', symbol: '^NSEBANK' }, { id: 'nifty-next-50', label: 'NIFTY Next 50', symbol: '^NSMIDCP' }, { id: 'nifty-midcap-50', label: 'NIFTY Midcap 50', symbol: '^NSEMDCP50' }], marketData: { history: state.history, benchmarkHistory: state.benchmarkHistory } }))
 vi.mock('../marketBriefing', async (importOriginal) => ({ ...await importOriginal<typeof import('../marketBriefing')>(), loadMarketBriefing: state.briefing }))
 vi.mock('../useMarketEvents', () => ({ useMarketEvents: state.events }))
+vi.mock('../useMarketMood', () => ({ useMarketMood: () => ({ mood: null, loading: false, failed: false, retry: () => {} }) }))
+vi.mock('../usePeriodPositioning', () => ({ usePeriodPositioning: () => ({ data: undefined, failed: false, ready: true, retry: () => {} }) }))
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
 const positions: Position[] = [{ id: 'tcs', ticker: 'TCS', name: 'Tata Consultancy Services', type: 'stock', exchange: 'NSE', currency: 'INR', sector: 'Technology', quantity: 10, invested: 1000, buyPrice: 100, lastPrice: 120 }]
@@ -153,7 +155,7 @@ describe('market highlights viewer', () => {
     expect(container.textContent).toContain(bridgeTitle)
     expect(container.querySelector('.personal-story--bridge')).not.toBeNull()
     expect(container.querySelector('.story-metric, .story-rows')).toBeNull()
-    expect(container.querySelectorAll('.story-progress button')).toHaveLength(4)
+    expect(container.querySelectorAll('.story-progress button')).toHaveLength(6)
     await next()
     expect(container.textContent).toContain(sessionTitle)
     expect(container.querySelector('.personal-session-day--selected')?.getAttribute('aria-label')).toContain('2026-10-28')
@@ -212,7 +214,7 @@ describe('market highlights viewer', () => {
     await click('Open your portfolio and market highlights')
     expect(container.querySelector('dialog')?.open).toBe(true)
     expect(container.querySelector('.story-content h2')?.textContent).toBe(sessionTitle)
-    expect(container.querySelectorAll('.story-progress button')).toHaveLength(4)
+    expect(container.querySelectorAll('.story-progress button')).toHaveLength(6)
     expect(state.history).toHaveBeenCalledTimes(requests)
   })
 
@@ -315,7 +317,7 @@ describe('market highlights viewer', () => {
     }))
     state.briefing.mockResolvedValue({ items, issues: [] })
     await render('Weekly', '2026-11-07')
-    expect(container.querySelectorAll('.story-progress button')).toHaveLength(4)
+    expect(container.querySelectorAll('.story-progress button')).toHaveLength(3)
     expect(container.textContent).toContain('RBI raises repo rate')
     expect(container.querySelector<HTMLAnchorElement>('.story-content h2 a')?.href).toBe(items[0].sourceUrl)
     expect(container.textContent).toContain('3 publishers')
@@ -325,16 +327,16 @@ describe('market highlights viewer', () => {
   })
 
   it.each([
-    { edition: 'Weekly', today: '2026-11-07', closing: '2026-11-06', count: 6 },
-    { edition: 'Monthly', today: '2026-11-01', closing: '2026-10-30', count: 7 },
-  ])('places news before portfolio data within the seven-story $edition limit', async ({ edition, today, closing, count }) => {
+    { edition: 'Weekly', today: '2026-11-07', closing: '2026-11-06', count: 5 },
+    { edition: 'Monthly', today: '2026-11-01', closing: '2026-10-30', count: 6 },
+  ])('places news before portfolio data within the $edition story limit', async ({ edition, today, closing, count }) => {
     insightFixture(edition === 'Weekly' ? 'weekly' : 'monthly')
     state.briefing.mockResolvedValue({ items: Array.from({ length: 12 }, (_, index) => ({ id: `recap-${index}`, title: `Global stock markets respond to policy announcement ${index}`, source: 'Publisher', sourceUrl: `https://publisher.test/${index}`, publishedAt: Date.parse(`${closing}T10:00:00Z`), topic: 'global', region: 'Global', coverage: 1, score: 0, matches: [] })), issues: [] })
     await render(edition, today)
     const progress = [...container.querySelectorAll<HTMLButtonElement>('.story-progress button')]
     expect(progress).toHaveLength(count)
     expect(container.querySelector('.story-content h2')?.textContent).toBe('Global stock markets respond to policy announcement 0')
-    const titles = edition === 'Weekly' ? [sessionTitle, 'Technology led the week.', "You're covered."] : [bridgeTitle, 'Your top performers.', 'Your worst performers.', "You're covered."]
+    const titles = edition === 'Weekly' ? [sessionTitle, 'Technology led the week.'] : [bridgeTitle, 'Your top performers.', 'Your worst performers.']
     for (const [index, title] of titles.entries()) {
       await act(async () => progress[index + 3].click())
       expect(container.querySelector('.story-content h2')?.textContent).toBe(title)
@@ -349,7 +351,7 @@ describe('market highlights viewer', () => {
       publishedAt: Date.parse(`2026-10-${String(day).padStart(2, '0')}T10:00:00Z`), topic: 'global', region: 'Global', coverage: 1, score: day === 1 || day === 29 ? 100 : 1, matches: [],
     })), issues: [] })
     await render('Monthly', '2026-11-01')
-    expect(container.querySelectorAll('.story-progress button')).toHaveLength(7)
+    expect(container.querySelectorAll('.story-progress button')).toHaveLength(6)
     expect(container.querySelector('.story-content h2')?.textContent).toBe('Global stocks respond to economic release 1')
     await next()
     expect(container.querySelector('.story-content h2')?.textContent).toBe('Global stocks respond to economic release 15')
@@ -404,7 +406,7 @@ describe('market highlights viewer', () => {
     })), issues: [] })
     await render('Weekly', '2026-11-07')
     expect(state.events).toHaveBeenLastCalledWith(expect.any(Array), true, false)
-    expect(container.querySelectorAll('.story-progress button')).toHaveLength(7)
+    expect(container.querySelectorAll('.story-progress button')).toHaveLength(6)
     const marker = [...container.querySelectorAll<HTMLButtonElement>('.story-progress button')].find((button) => button.getAttribute('aria-label')?.endsWith('Confirmed company events'))!
     expect(marker).toBeDefined()
     await act(async () => marker.click())
@@ -427,7 +429,7 @@ describe('market highlights viewer', () => {
     state.eventFeed = { events: [], issues: [{ source: 'NSE', message: 'Company dates are unavailable.' }], fetchedAt: 0, sourceFailed: true }
     await render('Weekly', '2026-11-07')
     expect(container.querySelector('.story-content h2')?.textContent).toBe(sessionTitle)
-    expect(container.querySelectorAll('.story-progress button')).toHaveLength(3)
+    expect(container.querySelectorAll('.story-progress button')).toHaveLength(2)
     const requests = state.history.mock.calls.length
     await click('Retry highlights')
     expect(state.eventsRefresh).toHaveBeenCalledOnce()

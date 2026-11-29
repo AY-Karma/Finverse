@@ -5,10 +5,14 @@
 }
 @media (hover: hover) and (pointer: fine) { .stories-entry:hover { background: var(--surface-2); } }
 .stories-entry:focus-visible { outline: 2px solid var(--primary-focus); outline-offset: 2px; }
-.stories-avatar { display: grid; place-items: center; flex: 0 0 42px; height: 42px; padding: 3px; border: 2px solid var(--primary-hover); border-radius: 50%; }
-.stories-avatar > span { display: grid; place-items: center; width: 100%; height: 100%; background: color-mix(in srgb, var(--primary) 12%, var(--surface-1)); border-radius: inherit; color: var(--primary-hover); }
-.stories-avatar svg { width: 23px; height: 23px; }
-.stories-entry--seen .stories-avatar { border-color: var(--ink-faint); border-style: dotted; }
+/* Highlights mark: a three-segment story ring (one per edition) around a rising line. Unread = blue ring, read = hairline. */
+.stories-avatar { display: grid; place-items: center; flex: 0 0 40px; height: 40px; color: var(--ink); }
+.stories-avatar svg { width: 100%; height: 100%; overflow: visible; }
+.stories-ring { stroke: var(--primary-hover); stroke-width: 2; stroke-linecap: round; transform: rotate(-84deg); transform-origin: 20px 20px; }
+.stories-glyph { stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.stories-glyph-tip { fill: var(--primary-hover); }
+.stories-entry--seen .stories-ring { stroke: var(--hairline-strong); stroke-width: 1.5; }
+.stories-entry--seen .stories-glyph-tip { fill: currentColor; }
 .stories-entry-copy { min-width: 0; display: grid; gap: 2px; }
 .stories-entry-copy strong { font-size: 12px; font-weight: 550; }
 .stories-entry-copy small { font-size: 11px; color: var(--ink-subtle); }
@@ -16,7 +20,7 @@
 .stories-loading { position: fixed; z-index: 50; bottom: 20px; left: 50%; transform: translateX(-50%); padding: 10px 16px; border: 1px solid var(--hairline-strong); background: var(--surface-2); border-radius: 8px; color: var(--ink); white-space: nowrap; }
 .app-shell--collapsed .stories-entry { justify-content: center; }
 .app-shell--collapsed .stories-entry-copy, .app-shell--collapsed .stories-entry-dot { display: none; }
-.overview-title-row > .stories-entry, .portfolio-welcome-topline > .stories-entry { display: none; }
+.overview-title-actions > .stories-entry, .portfolio-welcome-topline > .stories-entry { display: none; }
 .market-stories {
   --story-accent: #90b7ff; --story-art-back: #12233f;
   width: min(440px, calc(100vw - 32px)); max-width: none; height: min(820px, calc(100dvh - 40px));
@@ -78,12 +82,6 @@
 .story-update-action { flex-shrink: 0; font-size: 14px; font-weight: 550; line-height: 1.4; white-space: nowrap; }
 .story-update-action.story-tone--neutral { color: var(--story-accent); }
 .story-frame--updates .story-rows strong { max-width: none; font: 550 16px/1.4 var(--font-body); white-space: nowrap; overflow-wrap: normal; }
-.story-frame--covered .story-content { text-align: center; background: radial-gradient(ellipse at 50% 38%, color-mix(in srgb, var(--primary) 14%, transparent), transparent 58%), radial-gradient(ellipse at 85% 90%, color-mix(in srgb, var(--story-accent) 8%, transparent), transparent 55%); }
-.story-frame--covered h2 { align-self: center; margin-top: clamp(16px, 3cqh, 28px); }
-.story-frame--covered .story-art-stage { margin-block: var(--story-gap); }
-.story-frame--covered .story-metric { display: flex; flex-direction: column-reverse; gap: var(--story-gap); margin-bottom: clamp(16px, 4cqh, 32px); }
-.story-frame--covered .story-metric > strong { color: var(--story-accent); font-size: clamp(28px, 7vw, 38px); letter-spacing: -.035em; }
-.story-frame--covered .story-metric > span { line-height: 1.6; }
 .story-row-bar { grid-column: 1 / -1; display: block; height: 3px; background: var(--hairline); }
 .story-row-bar i { display: block; height: 100%; background: currentColor; opacity: .7; }
 .story-row-bar.story-tone--neutral { color: var(--story-accent); }
@@ -98,12 +96,11 @@
 .story-empty-actions { display: grid; gap: 10px; width: 100%; }
 @media (max-width: 768px) {
   .sidebar > .stories-entry { display: none; }
-  .overview-head .overview-title-row { grid-template-columns: minmax(0, 1fr) 44px; align-items: center; column-gap: 12px; }
-  .overview-title-row > .stories-entry, .portfolio-welcome-topline > .stories-entry { display: flex; width: 44px; min-height: 44px; margin: 0; padding: 3px; }
-  .overview-title-row > .overview-notices { grid-column: 1 / -1; }
+  .overview-head .overview-title-row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; }
+  .overview-title-actions > .stories-entry, .portfolio-welcome-topline > .stories-entry { display: flex; width: 44px; min-height: 44px; margin: 0; padding: 3px; }
   .portfolio-welcome--overview .portfolio-welcome-topline { justify-content: flex-start; }
   .stories-entry-copy, .stories-entry-dot { display: none; }
-  .stories-avatar { flex-basis: 38px; height: 38px; }
+  .stories-avatar { flex-basis: 36px; height: 36px; }
 }
 @media (max-width: 480px) {
   .market-stories { width: 100vw; height: 100dvh; margin: 0; border: 0; border-radius: 0; }

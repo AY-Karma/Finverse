@@ -22,6 +22,12 @@ it('never replaces a real workspace', () => {
   expect(localStorage.getItem('finverse:folios')).toBe('[{"id":"mine"}]')
 })
 
+it('loads over an empty saved folio list', () => {
+  localStorage.setItem('finverse:folios', '[]')
+  expect(loadSampleWorkspace(now)).toBe(true)
+  expect(JSON.parse(localStorage.getItem('finverse:folios')!).length).toBeGreaterThan(0)
+})
+
 it('simulates a next import that covers recorded instalments and matches the latest one', () => {
   expect(loadSampleWorkspace(now)).toBe(true)
   const monitor = JSON.parse(localStorage.getItem(MONITOR_STORAGE_KEY)!)

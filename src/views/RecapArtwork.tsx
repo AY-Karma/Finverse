@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import './recapArtwork.css'
 
-type RecapArtworkKind = 'winners' | 'laggards' | 'updates' | 'covered'
+type RecapArtworkKind = 'winners' | 'laggards' | 'updates'
 
 export function RecapArtwork({ kind, points }: { kind: RecapArtworkKind; points?: number[] }) {
   const gradientId = useId()
@@ -31,7 +31,7 @@ export function RecapArtwork({ kind, points }: { kind: RecapArtworkKind; points?
     </svg>
   }
 
-  if (kind === 'updates') return <svg className="recap-artwork recap-artwork--updates" viewBox="0 0 400 220" fill="none" aria-hidden="true" focusable="false">
+  return <svg className="recap-artwork recap-artwork--updates" viewBox="0 0 400 220" fill="none" aria-hidden="true" focusable="false">
     <ellipse cx="200" cy="196" rx="112" ry="9" fill="currentColor" opacity=".05" />
     <g className="recap-document recap-document--back"><rect x="130" y="36" width="148" height="150" rx="10" fill="var(--story-art-back)" stroke="currentColor" strokeOpacity=".25" /></g>
     <g className="recap-document recap-document--middle"><rect x="116" y="26" width="148" height="150" rx="10" fill="var(--story-art-back)" stroke="currentColor" strokeOpacity=".4" /></g>
@@ -44,17 +44,5 @@ export function RecapArtwork({ kind, points }: { kind: RecapArtworkKind; points?
       </g>)}
     </g>
     <g className="recap-update-seal"><circle cx="264" cy="143" r="32" fill="var(--surface-1)" stroke="currentColor" strokeWidth="1.5" /><path className="recap-check" d="m251 143 9 9 17-18" pathLength="1" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></g>
-  </svg>
-
-  return <svg className="recap-artwork recap-artwork--covered" viewBox="0 0 400 220" fill="none" aria-hidden="true" focusable="false">
-    <defs><radialGradient id={`${gradientId}-covered`}><stop stopColor="var(--recap-complete)" stopOpacity=".2" /><stop offset="1" stopColor="var(--recap-complete)" stopOpacity="0" /></radialGradient></defs>
-    <circle className="recap-covered-aura" cx="200" cy="110" r="106" fill={`url(#${gradientId}-covered)`} />
-    <circle className="recap-covered-orbit" cx="200" cy="110" r="88" stroke="currentColor" strokeOpacity=".14" />
-    <circle className="recap-covered-trail" cx="200" cy="110" r="88" strokeWidth="2" strokeDasharray="70 483" strokeLinecap="round" />
-    <circle cx="200" cy="110" r="68" stroke="currentColor" strokeOpacity=".12" strokeDasharray="2 8" />
-    <circle className="recap-covered-disc" cx="200" cy="110" r="48" fill="currentColor" fillOpacity=".06" stroke="currentColor" strokeOpacity=".5" />
-    <path className="recap-check recap-covered-check" d="m180 110 14 14 27-29" pathLength="1" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-    <g className="recap-covered-satellite"><circle cx="276" cy="66" r="4" fill="currentColor" /><circle cx="124" cy="154" r="3" fill="var(--recap-complete)" /></g>
-    <g className="recap-covered-sparks" strokeWidth="1.5" strokeLinecap="round"><path d="M91 70v10m-5-5h10M299 153v10m-5-5h10" /><path d="m286 37 3 6 6 3-6 3-3 6-3-6-6-3 6-3Z" /></g>
   </svg>
 }

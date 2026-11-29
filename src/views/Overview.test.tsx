@@ -318,8 +318,8 @@ describe('overview valuation and visible work', () => {
       await render()
       const notice = container.querySelector('.page-head .overview-review')!
       const reviewButton = notice.querySelector('button')!
-      expect(reviewButton.textContent).toBe('Review listings')
-      expect(reviewButton.nextElementSibling?.textContent).toBe('Approve listings to confirm prices & calibration.')
+      expect(reviewButton.querySelector('.overview-review-note')?.textContent).toBe('Review listings')
+      expect(reviewButton.querySelector('.overview-review-meta')?.textContent).toBe('2 pending')
       expect(notice.textContent).not.toContain('awaiting approval')
       expect(container.querySelector('.overview-title-row > .page-title')?.textContent).toBe('Overview')
       expect(container.querySelector('#instrument-review')).toBeNull()
@@ -327,7 +327,7 @@ describe('overview valuation and visible work', () => {
       expect(onGoTo).toHaveBeenCalledWith('settings', 'instrument-review')
       state.store = { ...state.store, settings: { ...state.store.settings, allowExternalData: false } }
       await render()
-      expect(notice.querySelector('[role="status"]')?.textContent).toBe('Approve listings to confirm prices & calibration.')
+      expect(notice.querySelector('.overview-review-meta')?.textContent).toBe('2 pending')
       state.store = { ...state.store, positions: positions.map((position) => ({ ...position, exchangeSource: 'explicit', identityIssue: undefined })) }
       await render()
       expect(container.querySelector('.overview-review')).toBeNull()
@@ -534,15 +534,15 @@ describe('overview valuation and visible work', () => {
       expect(container.querySelector('.score--session .score-value')?.getAttribute('aria-label')).toContain('stocks + ETFs move')
       const symbolHeader = container.querySelector<HTMLTableCellElement>('.table--ledger th')!
       const sortButton = symbolHeader.querySelector('button')!
-      const scopeButton = container.querySelector('.overview-actions .scope-btn')
+      const scopeButton = container.querySelector('.ledger-controls .scope-btn')
       expect(symbolHeader.getAttribute('aria-sort')).toBe('none')
       await act(async () => sortButton.click())
       expect(container.querySelector('.table--ledger th')?.getAttribute('aria-sort')).toBe('ascending')
       expect(container.querySelector('.table--ledger th button')).toBe(sortButton)
-      expect(container.querySelector('.overview-actions .scope-btn')).toBe(scopeButton)
+      expect(container.querySelector('.ledger-controls .scope-btn')).toBe(scopeButton)
       await act(async () => container.querySelector<HTMLButtonElement>('.table--ledger th button')!.click())
       expect(container.querySelector('.table--ledger th')?.getAttribute('aria-sort')).toBe('descending')
-      const choose = async (label: string) => act(async () => [...container.querySelectorAll<HTMLButtonElement>('.overview-actions .scope-btn')].find((button) => button.textContent?.startsWith(label))!.click())
+      const choose = async (label: string) => act(async () => [...container.querySelectorAll<HTMLButtonElement>('.ledger-controls .scope-btn')].find((button) => button.textContent?.startsWith(label))!.click())
       await choose('Mutual Funds')
       expect(movement()).toBe('+₹10.00')
       expect(container.querySelector('.score--session')?.textContent).toContain('NAV move')

@@ -16,7 +16,6 @@ import { quoteRefreshIssueText, resolveYahooSymbol } from '../live'
 import { MarketCalendar } from './MarketCalendar'
 import { MarketMoodSection } from './MarketMood'
 import { ActionIcon } from './ActionIcon'
-import { SegmentBar } from './SegmentBar'
 import { PortfolioWelcome } from './PortfolioWelcome'
 import { MarketIndexTicker } from './MarketIndexTicker'
 import { OverviewNotifications } from './OverviewNotifications'
@@ -371,47 +370,52 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
     <div className="ledger-controls">{renderScope()}{toolbar}</div>
   </div>
 
+  const reviewChevron = <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5" /></svg>
+
   return (
     <div className={hideValues ? 'peek' : undefined} style={{ display: 'contents' }}>
       <div className="page-head overview-head">
         <div className="overview-heading">
           <div className="overview-title-row">
             <h1 className="page-title">Overview</h1>
-            {highlightsEntry}
-            {(foliosNeedReview || pendingListings > 0) && <div className="overview-notices">
-              {foliosNeedReview && <div className="overview-review overview-review--folios">
-                <button className="btn overview-review-action overview-review-action--red" type="button" onClick={() => onGoTo('settings', 'manage-holdings')}>
-                  <SegmentBar className="overview-review-texture" segments={[{ value: 1, color: 'red' }]} />Update folios
+            <div className="overview-title-actions">
+              <div className="overview-tools"><OverviewNotifications onGoTo={onGoTo} pendingListings={pendingListings} foliosNeedReview={foliosNeedReview} />
+                <span className="overview-refresh-control" title={positions.length === 0 ? 'Import a portfolio first' : navOnly ? 'NAVs update at scheduled publication checks' : 'Refresh latest market prices'}>
+                <button
+                  className={`icon-btn${refreshing ? ' icon-btn--spinning' : ''}`}
+                  onClick={onManualRefresh}
+                  disabled={refreshing || refreshCoolingDown || positions.length === 0 || navOnly}
+                  aria-label="Refresh prices now"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                    <path d="M21 3v6h-6" />
+                  </svg>
                 </button>
-                <p className="overview-review-note" role="status">Over 21 days since your last check. Review or confirm no changes.</p>
+                </span>
+                <PullToRefresh onRefresh={onManualRefresh} disabled={refreshing || refreshCoolingDown || positions.length === 0 || navOnly} />
+              </div>
+              {highlightsEntry}
+            </div>
+            {(foliosNeedReview || pendingListings > 0) && <div className="overview-notices">
+              {foliosNeedReview && <div className="overview-review overview-review--folios" role="status">
+                <button className="overview-review-action" type="button" onClick={() => onGoTo('settings', 'manage-holdings')}>
+                  <span className="overview-review-note">Update folios</span>
+                  <span className="overview-review-meta">21+ days old</span>
+                  {reviewChevron}
+                </button>
               </div>}
-              {pendingListings > 0 && <div className="overview-review">
-                <button className="btn overview-review-action" type="button" onClick={() => onGoTo('settings', 'instrument-review')}>Review listings</button>
-                <p className="overview-review-note" role="status">Approve listings to confirm prices &amp; calibration.</p>
+              {pendingListings > 0 && <div className="overview-review" role="status">
+                <button className="overview-review-action" type="button" onClick={() => onGoTo('settings', 'instrument-review')}>
+                  <span className="overview-review-note">Review listings</span>
+                  <span className="overview-review-meta">{pendingListings} pending</span>
+                  {reviewChevron}
+                </button>
               </div>}
             </div>}
           </div>
         </div>
         <div className="page-sub overview-sub">
-          <div className="overview-actions">
-            {renderScope()}
-            <div className="overview-tools"><OverviewNotifications onGoTo={onGoTo} pendingListings={pendingListings} foliosNeedReview={foliosNeedReview} />
-              <span className="overview-refresh-control" title={positions.length === 0 ? 'Import a portfolio first' : navOnly ? 'NAVs update at scheduled publication checks' : 'Refresh latest market prices'}>
-              <button
-                className={`icon-btn${refreshing ? ' icon-btn--spinning' : ''}`}
-                onClick={onManualRefresh}
-                disabled={refreshing || refreshCoolingDown || positions.length === 0 || navOnly}
-                aria-label="Refresh prices now"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21 12a9 9 0 1 1-2.64-6.36" />
-                  <path d="M21 3v6h-6" />
-                </svg>
-              </button>
-              </span>
-              <PullToRefresh onRefresh={onManualRefresh} disabled={refreshing || refreshCoolingDown || positions.length === 0 || navOnly} />
-            </div>
-          </div>
           <div className="overview-meta">
             <MarketRefreshStatus externalEnabled={settings.allowExternalData}
               now={marketNow}

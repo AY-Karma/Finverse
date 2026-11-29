@@ -242,7 +242,7 @@ describe('single-page Monitor', () => {
     await rerender()
     await openTab('Company updates')
     expect(container.querySelector('.mp-hero')?.textContent).toContain('Market data paused')
-    expect([...container.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent === 'Refresh prices')?.disabled).toBe(true)
+    expect([...container.querySelectorAll<HTMLButtonElement>('button')].find(button => button.getAttribute('aria-label') === 'Refresh prices')?.disabled).toBe(true)
     expect(container.querySelector<HTMLButtonElement>('button[aria-label="Add reminder"]')?.disabled).toBe(false)
     expect(container.querySelector('.mc-company')?.textContent).toContain('Market data is paused')
     expect(container.querySelector('.mp-rule-list')?.textContent).toContain('UP')

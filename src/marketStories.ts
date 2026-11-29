@@ -1,3 +1,5 @@
+import type { MarketMoodPayload } from './marketMood'
+import type { PeriodPositioning } from './periodPositioning'
 import { dateFormatter } from './formatters'
 import { calculateHoldingMarketMoves, holdingMovePeriod, holdingMoveToday, type HoldingMarketMove, type HoldingPriceHistories } from './holdingMarketMoves'
 import type { InvestmentSnapshot } from './investmentWorkspace'
@@ -52,7 +54,7 @@ export interface MarketStoryRow {
 
 export interface MarketStory {
   id: string
-  kind: 'bridge' | 'driver' | 'session' | 'weekly-sectors' | 'weekly-events' | 'month' | 'sectors' | 'market' | 'updates' | 'winners' | 'laggards' | 'covered'
+  kind: 'bridge' | 'driver' | 'session' | 'weekly-sectors' | 'weekly-events' | 'month' | 'sectors' | 'market' | 'updates' | 'winners' | 'laggards' | 'positioning' | 'mood' | 'exposure'
   eyebrow: string
   title: string
   metric: string
@@ -69,6 +71,8 @@ export interface MarketStory {
   marketChart?: { date: string; close: number }[]
   insight?: StoryInsight
   weekly?: WeeklyStoryContent
+  positioning?: PeriodPositioning
+  mood?: MarketMoodPayload
 }
 
 export interface MarketStoryBenchmark {

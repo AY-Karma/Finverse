@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { investmentWorkspace } from './investmentWorkspace'
-import { buildRecapStories, recapClosingStory } from './recapStories'
+import { buildRecapStories } from './recapStories'
+import type { PeriodPositioning } from './periodPositioning'
 import type { StoryEdition } from './recapSchedule'
 import type { Folio, Position } from './types'
 import { quoteKey } from './valuation'
@@ -18,23 +19,22 @@ describe('recap story sequence', () => {
     const closes = dates.map((_, index) => index < dates.length - 3 ? [100, 100, 100] : index === dates.length - 3 ? [110, 120, 90] : index === dates.length - 2 ? [110, 120, 89] : [111, 121, 89])
     const histories = Object.fromEntries(positions.map((holding, index) => [quoteKey(holding), dates.map((date, day) => ({ date, close: closes[day][index] }))]))
     const current = snapshot([folio(positions)])
-    expect(buildRecapStories(current, histories, monthly, '2026-11-07').map((story) => story.kind)).toEqual(['bridge', 'winners', 'laggards', 'covered'])
+    expect(buildRecapStories(current, histories, monthly, '2026-11-07').map((story) => story.kind)).toEqual(['bridge', 'winners', 'laggards'])
     const changed = snapshot([folio(positions, {
       statement: { id: 'current', fileName: 'current.csv', statementDate: '2026-10-31', completeness: 'complete' },
       previousRevision: { importedAt: 1, statement: { id: 'previous', fileName: 'previous.csv', statementDate: '2026-09-30', completeness: 'complete' }, positions: [{ ...positions[0], quantity: .5, invested: 50 }, ...positions.slice(1)] },
     })])
     const stories = buildRecapStories(changed, histories, monthly, '2026-11-07')
-    expect(stories.map((story) => story.kind)).toEqual(['bridge', 'updates', 'winners', 'laggards', 'covered'])
+    expect(stories.map((story) => story.kind)).toEqual(['bridge', 'updates', 'winners', 'laggards'])
     expect(stories[0].insight).toMatchObject({ kind: 'bridge', gains: 32, losses: -11, net: 21, covered: 3, total: 3 })
     expect(stories[1].rows[0]).toMatchObject({ label: 'AAA', value: 'Quantity updated', detail: '0.5 → 1 units' })
   })
 
   it('retains honest Monthly performer placeholders without inventing unsupported insights', () => {
     const stories = buildRecapStories(snapshot([folio([position('AAA')])]), {}, monthly, '2026-11-07')
-    expect(stories.map((story) => story.kind)).toEqual(['winners', 'laggards', 'covered'])
+    expect(stories.map((story) => story.kind)).toEqual(['winners', 'laggards'])
     expect(stories[0]).toMatchObject({ metric: '', metricLabel: 'Period prices are unavailable.', chart: [] })
     expect(stories[1]).toMatchObject({ metric: '', chart: [], metricLabel: 'Period prices are unavailable.' })
-    expect(stories[2].title).toBe("You're covered.")
   })
 
   it('distinguishes saved additions and removals with their corresponding tones', () => {
@@ -51,8 +51,7 @@ describe('recap story sequence', () => {
 
   it('does not fill a sparse Weekly recap with Monthly performers or contribution insights', () => {
     const stories = buildRecapStories(snapshot([folio([position('AAA')])]), {}, weekly, '2026-11-07')
-    expect(stories.map((story) => story.kind)).toEqual(['covered'])
-    expect(stories[0].metric).toContain('2–6 Nov 2026')
+    expect(stories).toEqual([])
   })
 
   it('uses Weekly session pulse and sector drivers in place of Monthly contribution and performer pages', () => {
@@ -61,7 +60,7 @@ describe('recap story sequence', () => {
     const closes = [[100, 100, 100], [100, 100, 100], [100, 100, 100], [110, 120, 90], [110, 120, 89], [111, 121, 89]]
     const histories = Object.fromEntries(positions.map((holding, index) => [quoteKey(holding), dates.map((date, day) => ({ date, close: closes[day][index] }))]))
     const stories = buildRecapStories(snapshot([folio(positions)]), histories, weekly, '2026-11-07')
-    expect(stories.map((story) => story.kind)).toEqual(['session', 'weekly-sectors', 'covered'])
+    expect(stories.map((story) => story.kind)).toEqual(['session', 'weekly-sectors'])
     expect(stories[0].insight).toMatchObject({ kind: 'session', date: '2026-11-04', change: 20, covered: 3, total: 3 })
     expect(stories[1].weekly).toMatchObject({ kind: 'sectors', net: 21, sectors: [{ label: 'Technology', change: 32 }, { label: 'Consumer goods', change: -11 }] })
   })
@@ -101,15 +100,17 @@ describe('recap story sequence', () => {
     expect(stories.find((story) => story.kind === 'laggards')).toMatchObject({ metric: '', chart: [], tone: 'neutral', metricLabel: 'No negative price moves this period.' })
   })
 
-  it('retains only a public closing page under privacy and handles month and year boundaries', () => {
-    const stories = buildRecapStories(snapshot([folio([position('PRIVATE')])]), {}, monthly, '2026-11-07', true)
-    expect(stories.map((story) => story.kind)).toEqual(['covered'])
+  it('keeps only public market slides under privacy and closes on FII/DII positioning with India VIX', () => {
+    const session = (date: string, fiiLong: number) => ({ date, fii: { long: fiiLong, short: 100 - fiiLong }, dii: { long: 60, short: 40 } })
+    const positioning: PeriodPositioning = {
+      from: monthly.from, through: monthly.through, baseline: session('2026-09-30', 40), sessions: [session('2026-10-01', 38), session('2026-10-31', 30)],
+      vixBaseline: { date: '2026-09-30', close: 20 }, vix: [{ date: '2026-10-01', close: 19 }, { date: '2026-10-31', close: 17 }], vixYear: { low: 10, high: 30 },
+    }
+    const stories = buildRecapStories(snapshot([folio([position('PRIVATE')])]), {}, monthly, '2026-11-07', true, [], { positioning })
+    expect(stories.map((story) => story.kind)).toEqual(['positioning'])
     expect(JSON.stringify(stories)).not.toContain('PRIVATE')
-    expect(stories[0].metric).toBe('October')
-    expect(stories[0].metricLabel).toBe('')
-    const closing = recapClosingStory({ ...weekly, from: '2026-12-28', through: '2027-01-01' })
-    expect(closing.metric).toContain('2026')
-    expect(closing.metric).toContain('2027')
+    expect(stories[0].title).toBe('FIIs leaned short as fear eased')
+    expect(buildRecapStories(snapshot([folio([position('AAA')])]), {}, monthly, '2026-11-07', false, [], { positioning }).at(-1)?.kind).toBe('positioning')
   })
 
   it('does not construct unfinished or invalid recaps', () => {
