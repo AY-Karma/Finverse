@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { formatCurrency, formatPercent, gainTone, signedCurrency, signedPercent, signedPoints } from '../valuation'
+import { effectivePrice, formatCurrency, formatPercent, gainTone, signedCurrency, signedPercent, signedPoints } from '../valuation'
 import { privateValue } from '../privacy'
 import { BENCHMARKS, marketData } from '../marketData'
 import type { SectorAllocation } from '../investmentWorkspace'
@@ -12,7 +12,7 @@ import { buildContributionColumns, type ContributionDisplay } from '../contribut
 import { InteractiveTrendChart } from './InteractiveTrendChart'
 import { PortfolioWelcome } from './PortfolioWelcome'
 import { HiddenValuesState } from './HiddenValuesState'
-import { MarketMoodPanel } from './MarketMood'
+import { backcastCoverage, PortfolioRiskChecks } from './PortfolioRiskChecks'
 import { SessionContributors } from './SessionContributors'
 import { SegmentBar } from './SegmentBar'
 import { CHART_COLORS, type ChartColor } from '../chartPalette'
@@ -260,7 +260,7 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
         <div>
           <h1 className="page-title">Insights</h1>
         </div>
-        <p className="page-sub">Market mood, movement and exposure across your holdings.</p>
+        <p className="page-sub">Movement, risk and exposure across your holdings.</p>
       </div>
 
       {!snapshot.valuationComplete && <p className="insights-valuation-notice" role="status">{snapshot.unpricedCount} holding{snapshot.unpricedCount === 1 ? '' : 's'} unpriced. Values and P&L cover {snapshot.pricedCount} priced holdings; incomplete values are excluded from tracked history.</p>}
@@ -365,9 +365,12 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
           </div>
         </section>
 
-        <MarketMoodPanel enabled={settings.allowExternalData} />
+        <section className="panel insight-panel insight-panel--wide insight-panel--risk">
+          <PortfolioRiskChecks history={backcastHistory} hideValues={hide} pricedCount={snapshot.positions.filter((position) => effectivePrice(position, snapshot.quotes) != null).length} loading={backcastLoading}
+            coverage={backcastCoverage(backcast)} />
+        </section>
 
-        <section className="panel insight-panel insight-panel--exposure">
+        <section className="panel insight-panel insight-panel--wide insight-panel--exposure">
           <div className="panel-head"><div className="panel-head-titles"><span className="panel-title">Exposure mix</span><span className="section-index">Sectors</span></div></div>
           <div className="segmented-control exposure-mode" role="group" aria-label="Exposure view"><button type="button" className={exposureMode === 'sector' ? 'is-active' : ''} aria-pressed={exposureMode === 'sector'} onClick={() => setExposureMode('sector')}>Sectors</button><button type="button" className={exposureMode === 'market-cap' ? 'is-active' : ''} aria-pressed={exposureMode === 'market-cap'} onClick={() => { setExposureMode('market-cap'); setHoveredSector(null); setFocusedSector(null) }}>Market cap</button></div>
           {hide ? <HiddenValuesState /> : <>

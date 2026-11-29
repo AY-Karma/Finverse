@@ -9,6 +9,13 @@ import { RiskHelp } from './RiskHelp'
 import { SegmentBar } from './SegmentBar'
 import './portfolioRiskChecks.css'
 
+/** Disclosure for a backcast that could only price some holdings; null when every holding is covered. */
+export function backcastCoverage(backcast: { holdingsIncluded: number; holdingsTotal: number; coveragePct: number } | null | undefined): string | null {
+  return backcast && backcast.holdingsIncluded < backcast.holdingsTotal
+    ? `History covers ${backcast.holdingsIncluded} of ${backcast.holdingsTotal} holdings · ${backcast.coveragePct.toFixed(0)}% of priced INR value.`
+    : null
+}
+
 export function PortfolioRiskChecks({ history, hideValues, pricedCount, loading, coverage }: {
   history: PortfolioBackcastHistory['points']
   hideValues: boolean

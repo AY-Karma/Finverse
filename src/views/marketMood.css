@@ -5,34 +5,10 @@
 .market-mood--greed { --mood: color-mix(in srgb, var(--semantic-success) 70%, var(--chart-yellow)); }
 .market-mood--extreme-greed { --mood: var(--semantic-success); }
 
-/* Overview: one row inside the market card. */
-.market-mood-line {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 32px;
-  margin: 0;
-  padding: 6px 0 0;
-  border: 0;
-  border-top: 1px solid var(--hairline);
-  background: transparent;
-  color: var(--ink);
-  font: 400 14px/1.4 var(--font-body);
-  text-align: left;
-  cursor: pointer;
-}
-.market-mood-line--quiet { color: var(--ink-subtle); cursor: default; }
-.market-mood-line-label { color: var(--ink-subtle); }
-.market-mood-line strong { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
-.market-mood-line strong i { width: 8px; height: 8px; border-radius: 50%; background: var(--mood); }
-.market-mood-line-vix { margin-left: auto; color: var(--ink-subtle); font-variant-numeric: tabular-nums; }
-.market-mood-line svg { width: 14px; height: 14px; flex: none; color: var(--ink-subtle); }
-.market-mood-line:focus-visible { outline: 2px solid var(--primary-focus); outline-offset: 2px; border-radius: 4px; }
-@media (hover: hover) and (pointer: fine) { button.market-mood-line:hover strong { text-decoration: underline; text-underline-offset: 3px; } }
-
-/* Insights panel. */
-.market-mood-panel { display: grid; align-content: start; gap: 12px; scroll-margin-top: calc(var(--shell-head-h) + 16px); }
+/* Overview section, below portfolio performance (it replaces the risk checks there). */
+.market-mood-section { display: grid; gap: 16px; min-width: 0; padding-top: var(--sp-lg); border-top: 1px solid var(--hairline); }
+.market-mood-section > .panel-head { margin-bottom: 0; }
+.market-mood-summary { display: grid; gap: 8px; }
 .market-mood-reading { display: flex; align-items: baseline; gap: 10px; }
 .market-mood-reading strong { color: var(--ink); font: 650 40px/1 var(--font-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .market-mood-reading span { color: var(--mood); font-size: 18px; font-weight: 600; }
@@ -41,14 +17,53 @@
 .market-mood-band.is-current { opacity: 1; }
 .market-mood-scale i { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--ink); box-shadow: 0 0 0 2px var(--surface-1); }
 .market-mood-scale-labels { display: flex; justify-content: space-between; color: var(--ink-subtle); font-size: 12.5px; }
-.market-mood-inputs { display: grid; margin: 4px 0 0; padding: 0; list-style: none; }
-.market-mood-inputs li { display: grid; gap: 2px; padding: 10px 0; border-top: 1px solid var(--hairline); }
-.market-mood-inputs li > div { display: flex; justify-content: space-between; gap: 12px; }
-.market-mood-inputs strong { font-size: 14px; font-weight: 600; }
-.market-mood-inputs li > div > span { font-weight: 600; font-variant-numeric: tabular-nums; }
-.market-mood-inputs p { margin: 0; color: var(--ink-muted); font-size: 14px; line-height: 1.45; }
+
+/* One card per input: reading and score, the figures behind it, then its chart. */
+.market-mood-inputs { display: grid; gap: 12px; }
+.market-mood-input { display: grid; gap: 14px; min-width: 0; padding: 16px; border: 1px solid var(--hairline-strong); border-radius: 12px; }
+.market-mood-input header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.market-mood-input h3 { margin: 0; color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.4; }
+.market-mood-input header p { margin: 4px 0 0; color: var(--ink-muted); font-size: 14px; line-height: 1.45; }
+.market-mood-input-score { display: grid; justify-items: end; gap: 4px; flex: none; }
+.market-mood-input-score strong { color: var(--mood, var(--ink-subtle)); font: 650 22px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.market-mood-input-score span { padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--mood) 16%, transparent); color: var(--mood); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.market-mood-input.is-missing { border-style: dashed; }
+.market-mood-stats { display: grid; grid-template-columns: repeat(var(--stat-columns, 3), minmax(0, 1fr)); gap: 8px 12px; margin: 0; }
+.market-mood-stats div { display: grid; gap: 2px; min-width: 0; }
+.market-mood-stats dt { color: var(--ink-subtle); font-size: 13px; }
+.market-mood-stats dd { margin: 0; color: var(--ink); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.market-mood-chart { display: grid; gap: 6px; margin: 0; }
+.market-mood-chart-plot { position: relative; height: 72px; }
+.market-mood-chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.market-mood-area { fill: color-mix(in srgb, var(--mood) 14%, transparent); }
+.market-mood-line-path { fill: none; stroke: var(--mood); stroke-width: 1.8; stroke-linejoin: round; }
+.market-mood-average { fill: none; stroke: var(--ink-subtle); stroke-width: 1.2; stroke-dasharray: 4 3; }
+.market-mood-zero { fill: none; stroke: var(--hairline-strong); stroke-width: 1; stroke-dasharray: 3 3; }
+.market-mood-gold { fill: none; stroke: var(--chart-benchmark); stroke-width: 1.8; stroke-linejoin: round; }
+.market-mood-dot { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--mood); box-shadow: 0 0 0 2px var(--surface-1); }
+.market-mood-chart figcaption { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--ink-subtle); font-size: 12.5px; }
+.market-mood-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--ink-subtle); font-size: 12.5px; }
+.market-mood-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.market-mood-legend i { width: 12px; height: 2px; border-radius: 1px; background: var(--mood); }
+.market-mood-legend i.is-average { background: repeating-linear-gradient(90deg, var(--ink-subtle) 0 4px, transparent 4px 7px); }
+.market-mood-legend i.is-gold { background: var(--chart-benchmark); }
+
+.market-mood-sessions { display: grid; gap: 8px; }
+.market-mood-sessions > div { display: grid; grid-template-columns: 52px minmax(0, 1fr) 64px; align-items: center; gap: 10px; font-size: 13px; }
+.market-mood-sessions span { color: var(--ink-subtle); }
+.market-mood-sessions strong { color: var(--ink); font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.market-mood-split { position: relative; display: flex; gap: 2px; height: 8px; overflow: hidden; border-radius: 4px; }
+.market-mood-split--tall { height: 14px; overflow: visible; }
+.market-mood-split i { display: block; height: 100%; border-radius: 2px; }
+.market-mood-split .is-up { background: var(--semantic-success); }
+.market-mood-split .is-down { background: var(--semantic-danger); opacity: 0.75; }
+.market-mood-split b { position: absolute; top: -4px; bottom: -4px; left: 50%; width: 2px; margin-left: -1px; background: var(--ink); }
+.market-mood-position { display: grid; gap: 8px; }
+.market-mood-position-labels { display: flex; justify-content: space-between; color: var(--ink-subtle); font-size: 12.5px; }
+.market-mood-position-labels span:first-child { color: var(--semantic-success); font-weight: 600; }
+.market-mood-position-labels span:last-child { color: var(--semantic-danger); font-weight: 600; }
+
 .market-mood-note { margin: 0; color: var(--ink-subtle); font-size: 13px; line-height: 1.5; }
 .market-mood-empty { display: grid; justify-items: start; gap: 10px; color: var(--ink-muted); font-size: 14px; }
 .market-mood-empty p { margin: 0; }
-
-@media (pointer: coarse) { .market-mood-line { min-height: 44px; } }

@@ -5,6 +5,13 @@
 export type MoodComponentId = 'volatility' | 'momentum' | 'breadth' | 'safe-haven' | 'fii-futures'
 export type MoodBand = 'extreme-fear' | 'fear' | 'neutral' | 'greed' | 'extreme-greed'
 
+/** Data behind each input's small chart. Lines are thinned server-side to keep the payload small. */
+export type MoodVisual =
+  | { kind: 'line'; points: ClosePoint[]; average?: number[] }
+  | { kind: 'pair'; dates: string[]; first: number[]; second: number[]; firstLabel: string; secondLabel: string }
+  | { kind: 'sessions'; sessions: { date: string; advances: number; declines: number }[] }
+  | { kind: 'split'; long: number; short: number }
+
 export interface MoodComponent {
   id: MoodComponentId
   label: string
@@ -14,6 +21,7 @@ export interface MoodComponent {
   reading: string
   /** Session date (YYYY-MM-DD) the reading describes. */
   asOf: string | null
+  visual?: MoodVisual
 }
 
 export interface MarketMoodPayload {
@@ -63,32 +71,47 @@ export function percentileRank(values: number[], value: number): number {
 }
 
 const round = (value: number, digits = 1) => Number(value.toFixed(digits))
+const CHART_POINTS = 84
+
+/** Evenly spaced indexes into a series of `length`, always keeping the newest. */
+function thinIndexes(length: number, maximum = CHART_POINTS): number[] {
+  if (length <= maximum) return Array.from({ length }, (_, index) => index)
+  const step = (length - 1) / (maximum - 1)
+  return Array.from({ length: maximum }, (_, index) => Math.round(index * step))
+}
 const lastYear = <T,>(values: T[]) => values.slice(-YEAR)
 
 /** High volatility is fear: the score falls as India VIX rises within its past year. */
 export function volatilityComponent(vix: ClosePoint[]): MoodComponent {
   const last = vix.at(-1)
   if (!last || vix.length < 60) return missing('volatility', 'India VIX history is unavailable.')
-  const rank = percentileRank(lastYear(vix).map((point) => point.close), last.close)
+  const year = lastYear(vix)
+  const rank = percentileRank(year.map((point) => point.close), last.close)
   return {
     id: 'volatility', label: MOOD_LABELS.volatility, score: 100 - rank, asOf: last.date,
     reading: `India VIX ${last.close.toFixed(2)} is higher than ${rank}% of the past year's closes.`,
+    visual: { kind: 'line', points: thinIndexes(year.length).map((index) => year[index]) },
   }
 }
 
 /** Distance of NIFTY 50 from its 125-session average, ranked against the past year of the same distance. */
 export function momentumComponent(nifty: ClosePoint[]): MoodComponent {
   if (nifty.length < MOMENTUM_WINDOW + 60) return missing('momentum', 'NIFTY 50 history is too short.')
-  const gaps: number[] = []
+  const gaps: number[] = [], averages: number[] = []
   let sum = nifty.slice(0, MOMENTUM_WINDOW).reduce((total, point) => total + point.close, 0)
   for (let index = MOMENTUM_WINDOW - 1; index < nifty.length; index += 1) {
     if (index >= MOMENTUM_WINDOW) sum += nifty[index].close - nifty[index - MOMENTUM_WINDOW].close
-    gaps.push(nifty[index].close / (sum / MOMENTUM_WINDOW) - 1)
+    averages.push(sum / MOMENTUM_WINDOW)
+    gaps.push(nifty[index].close / averages.at(-1)! - 1)
   }
   const gap = gaps.at(-1)!
+  // Chart the last six months: NIFTY 50 against the average it is measured from.
+  const recent = nifty.slice(-MOMENTUM_WINDOW), recentAverages = averages.slice(-MOMENTUM_WINDOW)
+  const shown = thinIndexes(recent.length)
   return {
     id: 'momentum', label: MOOD_LABELS.momentum, score: percentileRank(lastYear(gaps), gap), asOf: nifty.at(-1)!.date,
     reading: `NIFTY 50 is ${round(Math.abs(gap) * 100)}% ${gap >= 0 ? 'above' : 'below'} its 125-session average.`,
+    visual: { kind: 'line', points: shown.map((index) => recent[index]), average: shown.map((index) => recentAverages[index]) },
   }
 }
 
@@ -104,9 +127,14 @@ export function safeHavenComponent(nifty: ClosePoint[], gold: ClosePoint[]): Moo
   }
   const spread = spreads.at(-1)!
   const points = round(Math.abs(spread) * 100)
+  const window = paired.slice(-(SAFE_HAVEN_WINDOW + 1)), base = window[0]
   return {
     id: 'safe-haven', label: MOOD_LABELS['safe-haven'], score: percentileRank(lastYear(spreads), spread), asOf: paired.at(-1)!.date,
     reading: `Over 20 sessions NIFTY 50 ${spread >= 0 ? 'beat' : 'trailed'} gold by ${points} percentage points.`,
+    visual: {
+      kind: 'pair', dates: window.map((point) => point.date), firstLabel: 'NIFTY 50', secondLabel: 'Gold',
+      first: window.map((point) => round((point.nifty / base.nifty - 1) * 100, 2)), second: window.map((point) => round((point.gold / base.gold - 1) * 100, 2)),
+    },
   }
 }
 
@@ -116,10 +144,11 @@ export function breadthComponent(sessions: { date: string; advances: number; dec
   const declines = sessions.reduce((sum, session) => sum + session.declines, 0)
   if (!sessions.length || advances + declines === 0) return missing('breadth', 'NSE session reports are unavailable.')
   const share = Math.round(advances / (advances + declines) * 100)
-  const latest = [...sessions].sort((a, b) => a.date.localeCompare(b.date)).at(-1)!
+  const ordered = [...sessions].sort((a, b) => a.date.localeCompare(b.date))
   return {
-    id: 'breadth', label: MOOD_LABELS.breadth, score: share, asOf: latest.date,
+    id: 'breadth', label: MOOD_LABELS.breadth, score: share, asOf: ordered.at(-1)!.date,
     reading: `${share}% of NSE stocks that moved closed higher over the last ${sessions.length} ${sessions.length === 1 ? 'session' : 'sessions'}.`,
+    visual: { kind: 'sessions', sessions: ordered },
   }
 }
 
@@ -130,6 +159,7 @@ export function fiiComponent(position: { date: string; long: number; short: numb
   return {
     id: 'fii-futures', label: MOOD_LABELS['fii-futures'], score: share, asOf: position.date,
     reading: `FIIs hold ${share}% of their index-futures contracts long.`,
+    visual: { kind: 'split', long: position.long, short: position.short },
   }
 }
 
