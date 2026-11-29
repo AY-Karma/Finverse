@@ -6,14 +6,14 @@ import { cdnCache, createRequestBudget, readBoundedText } from './_requestBudget
 // Public end-of-day inputs only: Yahoo daily closes for India VIX, NIFTY 50 and a gold ETF, plus NSE's archived
 // session report (advances and declines) and participant-wise open interest (FII index futures).
 const MOOD_TTL_MS = 30 * 60_000
-const IST_OFFSET_MS = 330 * 60_000
+export const IST_OFFSET_MS = 330 * 60_000
 const BREADTH_SESSIONS = 5
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140.0.0.0 Safari/537.36'
-const HEADERS = { 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' }
+export const HEADERS = { 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' }
 
 type YahooChart = { chart?: { result?: { timestamp?: number[]; indicators?: { quote?: { close?: (number | null)[] }[] } }[] } }
 
-async function yahooCloses(symbol: string, fetcher: typeof fetch, signal: AbortSignal): Promise<ClosePoint[]> {
+export async function yahooCloses(symbol: string, fetcher: typeof fetch, signal: AbortSignal): Promise<ClosePoint[]> {
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=2y&interval=1d`
   try {
     const response = await fetcher(url, { headers: { Accept: 'application/json', 'User-Agent': USER_AGENT }, signal: AbortSignal.any([signal, AbortSignal.timeout(8_000)]) })
@@ -46,7 +46,7 @@ export function sessionCandidates(now: number, count: number): { stamp: string; 
   return out
 }
 
-async function nseFile(url: string, fetcher: typeof fetch, signal: AbortSignal, maximumBytes: number): Promise<string | null> {
+export async function nseFile(url: string, fetcher: typeof fetch, signal: AbortSignal, maximumBytes: number): Promise<string | null> {
   try {
     const response = await fetcher(url, { headers: { Accept: 'text/csv', 'User-Agent': USER_AGENT }, signal: AbortSignal.any([signal, AbortSignal.timeout(6_000)]) })
     return response.ok ? await readBoundedText(response, maximumBytes, signal) : null

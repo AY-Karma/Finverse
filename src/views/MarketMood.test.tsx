@@ -47,12 +47,15 @@ describe('market mood', () => {
     expect(container.querySelector('.market-mood-reading')?.textContent).toBe('38Fear')
     const cards = [...container.querySelectorAll('.market-mood-input')]
     expect(cards.map((card) => card.querySelector('h3')?.textContent)).toEqual(['Volatility', 'Breadth', 'FII positioning'])
-    expect([...cards[0].querySelectorAll('.market-mood-stats dd')].map((value) => value.textContent)).toEqual(['16.55', '12.00', '20.00'])
+    expect(cards[0].querySelector('.market-mood-figure')?.textContent).toBe('16.55India VIX · 1-year range 12.00–20.00')
+    expect(cards[0].querySelector('.sr-only')?.textContent).toContain('India VIX 16.55 is higher than 74%')
     expect(cards[0].querySelector('.market-mood-chart-plot svg path')).not.toBeNull()
-    expect([...cards[1].querySelectorAll('.market-mood-sessions strong')].map((value) => value.textContent)).toEqual(['30% up', '54% up'])
+    expect(cards[1].querySelector('.market-mood-figure strong')?.textContent).toBe('42%')
+    expect([...cards[1].querySelectorAll('.market-mood-sessions > div')].map((day) => day.className)).toEqual(['is-down', 'is-up'])
     expect(cards[2].classList.contains('is-missing')).toBe(true)
     expect(cards[2].querySelector('.market-mood-input-score strong')?.textContent).toBe('—')
-    expect(cards[2].querySelector('.market-mood-chart, .market-mood-stats')).toBeNull()
+    expect(cards[2].querySelector('.market-mood-chart')).toBeNull()
+    expect(cards[2].querySelector('.market-mood-figure--missing')?.textContent).toBe('NSE participant open interest is unavailable.')
     expect(container.querySelector('.market-mood-note')?.textContent).toContain('2 of 3 inputs')
   })
 

@@ -1,7 +1,7 @@
-import type { CSSProperties } from 'react'
 import { BAND_LABELS, moodBand, type MarketMoodPayload, type MoodBand, type MoodComponent, type MoodVisual } from '../marketMood'
 import { useMarketMood } from '../useMarketMood'
-import { dateFormatter, numberFormatter } from '../formatters'
+import { dateFormatter, formatWhole, numberFormatter } from '../formatters'
+import { formatPercent, signedPoints } from '../valuation'
 import { SkeletonRows } from './SkeletonRows'
 import './marketMood.css'
 
@@ -16,8 +16,7 @@ const BANDS: { band: MoodBand; from: number; to: number }[] = [
 const shortDate = (date: string) => dateFormatter({ day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(`${date}T12:00:00+05:30`))
 const fullDate = (date: string) => dateFormatter({ day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(new Date(`${date}T12:00:00+05:30`))
 const number = (value: number, digits = 2) => numberFormatter({ minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value)
-const whole = (value: number) => numberFormatter({ maximumFractionDigits: 0 }).format(value)
-const signedPct = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${number(Math.abs(value))}%`
+const weekday = (date: string) => dateFormatter({ weekday: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(`${date}T12:00:00+05:30`))
 
 function coverage(mood: MarketMoodPayload) {
   const available = mood.components.filter((component) => component.score !== null).length
@@ -52,58 +51,61 @@ export function MarketMoodSection({ enabled }: { enabled: boolean }) {
   </section>
 }
 
+/** Each input reads as one figure: its name and score, the number behind it with what it is measured against, then its chart. */
 function MoodInput({ component }: { component: MoodComponent }) {
   const band = component.score === null ? null : moodBand(component.score)
-  const stats = component.visual ? inputStats(component.visual) : []
-  return <article className={`market-mood-input${band ? ` market-mood--${band}` : ' is-missing'}`} aria-labelledby={`mood-${component.id}`}>
+  const figure = component.visual ? keyFigure(component.visual) : null
+  return <article className={`market-mood-input${band ? ` market-mood--${band}` : ' is-missing'}`} aria-labelledby={`mood-${component.id}`} aria-describedby={`mood-${component.id}-reading`}>
     <header>
-      <div><h3 id={`mood-${component.id}`}>{component.label}</h3><p>{component.reading}</p></div>
+      <h3 id={`mood-${component.id}`}>{component.label}</h3>
       <div className="market-mood-input-score">
         <strong>{component.score ?? '—'}</strong>
         {band && <span>{BAND_LABELS[band]}</span>}
       </div>
     </header>
-    {stats.length > 0 && <dl className="market-mood-stats" style={{ '--stat-columns': stats.length } as CSSProperties}>{stats.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
+    {figure ? <>
+      <p className="sr-only" id={`mood-${component.id}-reading`}>{component.reading}</p>
+      <p className="market-mood-figure" aria-hidden="true"><strong>{figure[0]}</strong><span>{figure[1]}</span></p>
+    </> : <p className="market-mood-figure market-mood-figure--missing" id={`mood-${component.id}-reading`}>{component.reading}</p>}
     {component.visual && <MoodChart visual={component.visual} label={component.label} />}
   </article>
 }
 
-/** The two or three figures that the reading is built from. */
-function inputStats(visual: MoodVisual): [string, string][] {
+/** The one number each input is built from, and what it is compared with. */
+function keyFigure(visual: MoodVisual): [string, string] {
   if (visual.kind === 'line') {
     const closes = visual.points.map((point) => point.close), last = closes.at(-1)!
-    if (visual.average) return [['NIFTY 50', number(last)], ['125-session average', number(visual.average.at(-1)!)], ['Gap', signedPct((last / visual.average.at(-1)! - 1) * 100)]]
-    return [['India VIX', number(last)], ['1-year low', number(Math.min(...closes))], ['1-year high', number(Math.max(...closes))]]
+    if (visual.average) return [formatPercent((last / visual.average.at(-1)! - 1) * 100), 'NIFTY 50 vs its 125-session average']
+    return [number(last), `India VIX · 1-year range ${number(Math.min(...closes))}–${number(Math.max(...closes))}`]
   }
   if (visual.kind === 'pair') {
-    const first = visual.first.at(-1)!, second = visual.second.at(-1)!
-    return [[`${visual.firstLabel}, 20 sessions`, signedPct(first)], [`${visual.secondLabel}, 20 sessions`, signedPct(second)], ['Gap', `${number(Math.abs(first - second), 1)} pts`]]
+    const gap = visual.first.at(-1)! - visual.second.at(-1)!
+    return [signedPoints(gap), `${visual.firstLabel} vs ${visual.secondLabel.toLowerCase()} · 20 sessions`]
   }
   if (visual.kind === 'sessions') {
     const advances = visual.sessions.reduce((sum, session) => sum + session.advances, 0)
     const declines = visual.sessions.reduce((sum, session) => sum + session.declines, 0)
-    return [['Advances', whole(advances)], ['Declines', whole(declines)], ['Sessions', String(visual.sessions.length)]]
+    return [`${formatWhole(advances / Math.max(1, advances + declines) * 100)}%`, `of moving NSE stocks closed higher · ${visual.sessions.length} sessions`]
   }
-  return [['Long contracts', whole(visual.long)], ['Short contracts', whole(visual.short)]]
+  return [`${formatWhole(visual.long / Math.max(1, visual.long + visual.short) * 100)}%`, 'of FII index futures held long']
 }
 
 function MoodChart({ visual, label }: { visual: MoodVisual; label: string }) {
   if (visual.kind === 'line') return <LineChart visual={visual} label={label} />
   if (visual.kind === 'pair') return <PairChart visual={visual} />
-  if (visual.kind === 'sessions') return <div className="market-mood-sessions" role="img" aria-label={`${label}: share of NSE stocks closing higher in each session`}>
+  if (visual.kind === 'sessions') return <div className="market-mood-sessions" role="img" aria-label={`${label}: share of NSE stocks closing higher in each session, ${visual.sessions.map((session) => `${shortDate(session.date)} ${Math.round(session.advances / Math.max(1, session.advances + session.declines) * 100)}%`).join(', ')}`}>
     {visual.sessions.map((session) => {
       const share = session.advances / Math.max(1, session.advances + session.declines) * 100
-      return <div key={session.date}>
-        <span>{shortDate(session.date)}</span>
-        <div className="market-mood-split"><i className="is-up" style={{ width: `${share}%` }} /><i className="is-down" style={{ width: `${100 - share}%` }} /></div>
-        <strong>{Math.round(share)}% up</strong>
+      return <div key={session.date} className={share >= 50 ? 'is-up' : 'is-down'}>
+        <span className="market-mood-session-bar"><i style={{ height: `${Math.max(4, share)}%` }} /></span>
+        <span aria-hidden="true">{weekday(session.date)}</span>
       </div>
     })}
   </div>
   const share = visual.long / Math.max(1, visual.long + visual.short) * 100
   return <div className="market-mood-position" role="img" aria-label={`FII index futures: ${Math.round(share)}% long, ${Math.round(100 - share)}% short`}>
     <div className="market-mood-split market-mood-split--tall"><i className="is-up" style={{ width: `${share}%` }} /><i className="is-down" style={{ width: `${100 - share}%` }} /><b aria-hidden="true" /></div>
-    <div className="market-mood-position-labels" aria-hidden="true"><span>Long {Math.round(share)}%</span><span>50% neutral</span><span>Short {Math.round(100 - share)}%</span></div>
+    <div className="market-mood-position-labels" aria-hidden="true"><span>Long</span><span>Short</span></div>
   </div>
 }
 
@@ -135,7 +137,7 @@ function LineChart({ visual, label }: { visual: Extract<MoodVisual, { kind: 'lin
       </svg>
       <i className="market-mood-dot" style={{ left: '100%', top: `${at.y(last) / HEIGHT * 100}%` }} />
     </div>
-    <figcaption><span>{fullDate(visual.points[0].date)}</span><span>{fullDate(visual.points.at(-1)!.date)}</span></figcaption>
+    <figcaption aria-hidden="true">{shortDate(visual.points[0].date)} – {shortDate(visual.points.at(-1)!.date)}</figcaption>
   </figure>
 }
 
@@ -144,13 +146,13 @@ function PairChart({ visual }: { visual: Extract<MoodVisual, { kind: 'pair' }> }
   const at = scale([0, ...visual.first, ...visual.second])
   return <figure className="market-mood-chart">
     <div className="market-mood-legend"><span><i />{visual.firstLabel}</span><span><i className="is-gold" />{visual.secondLabel}</span></div>
-    <div className="market-mood-chart-plot" role="img" aria-label={`${visual.firstLabel} ${signedPct(visual.first.at(-1)!)} and ${visual.secondLabel} ${signedPct(visual.second.at(-1)!)} over 20 sessions`}>
+    <div className="market-mood-chart-plot" role="img" aria-label={`${visual.firstLabel} ${formatPercent(visual.first.at(-1)!)} and ${visual.secondLabel} ${formatPercent(visual.second.at(-1)!)} over 20 sessions`}>
       <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" aria-hidden="true">
         <path className="market-mood-zero" d={`M0,${at.y(0).toFixed(2)}L${WIDTH},${at.y(0).toFixed(2)}`} vectorEffect="non-scaling-stroke" />
         <path className="market-mood-gold" d={path(visual.second, at)} vectorEffect="non-scaling-stroke" />
         <path className="market-mood-line-path" d={path(visual.first, at)} vectorEffect="non-scaling-stroke" />
       </svg>
     </div>
-    <figcaption><span>{fullDate(visual.dates[0])}</span><span>{fullDate(visual.dates.at(-1)!)}</span></figcaption>
+    <figcaption aria-hidden="true">{shortDate(visual.dates[0])} – {shortDate(visual.dates.at(-1)!)}</figcaption>
   </figure>
 }

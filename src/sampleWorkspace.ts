@@ -44,8 +44,13 @@ export function sampleWorkspace(now = Date.now()): { folios: Folio[]; plans: Sip
   }
 }
 
+/** A saved empty folio list is not a workspace; only real folios block the sample. */
 function hasRealWorkspace(): boolean {
-  return !!localStorage.getItem(FOLIOS_KEY) && !localStorage.getItem(SAMPLE_MARKER_KEY)
+  if (localStorage.getItem(SAMPLE_MARKER_KEY)) return false
+  try {
+    const folios: unknown = JSON.parse(localStorage.getItem(FOLIOS_KEY) ?? 'null')
+    return Array.isArray(folios) ? folios.length > 0 : localStorage.getItem(FOLIOS_KEY) !== null
+  } catch { return true }
 }
 
 /** Replaces a sample (or empty) workspace with fresh sample data. Never overwrites a real workspace. */

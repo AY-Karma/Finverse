@@ -20,3 +20,8 @@ export function dateFormatter(options: Intl.DateTimeFormatOptions): Intl.DateTim
   }
   return formatter
 }
+
+/** Whole number with Indian digit grouping, e.g. 1,29,516. */
+export function formatWhole(value: number): string {
+  return numberFormatter({ maximumFractionDigits: 0 }).format(value)
+}

@@ -69,7 +69,9 @@ export function MonitorView({ onRequestImport, initialQuery = '' }: { onRequestI
   return <div className="mp-page">
     <header className="mp-hero"><div className="mp-hero-main">
       <div><h1 className="page-title">Monitor</h1><p>{controller.allowExternalData ? 'Your news, market calendar and watches.' : 'Market data paused · reload this tab'}</p></div>
-      <button className="mp-button" type="button" disabled={controller.refreshing || !controller.allowExternalData} onClick={() => { void controller.refresh(); refreshEvents() }}>{controller.refreshing ? 'Refreshing prices…' : 'Refresh prices'}</button>
+      <button className={`icon-btn mp-refresh${controller.refreshing ? ' icon-btn--spinning' : ''}`} type="button" aria-label={controller.refreshing ? 'Refreshing prices' : 'Refresh prices'} title="Refresh prices and company events" disabled={controller.refreshing || !controller.allowExternalData} onClick={() => { void controller.refresh(); refreshEvents() }}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36" /><path d="M21 3v6h-6" /></svg>
+      </button>
       <PullToRefresh onRefresh={() => { refreshEvents(); return controller.refresh() }} disabled={controller.refreshing || !controller.allowExternalData} />
     </div></header>
     <nav className="mp-section-links" aria-label="Monitor sections"><a href="#monitor-news-heading">News</a><a href="#monitor-calendar">Calendar</a><a href="#monitor-watch-rules">Watches</a></nav>

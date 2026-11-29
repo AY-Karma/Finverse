@@ -3,6 +3,9 @@ import type { MarketBriefingStory } from '../marketBriefing'
 import type { MarketEventsFeed } from '../marketEvents'
 import { useStore } from '../useStore'
 import { useMarketEvents } from '../useMarketEvents'
+import { useMarketMood } from '../useMarketMood'
+import { usePeriodPositioning } from '../usePeriodPositioning'
+import { positioningPeriod } from '../periodPositioning'
 import { useStoryHistory } from './useStoryHistory'
 import { useMarketBriefing } from './useMarketBriefing'
 
@@ -10,6 +13,8 @@ type EditionData = {
   history: ReturnType<typeof useStoryHistory>
   news: ReturnType<typeof useMarketBriefing>
   events: ReturnType<typeof useMarketEvents>
+  positioning: ReturnType<typeof usePeriodPositioning>
+  mood: ReturnType<typeof useMarketMood>
 }
 
 export type PreparedHighlights = Record<StoryEdition['id'], EditionData>
@@ -36,10 +41,14 @@ export function usePreparedHighlights(today: string, enabled: boolean): Prepared
   const weeklyNews = useMarketBriefing(weekly ?? portfolio, newsPositions, allowed && !!weekly)
   const monthlyNews = useMarketBriefing(monthly ?? portfolio, newsPositions, allowed && !!monthly)
   const events = useMarketEvents(allowed ? positions : NO_POSITIONS, allowed && !!weekly, settings.hideValues)
+  const mood = useMarketMood(allowed)
+  const portfolioPositioning = usePeriodPositioning(positioningPeriod(portfolio, today), allowed)
+  const weeklyPositioning = usePeriodPositioning(weekly ? positioningPeriod(weekly, today) : null, allowed)
+  const monthlyPositioning = usePeriodPositioning(monthly ? positioningPeriod(monthly, today) : null, allowed)
 
   return {
-    portfolio: { history, news: NO_NEWS, events: NO_EVENTS },
-    weekly: { history, news: weeklyNews, events },
-    monthly: { history, news: monthlyNews, events: NO_EVENTS },
+    portfolio: { history, news: NO_NEWS, events: NO_EVENTS, positioning: portfolioPositioning, mood },
+    weekly: { history, news: weeklyNews, events, positioning: weeklyPositioning, mood },
+    monthly: { history, news: monthlyNews, events: NO_EVENTS, positioning: monthlyPositioning, mood },
   }
 }

@@ -10,6 +10,7 @@ import { handleMarketCapRequest } from './api/marketCap'
 import { handleIpoApiRequest } from './api/ipos'
 import { handleEconomicCalendarRequest } from './api/economicCalendar'
 import { handleMarketMoodRequest } from './api/marketMood'
+import { handleWeekPositioningRequest } from './api/weekPositioning'
 
 function localMarketDataApi(): Plugin {
   const handlers = new Map([
@@ -23,6 +24,7 @@ function localMarketDataApi(): Plugin {
     ['/api/ipoGmpHistory', handleIpoApiRequest],
     ['/api/economicCalendar', handleEconomicCalendarRequest],
     ['/api/marketMood', handleMarketMoodRequest],
+    ['/api/weekPositioning', handleWeekPositioningRequest],
   ])
   return {
     name: 'finverse-local-market-data-api',

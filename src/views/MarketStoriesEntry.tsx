@@ -48,7 +48,11 @@ export function MarketStoriesEntry({ navigate, children }: { navigate: (view: Vi
       aria-label="Open your portfolio and market highlights" aria-haspopup="dialog" aria-expanded={open}
       title="Your highlights" onPointerEnter={prepare} onFocus={prepare} onTouchStart={prepare}
       onClick={() => { prepare(); setVisited(true); setOpen((current) => !current) }}>
-      <span className="stories-avatar" aria-hidden="true"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="4" width="14" height="16" rx="3" /><path d="m9 15 3-4 3 2M9 8h6M2 8v8m20-8v8" /></svg></span></span>
+      <span className="stories-avatar" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none">
+        <circle className="stories-ring" cx="20" cy="20" r="18" pathLength="99" strokeDasharray="30 3" />
+        <path className="stories-glyph" d="m12.5 24.5 5-5 3.5 3 6.5-7" />
+        <circle className="stories-glyph-tip" cx="27.5" cy="15.5" r="1.9" />
+      </svg></span>
       <span className="stories-entry-copy"><strong>Your highlights</strong><small>Portfolio &amp; market</small></span>
       {!seen && <span className="stories-entry-dot" aria-label="Unread highlights" />}
     </button> : null
