@@ -1,5 +1,6 @@
 .mi-trend-trigger { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 52px; min-height: 44px; padding: 0 2px; border: 0; border-radius: 5px; background: transparent; color: var(--ink-muted); }
-.mi-trend-trigger:hover, .mi-trend-trigger[aria-expanded='true'] { background: var(--surface-3); }
+.mi-trend-trigger[aria-expanded='true'] { background: var(--surface-3); }
+@media (hover: hover) and (pointer: fine) { .mi-trend-trigger:hover { background: var(--surface-3); } }
 .mi-trend-placeholder { color: var(--ink-muted); font-family: var(--font-mono); font-size: 16px; }
 .mi-sparkline { display: block; width: 48px; height: 22px; overflow: visible; }
 .mi-sparkline[data-tone='up'], .mi-trend-plot svg[data-tone='up'] { color: var(--mp-positive); }

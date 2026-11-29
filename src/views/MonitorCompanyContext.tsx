@@ -6,6 +6,7 @@ import { hasSupportedValuationCurrency } from '../valuation'
 import type { LiveQuote, Position } from '../types'
 import type { MarketEvent } from '../marketEvents'
 import type { MonitorController } from '../useMonitor'
+import { randomId } from '../randomId'
 
 type Props = { position: Position; quote?: LiveQuote; controller: MonitorController; events: MarketEvent[]; onClose: () => void; onWatch: () => void; onRemind: () => void; onNews: () => void }
 
@@ -20,7 +21,7 @@ export function MonitorCompanyContext({ position, quote, controller, events, onC
   const recent = controller.allowExternalData && hasSupportedValuationCurrency(position) && usableQuote(quote, controller.now) && freshQuote(quote, controller.now) && (position.type === 'mutual-fund') === (quote.source === 'nav')
   const related = events.filter((event) => event.holdingId === position.id).slice(0, 5)
   const toggleFollow = () => {
-    const follows = followed ? controller.reading.follows.filter((item) => item.id !== followed.id) : [...controller.reading.follows, { id: crypto.randomUUID(), query, region: region as 'IN' | 'US' | 'GB' }]
+    const follows = followed ? controller.reading.follows.filter((item) => item.id !== followed.id) : [...controller.reading.follows, { id: randomId(), query, region: region as 'IN' | 'US' | 'GB' }]
     if (!controller.updateReading({ ...controller.reading, follows })) setError('Could not save this follow. Try again.')
     else setError('')
   }

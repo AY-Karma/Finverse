@@ -1,3 +1,5 @@
+import { randomId } from './randomId'
+
 export const WORKSPACE_STORAGE_KEYS = [
   'finverse:folios',
   'finverse:settings',
@@ -90,7 +92,7 @@ function writeRecords(next: WorkspaceRecords, expected: WorkspaceRecords, option
       }
     }
   }
-  const journal: WriteJournal = { version: 1, id: crypto.randomUUID(), phase: 'writing', before }
+  const journal: WriteJournal = { version: 1, id: randomId(), phase: 'writing', before }
   const ownsJournal = () => {
     const raw = localStorage.getItem(JOURNAL_KEY)
     if (!raw || readJournal(raw).id !== journal.id) throw new Error('Another tab changed the workspace recovery. Reload before continuing.')

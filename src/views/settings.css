@@ -51,7 +51,7 @@
 .manage-actions-clip { min-height: 0; min-width: 0; overflow: hidden; }
 .manage-actions-list { display: flex; align-items: start; flex-wrap: wrap; gap: 2px; min-width: 0; padding: 3px; border: 1px solid var(--hairline-strong); border-radius: 12px; background: var(--surface-2); box-shadow: 0 8px 28px #0003; }
 .settings-page .manage-actions .manage-actions-list .btn { justify-content: flex-start; width: auto; height: 36px; min-height: 36px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); text-align: left; }
-.settings-page .manage-actions-list .btn:hover:not(:disabled) { background: var(--surface-3); color: var(--ink); }
+@media (hover: hover) and (pointer: fine) { .settings-page .manage-actions-list .btn:hover:not(:disabled) { background: var(--surface-3); color: var(--ink); } }
 .manage-restore-actions,
 .manage-restore-actions > .import-actions { display: contents; }
 .manage-actions-list :is(.import-preview, [role='alert']) { flex-basis: 100%; }
@@ -151,15 +151,16 @@
 .settings-page .folio-review-actions .btn { border-radius: 6px; min-height: 34px; padding-inline: 12px; font-size: 16px; }
 .settings-page .folio-review-actions .folio-unchanged { gap: 8px; color: var(--ink-muted); border-color: var(--hairline-strong); background: var(--surface-1); font-weight: 400; }
 .folio-unchanged > .action-icon { width: 14px; height: 14px; flex: none; color: var(--ink-subtle); }
-.settings-page .folio-review-actions .folio-unchanged:hover:not(:disabled) { color: var(--ink); border-color: var(--primary-hover); background: color-mix(in srgb, var(--primary) 5%, var(--surface-1)); }
+@media (hover: hover) and (pointer: fine) { .settings-page .folio-review-actions .folio-unchanged:hover:not(:disabled) { color: var(--ink); border-color: var(--primary-hover); background: color-mix(in srgb, var(--primary) 5%, var(--surface-1)); } }
 .settings-page .holdings-manage .btn-remove--label { width: auto; height: auto; min-height: 34px; padding: 4px 12px; border: 1px solid var(--hairline-strong); border-radius: 999px; color: var(--ink-muted); background: transparent; font: 16px var(--font-body); }
-.settings-page .holdings-manage .btn-remove--label:hover { border-color: var(--semantic-danger); background: color-mix(in srgb, var(--semantic-danger) 8%, transparent); }
+@media (hover: hover) and (pointer: fine) { .settings-page .holdings-manage .btn-remove--label:hover { border-color: var(--semantic-danger); background: color-mix(in srgb, var(--semantic-danger) 8%, transparent); } }
 .listing-review { overflow: hidden; min-width: 0; border: 1px solid var(--hairline-strong); border-radius: 12px; background: var(--surface-1); }
 .listing-review--pending { border-color: color-mix(in srgb, var(--primary) 45%, var(--hairline-strong)); }
 .listing-review-trigger { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto 16px; align-items: center; gap: 12px; width: 100%; padding: 14px; border: 0; background: transparent; color: var(--ink); font-family: var(--font-body); text-align: left; cursor: pointer; }
-.listing-review-trigger:hover { background: var(--surface-2); }
+@media (hover: hover) and (pointer: fine) { .listing-review-trigger:hover { background: var(--surface-2); } }
 .listing-review-trigger:focus-visible { outline: 2px solid var(--primary-focus); outline-offset: -3px; }
-.listing-review-trigger > .action-icon { width: 18px; height: 18px; color: var(--ink-subtle); }
+/* Icon sits on the title's first line, matching Imported portfolio. */
+.listing-review-trigger > .action-icon { align-self: start; width: 18px; height: 18px; margin-top: 3px; color: var(--ink-subtle); }
 .listing-review--pending .listing-review-trigger > .action-icon { color: var(--primary-hover); }
 [data-mode='light'] .listing-review--pending .listing-review-trigger > .action-icon { color: var(--primary-action); }
 .listing-review-copy { display: grid; gap: 4px; }
@@ -233,7 +234,7 @@
 .mode-toggle[data-selected-mode='default'] > .mode-toggle-thumb { transform: translateX(100%); }
 .mode-toggle[data-selected-mode='light'] > .mode-toggle-thumb { transform: translateX(200%); }
 .settings-page .mode-toggle > button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 40px; padding: 4px 12px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-subtle); font: 500 16px var(--font-body); cursor: pointer; transition: color 180ms ease; }
-.settings-page .mode-toggle > button:hover { color: var(--ink); }
+@media (hover: hover) and (pointer: fine) { .settings-page .mode-toggle > button:hover { color: var(--ink); } }
 .settings-page .mode-toggle > button.is-active { color: var(--mode-selected-ink); }
 .settings-page .mode-toggle > button > .action-icon { width: 15px; height: 15px; flex: none; }
 .settings-page .mode-toggle > button:focus-visible { outline: 2px solid var(--primary-focus); outline-offset: -2px; }
@@ -243,7 +244,7 @@
 .data-handling-grid { display: grid; }
 .data-handling-card { min-width: 0; padding: 16px 20px; }
 .data-handling-card + .data-handling-card { border-top: 1px solid var(--hairline); }
-.data-handling-card h4 { color: var(--ink); font-size: 18px; font-weight: 550; }
+.data-handling-card h3 { color: var(--ink); font-size: 18px; font-weight: 550; }
 .data-handling-card p { color: var(--ink-subtle); font-size: 16px; line-height: 1.6; }
 @media (max-width: 768px) {
   .settings-layout { margin-block: 0; }
@@ -253,7 +254,9 @@
   .settings-save-status, .settings-page .workspace-recovery > .hint,
   .imported-portfolio-date, .import-source-files .import-source-action, .folio-facts dt,
   .listing-review-copy > span,
-  .data-handling-card p { font-size: 16px; }
+  .data-handling-card p { font-size: 15px; }
+  .setting-copy strong, .data-handling-card h3 { font-size: 16px; }
+  .settings-index-control .select-control-trigger { height: 44px; font-size: 16px; }
   .imported-portfolio-head { flex-wrap: wrap; row-gap: 6px; column-gap: 10px; }
   .imported-portfolio-copy h3 { flex: 1 0 calc(100% - 32px); }
   .imported-portfolio-head > .import-health { margin-left: 0; }
@@ -271,7 +274,7 @@
   .listing-item-header { margin-bottom: 8px; gap: 8px; }
   .listing-item-actions { gap: 8px; }
   .listing-review .instrument-review-item .listing-item-actions > button { min-height: 44px; }
-  .settings-page { gap: 28px; }
+  .settings-page { gap: 20px; }
   .settings-page .holdings-manage > .manage-actions { width: 100%; }
   .setting-row { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px; }
   .setting-row--appearance { grid-template-columns: minmax(0, 1fr); gap: 12px; }

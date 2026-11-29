@@ -11,7 +11,8 @@
 .market-cap-ribbon > .market-cap-tone--unclassified { background: repeating-linear-gradient(135deg, var(--hairline-strong) 0 1px, var(--surface-3) 1px 4px); }
 .market-cap-bands { display: grid; }
 .market-cap-band { display: grid; grid-template-columns: minmax(0, 1fr) 56px minmax(88px, 112px); align-items: center; gap: 12px; min-height: 40px; width: 100%; min-width: 0; padding: 8px 0; border: 0; border-bottom: 1px solid var(--hairline); border-radius: 0; color: var(--ink); background: transparent; text-align: left; cursor: pointer; font: inherit; font-size: 12px; font-variant-numeric: tabular-nums; }
-.market-cap-band:hover, .market-cap-band[aria-pressed='true'] { background: var(--surface-2); }
+.market-cap-band[aria-pressed='true'] { background: var(--surface-2); }
+@media (hover: hover) and (pointer: fine) { .market-cap-band:hover { background: var(--surface-2); } }
 .market-cap-band:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .market-cap-band-label { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .market-cap-band-label > i { display: block; width: 6px; height: 6px; flex-shrink: 0; background: var(--cap-color); }

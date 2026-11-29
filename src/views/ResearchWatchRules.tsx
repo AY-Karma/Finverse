@@ -85,7 +85,7 @@ export function ResearchWatchRules({ controller, position }: { controller: Monit
         <option value="price_below">{position.type === 'mutual-fund' ? 'NAV' : 'Price'} below</option>
         <option value="daily_move">Daily move over (%)</option>
       </select>
-      <input aria-label="Level" inputMode="decimal" placeholder={condition === 'daily_move' ? '3' : '800'} value={threshold} onChange={(event) => setThreshold(event.target.value)} />
+      <input aria-label="Level" inputMode="decimal" enterKeyHint="done" placeholder={condition === 'daily_move' ? '3' : '800'} value={threshold} onChange={(event) => setThreshold(event.target.value)} />
       <button type="submit" className="btn btn--primary btn--small">Save</button>
       <button type="button" className="rd-watch-action" onClick={() => { setAdding(false); setError('') }}>Cancel</button>
       {error && <p className="hint down" role="alert">{error}</p>}

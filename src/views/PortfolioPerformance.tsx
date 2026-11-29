@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react'
 import { usePortfolioBackcast } from '../usePortfolioBackcast'
 import { useStore } from '../useStore'
-import { formatCurrency, formatPercent, effectivePrice, gainTone, plusSign } from '../valuation'
-import { PortfolioRiskChecks } from './PortfolioRiskChecks'
+import { formatCurrency, formatPercent, gainTone, plusSign } from '../valuation'
 import { HiddenValuesState } from './HiddenValuesState'
 import { InteractiveTrendChart } from './InteractiveTrendChart'
 import { numberFormatter } from '../formatters'
@@ -31,7 +30,6 @@ export function PortfolioPerformance({ scope = 'all' }: { scope?: Scope }) {
   const rows = useMemo(() => performanceHistory.map((item) => ({ at: item.at, value: item.value, invested: item.invested })), [performanceHistory])
 
   return (
-    <>
     <section className="portfolio-performance chart-open" aria-label="Portfolio performance">
       <div className="panel-head portfolio-performance-head">
         <div className="panel-head-titles"><span className="panel-title">Portfolio performance</span></div>
@@ -77,8 +75,5 @@ export function PortfolioPerformance({ scope = 'all' }: { scope?: Scope }) {
         </div>
       </>}
     </section>
-    <PortfolioRiskChecks history={history} hideValues={settings.hideValues} pricedCount={positions.filter(position => effectivePrice(position, snapshot.quotes) != null).length} loading={loading}
-      coverage={backcast && backcast.holdingsIncluded < backcast.holdingsTotal ? `History covers ${backcast.holdingsIncluded} of ${backcast.holdingsTotal} holdings · ${backcast.coveragePct.toFixed(0)}% of priced INR value.` : null} />
-    </>
   )
 }

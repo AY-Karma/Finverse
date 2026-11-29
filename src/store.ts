@@ -4,6 +4,7 @@ import { workspaceWritesBlocked } from './workspaceStorage'
 import { isMfSchemeMapping } from './fundSchemes'
 import { isNsePricingListing } from './nsePricingProtocol'
 import { normalizeMarketIndexIds } from './marketIndexSelection'
+import { randomId } from './randomId'
 
 const FOLIOS_KEY = 'finverse:folios'
 const LEGACY_POSITIONS_KEY = 'finverse:positions'
@@ -159,7 +160,7 @@ export function loadFolios(): Folio[] {
       const positions = JSON.parse(raw)
       const sanitized = Array.isArray(positions) ? positions.map(sanitizePosition).filter((p): p is Position => p !== null) : []
       if (sanitized.length > 0) {
-        return [{ id: crypto.randomUUID(), name: 'My portfolio', importedAt: Date.now(), positions: sanitized }]
+        return [{ id: randomId(), name: 'My portfolio', importedAt: Date.now(), positions: sanitized }]
       }
     }
   } catch {

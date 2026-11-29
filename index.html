@@ -5,13 +5,17 @@
     <link rel="icon" href="/favicon.ico?v=2" sizes="16x16 32x32 48x48" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" sizes="any" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" sizes="180x180" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Finverse" />
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; base-uri 'self'; form-action 'self'; script-src 'self' 'sha256-XASkSadT/HDRsEWqysowxZ6gtt6wBNJrD+ZadhwanQY='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://cdn.jsdelivr.net https://eodhd.com; connect-src 'self' https://api.mfapi.in; object-src 'none'"
     />
     <title>Finverse</title>
+    <meta name="description" content="Finverse is a private portfolio workspace for Indian investors: import broker holdings, follow market moves, and review allocation and risk in one place." />
     <meta name="theme-color" content="#0d0d0c" />
     <!-- Reads the saved theme before first paint so light-mode users get a light boot screen. Allowed by its hash in the CSP; edit it only with the hash. -->
     <script>try{var m=JSON.parse(localStorage.getItem('finverse:settings')).mode;if(m==='light'||m==='dark'){document.documentElement.dataset.mode=m;document.querySelector('meta[name=theme-color]').content=m==='light'?'#e6e6e3':'#000000'}}catch{}</script>

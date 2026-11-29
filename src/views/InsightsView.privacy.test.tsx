@@ -49,8 +49,8 @@ describe('Insights privacy', () => {
     expect(move.querySelector('strong')?.textContent).toBe('+₹10.00')
     expect(summary.textContent).toContain('Partial')
     expect(move.textContent).not.toContain('10.00%')
-    expect(panel('Latest price movers').textContent).toContain('01 Oct 2026')
-    expect(panel('Latest price movers').querySelectorAll('.contribution-track')).toHaveLength(1)
+    expect(panel('What moved your portfolio').textContent).toContain('01 Oct 2026')
+    expect(panel('What moved your portfolio').querySelectorAll('.contribution-track')).toHaveLength(1)
     state.settings = { ...loadSettings(), allowExternalData: true, hideValues: true }
     await act(async () => { root.render(<InsightsView onRequestImport={() => {}} />) })
     expect(move.querySelector('strong')?.textContent).toBe('••••••')
@@ -58,7 +58,7 @@ describe('Insights privacy', () => {
     expect(move.textContent).not.toMatch(/₹|10\.00%/)
   })
 
-  it('removes allocation and mover identities, colours, and proportions while masked', async () => {
+  it('removes mover identities, colours, and proportions while masked', async () => {
     const settings = { ...loadSettings(), allowExternalData: true, hideValues: false }
     state.settings = settings
     const positions: Position[] = [
@@ -76,32 +76,23 @@ describe('Insights privacy', () => {
     document.body.append(container)
     root = createRoot(container)
     await act(async () => { root.render(<InsightsView onRequestImport={() => {}} />) })
-    expect(panel('Allocation treemap').querySelectorAll('.allocation-tile')).toHaveLength(2)
-    expect(panel('Latest price movers').querySelectorAll('.contribution-track')).toHaveLength(2)
-    await act(async () => {
-      panel('Allocation treemap').querySelectorAll<HTMLButtonElement>('.allocation-tile')[1].click()
-    })
+    expect(panel('What moved your portfolio').querySelectorAll('.contribution-track')).toHaveLength(2)
 
     settings.hideValues = true
     await act(async () => { root.render(<InsightsView onRequestImport={() => {}} />) })
-    for (const title of ['Allocation treemap', 'Latest price movers']) {
-      const section = panel(title)
-      expect(section.textContent).toContain('Values are hidden')
-      expect(section.innerHTML).not.toMatch(/SECRETUP|SECRETDOWN|Tailwinds|Headwinds/)
-      expect(section.querySelector('.allocation-tile, .allocation-detail, .contribution-row, .up, .down, [style]')).toBeNull()
-    }
+    const movers = panel('What moved your portfolio')
+    expect(movers.textContent).toContain('Values are hidden')
+    expect(movers.innerHTML).not.toMatch(/SECRETUP|SECRETDOWN|Tailwinds|Headwinds/)
+    expect(movers.querySelector('.contribution-row, .up, .down, [style]')).toBeNull()
     await act(async () => {
-      panel('Latest price movers').querySelectorAll<HTMLButtonElement>('.segmented-control button')[1].click()
+      panel('What moved your portfolio').querySelectorAll<HTMLButtonElement>('.segmented-control button')[1].click()
     })
-    expect(panel('Latest price movers').querySelector('.contribution-track')).toBeNull()
+    expect(panel('What moved your portfolio').querySelector('.contribution-track')).toBeNull()
 
     settings.hideValues = false
     await act(async () => { root.render(<InsightsView onRequestImport={() => {}} />) })
-    expect(panel('Allocation treemap').querySelectorAll('.allocation-tile')).toHaveLength(2)
-    expect(panel('Allocation treemap').textContent).toContain('SECRETUP')
-    expect(panel('Allocation treemap').querySelector('.allocation-detail strong')?.textContent).toBe('SECRETDOWN')
-    expect(panel('Latest price movers').querySelectorAll('.contribution-track')).toHaveLength(2)
-    expect(panel('Latest price movers').textContent).toContain('SECRETDOWN')
-    expect(panel('Latest price movers').querySelector('.is-active')?.textContent).toContain('%')
+    expect(panel('What moved your portfolio').querySelectorAll('.contribution-track')).toHaveLength(2)
+    expect(panel('What moved your portfolio').textContent).toContain('SECRETDOWN')
+    expect(panel('What moved your portfolio').querySelector('.is-active')?.textContent).toContain('%')
   })
 })

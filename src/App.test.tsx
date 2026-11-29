@@ -118,6 +118,26 @@ async function browserBack() {
 }
 
 describe('workspace navigation', () => {
+  it('keeps a scroll position per screen and scrolls the open screen to the top when its tab is tapped again', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    const scrollAt = (y: number) => Object.defineProperty(window, 'scrollY', { value: y, configurable: true })
+    try {
+      await render('overview', '/app')
+      scrollAt(600)
+      await navigate('Insights')
+      expect(scrollTo).toHaveBeenLastCalledWith(0, 0)
+      scrollAt(200)
+      await navigate('Overview')
+      expect(scrollTo).toHaveBeenLastCalledWith(0, 600)
+      await navigate('Overview')
+      expect(scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: 'smooth' })
+      expect(window.location.pathname).toBe('/app')
+    } finally {
+      scrollAt(0)
+      scrollTo.mockRestore()
+    }
+  })
+
   it('shows a not-found screen on unknown browser navigation and restores the workspace on return', async () => {
     await render('overview', '/app')
     await act(async () => {

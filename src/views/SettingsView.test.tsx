@@ -195,7 +195,7 @@ describe('workspace settings', () => {
   it('describes data handling without exposing the retired market-data toggle', async () => {
     await act(async () => root.render(<SettingsView onRequestImport={vi.fn()} />))
     expect(container.querySelector('[aria-label="Manage holdings"]')).not.toBeNull()
-    expect([...container.querySelectorAll('.data-handling-card h4')].map((item) => item.textContent)).toEqual(['Portfolio & history', 'Market data'])
+    expect([...container.querySelectorAll('.data-handling-card h3')].map((item) => item.textContent)).toEqual(['Portfolio & history', 'Market data'])
     expect(container.textContent).toContain('Stored only in this browser.')
     expect(state.settings.allowExternalData).toBe(true)
     expect(container.querySelector('#external-data')).toBeNull()

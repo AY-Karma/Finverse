@@ -1,4 +1,5 @@
 import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { PullToRefresh } from './PullToRefresh'
 import { combinedPositionMembers, computePortfolioStats, effectivePrice as livePriceOf, formatCurrency, formatPercent, gainTone, hasSupportedValuationCurrency, isLiveQuote, positionPnl, positionPnlPct, positionValue, quoteKey, signedCurrency } from '../valuation'
 import { useStore } from '../useStore'
 import { numberFormatter } from '../formatters'
@@ -13,6 +14,7 @@ import type { View } from '../useStore'
 import { MarketRefreshStatus } from './MarketRefreshStatus'
 import { quoteRefreshIssueText, resolveYahooSymbol } from '../live'
 import { MarketCalendar } from './MarketCalendar'
+import { MarketMoodSection } from './MarketMood'
 import { ActionIcon } from './ActionIcon'
 import { SegmentBar } from './SegmentBar'
 import { PortfolioWelcome } from './PortfolioWelcome'
@@ -407,6 +409,7 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
                 </svg>
               </button>
               </span>
+              <PullToRefresh onRefresh={onManualRefresh} disabled={refreshing || refreshCoolingDown || positions.length === 0 || navOnly} />
             </div>
           </div>
           <div className="overview-meta">
@@ -565,6 +568,7 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
           <Suspense fallback={<div className="portfolio-performance-placeholder" role="status">Preparing portfolio performance…</div>}>
             <PortfolioPerformance scope={scope} />
           </Suspense>
+          <MarketMoodSection enabled={settings.allowExternalData} />
         </div>
       </div>
 

@@ -7,6 +7,7 @@ import { dateFormatter } from '../formatters'
 import { MonitorNewsIcon } from './MonitorNewsIcon'
 import { ActionIcon } from './ActionIcon'
 import './monitorNewsPanel.css'
+import { randomId } from '../randomId'
 
 const EMPTY_FEED: LoadedMarketFeed = { items: [], issues: [], fetchedAt: 0 }
 const TONE_LABELS: Record<HeadlineTone, string> = { positive: '+ Positive', negative: '− Negative', mixed: '± Mixed', unknown: '? Unclear' }
@@ -208,7 +209,7 @@ function MonitorNewsContent({ initialQuery = '', selectedIdentity, selectedRevis
   const toggleFollow = () => {
     if (!activeQuery.trim()) return
     if (!followed && reading.follows.length >= MAX_NEWS_FOLLOWS) { setSaveError('Remove a followed topic before adding another.'); return }
-    save({ ...reading, follows: followed ? reading.follows.filter((follow) => follow.id !== followed.id) : [...reading.follows, { id: crypto.randomUUID(), query: activeQuery.trim().slice(0, 120), region: queryRegion ?? 'IN' }] })
+    save({ ...reading, follows: followed ? reading.follows.filter((follow) => follow.id !== followed.id) : [...reading.follows, { id: randomId(), query: activeQuery.trim().slice(0, 120), region: queryRegion ?? 'IN' }] })
   }
   const storyProps = (group: NewsGroup) => ({
     group, state: articles.get(group.key), isNew: returning.current && !initialSeen.current.has(group.key), readOnly,

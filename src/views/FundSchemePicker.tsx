@@ -80,7 +80,7 @@ export function FundSchemePicker({ importedName, candidates, value, onChange, di
     {expanded && <div className="scheme-picker-panel">
       <div className="scheme-picker-search">
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m13 13 4 4" /></svg>
-        <input ref={search} role="combobox" aria-label="Search schemes" aria-autocomplete="list" aria-expanded="true"
+        <input ref={search} role="combobox" aria-label="Search schemes" enterKeyHint="search" autoCapitalize="off" autoCorrect="off" spellCheck={false} aria-autocomplete="list" aria-expanded="true"
           aria-controls={`${id}-list`} aria-activedescendant={active ? `${id}-${active.schemeCode}` : undefined}
           placeholder="Search name or scheme code" value={query} onChange={(event) => { setQuery(event.target.value); setActiveCode('') }} onKeyDown={navigate} />
       </div>

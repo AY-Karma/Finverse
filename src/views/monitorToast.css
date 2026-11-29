@@ -3,7 +3,7 @@
 .mp-toast-icon svg { width: 21px; height: 21px; }
 .mp-page .mp-toast-message { flex: 1; min-width: 0; margin: 0; color: var(--ink); font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
 .mp-page .mp-toast-dismiss { display: grid; place-items: center; flex-shrink: 0; width: 40px; min-height: 40px; padding: 8px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-muted); cursor: pointer; }
-.mp-page .mp-toast-dismiss:hover { background: var(--surface-3); color: var(--ink); }
+@media (hover: hover) and (pointer: fine) { .mp-page .mp-toast-dismiss:hover { background: var(--surface-3); color: var(--ink); } }
 .mp-toast-dismiss svg { width: 18px; height: 18px; }
 .mp-toast--closing { opacity: 0; transform: translateY(12px) scale(.98); pointer-events: none; }
 @starting-style { .mp-toast { opacity: 0; transform: translateY(12px) scale(.98); } }
@@ -12,3 +12,4 @@
   .mp-toast, .mp-toast--closing { transform: none; transition-property: opacity; }
   @starting-style { .mp-toast { transform: none; } }
 }
+@media (pointer: coarse) { .mp-toast-dismiss { min-width: 44px; min-height: 44px; } }

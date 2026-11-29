@@ -126,7 +126,7 @@ function MarketIndexPreference({ label, value, onChange }: { label: string; valu
 function DataHandlingCard({ label, children }: { label: string; children: ReactNode }) {
   return (
     <article className="data-handling-card">
-      <div className="setting-copy"><h4>{label}</h4><p>{children}</p></div>
+      <div className="setting-copy"><h3>{label}</h3><p>{children}</p></div>
     </article>
   )
 }

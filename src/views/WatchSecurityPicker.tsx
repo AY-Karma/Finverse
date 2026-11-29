@@ -107,7 +107,7 @@ export function WatchSecurityPicker({ label, positions, target, hideValues, onSe
     setTyped(false)
   }}>
     <label htmlFor={id}>{label}</label>
-    <input id={id} role="combobox" aria-expanded={showList} aria-controls={`${id}-list`} aria-autocomplete="list" aria-activedescendant={showList && active >= 0 ? optionId(active) : undefined}
+    <input id={id} role="combobox" enterKeyHint="search" autoCorrect="off" aria-expanded={showList} aria-controls={`${id}-list`} aria-autocomplete="list" aria-activedescendant={showList && active >= 0 ? optionId(active) : undefined}
       autoFocus autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={40} required placeholder="Search a stock, ETF or fund" value={text}
       onClick={() => setOpen(true)} onKeyDown={onKeyDown}
       onChange={(event) => { setText(event.target.value); setTyped(true); setOpen(true); setActive(-1) }} />

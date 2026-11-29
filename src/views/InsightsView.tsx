@@ -1,5 +1,5 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { formatCurrency, formatPercent, gainTone, signedCurrency, signedPercent, signedPoints } from '../valuation'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { effectivePrice, formatCurrency, formatPercent, gainTone, signedCurrency, signedPercent, signedPoints } from '../valuation'
 import { privateValue } from '../privacy'
 import { BENCHMARKS, marketData } from '../marketData'
 import type { SectorAllocation } from '../investmentWorkspace'
@@ -12,7 +12,7 @@ import { buildContributionColumns, type ContributionDisplay } from '../contribut
 import { InteractiveTrendChart } from './InteractiveTrendChart'
 import { PortfolioWelcome } from './PortfolioWelcome'
 import { HiddenValuesState } from './HiddenValuesState'
-import { PortfolioAllocationMix } from './PortfolioAllocationMix'
+import { backcastCoverage, PortfolioRiskChecks } from './PortfolioRiskChecks'
 import { SessionContributors } from './SessionContributors'
 import { SegmentBar } from './SegmentBar'
 import { CHART_COLORS, type ChartColor } from '../chartPalette'
@@ -22,14 +22,13 @@ import { HoldingMarketMoves } from './HoldingMarketMoves'
 import { ComparisonBuilding } from './ComparisonBuilding'
 import { ComparisonPeriodSwitch, MarketComparisonSummary } from './MarketComparisonSummary'
 import { COMPARISON_PERIODS, historyForPeriod, periodAvailable, type ComparisonPeriod } from '../marketComparison'
-import { MarketCapExposure, type MarketCapSelection } from './MarketCapExposure'
+import { MarketCapExposure } from './MarketCapExposure'
 import { holdingMovePeriod, holdingMoveToday } from '../holdingMarketMoves'
 
 const EXPO_PALETTE: ChartColor[] = ['purple', 'green', 'blue', 'orange', 'pink', 'red', 'grey']
 const BENCHMARK_REUSE_MS = 5 * 60_000
 
 type BenchmarkPoint = { ts: number; portfolio: number; benchmark?: number }
-type ExposureHighlight = { label: string; color: string; positionIds?: ReadonlySet<string> }
 type ContributionRange = 'today' | 'month' | 'year' | 'custom'
 
 export function InsightsView({ onRequestImport }: { onRequestImport: () => void }) {
@@ -49,14 +48,21 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
     setAppliedContribution({ range, from: '' })
   }
 
-  function changeCustomStart(value: string) {
-    setCustomFrom(value)
+  function applyCustomStart(value: string) {
     if (value >= '1900-01-01' && holdingMovePeriod('custom', value, today)) {
       setAppliedContribution({ range: 'custom', from: value })
     }
   }
+
+  // Touch date pickers (the iOS calendar and wheel) report every day the finger passes over. Applying each one
+  // refetches prices and reflows the header under the open picker, which can leave it stuck, so on touch the
+  // date applies when the picker closes.
+  function changeCustomStart(input: HTMLInputElement) {
+    setCustomFrom(input.value)
+    const pickerOpen = document.activeElement === input && window.matchMedia?.('(pointer: coarse)').matches
+    if (!pickerOpen) applyCustomStart(input.value)
+  }
   const [exposureMode, setExposureMode] = useState<'sector' | 'market-cap'>('sector')
-  const [marketCapSelection, setMarketCapSelection] = useState<MarketCapSelection | null>(null)
   const [benchmarkId, setBenchmarkId] = useState('nifty-50')
   const [comparisonPeriod, setComparisonPeriod] = useState<ComparisonPeriod>('all')
   const selectedBenchmark = BENCHMARKS.find((item) => item.id === benchmarkId) ?? BENCHMARKS[0]
@@ -122,8 +128,6 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
     dailyPriceChange: item.dailyPriceChange,
     dailyPriceChangePct: item.dailyPriceChangePct,
   })), contributionDisplay), [contributionDisplay, snapshot.contributions])
-  const exposure = useMemo(() => snapshot.contributions.filter((item) => item.priced && item.value > 0).sort((a, b) => b.value - a.value), [snapshot.contributions])
-  const unmappedExposure = useMemo(() => snapshot.contributions.filter((item) => !item.priced || item.value <= 0), [snapshot.contributions])
   const analyticsHistory = backcastHistory
   const trackedAvailable = snapshot.history.length >= 2
 
@@ -242,15 +246,7 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
   }
   const exposureSectors = snapshot.sectors.slice(0, 10)
   const activeSector = exposureSectors.find((sector) => sector.label === hoveredSector) ?? exposureSectors.find((sector) => sector.label === focusedSector)
-  const activeSectorIndex = activeSector ? exposureSectors.indexOf(activeSector) : -1
-  const exposureHighlight: ExposureHighlight | null = !hide && exposureMode === 'market-cap' && marketCapSelection ? {
-    label: marketCapSelection.label,
-    positionIds: new Set(marketCapSelection.positionIds),
-    color: 'var(--primary-hover)',
-  } : !hide && exposureMode === 'sector' && activeSectorIndex >= 0 ? {
-    label: exposureSectors[activeSectorIndex].label,
-    color: CHART_COLORS[EXPO_PALETTE[activeSectorIndex % EXPO_PALETTE.length]],
-  } : null
+  const activeSectorLabel = !hide && exposureMode === 'sector' ? activeSector?.label ?? null : null
   const dataLabels = portfolioDataLabels(snapshot)
   const sessionDate = snapshot.dailyChangeDate
     ? dateFormatter({ day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(new Date(`${snapshot.dailyChangeDate}T00:00:00+05:30`))
@@ -264,7 +260,7 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
         <div>
           <h1 className="page-title">Insights</h1>
         </div>
-        <p className="page-sub">Movement, exposure and composition across your holdings.</p>
+        <p className="page-sub">Movement, risk and exposure across your holdings.</p>
       </div>
 
       {!snapshot.valuationComplete && <p className="insights-valuation-notice" role="status">{snapshot.unpricedCount} holding{snapshot.unpricedCount === 1 ? '' : 's'} unpriced. Values and P&L cover {snapshot.pricedCount} priced holdings; incomplete values are excluded from tracked history.</p>}
@@ -369,29 +365,27 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
           </div>
         </section>
 
-        <section className="panel insight-panel insight-panel--allocation">
-          <div className="panel-head"><div className="panel-head-titles"><span className="panel-title">Allocation treemap</span></div></div>
-          <AllocationMap items={exposure} unmapped={unmappedExposure} formatValue={value} highlight={exposureHighlight} hideValues={hide} />
+        <section className="panel insight-panel insight-panel--wide insight-panel--risk">
+          <PortfolioRiskChecks history={backcastHistory} hideValues={hide} pricedCount={snapshot.positions.filter((position) => effectivePrice(position, snapshot.quotes) != null).length} loading={backcastLoading}
+            coverage={backcastCoverage(backcast)} />
         </section>
 
-        <section className="panel insight-panel insight-panel--exposure">
+        <section className="panel insight-panel insight-panel--wide insight-panel--exposure">
           <div className="panel-head"><div className="panel-head-titles"><span className="panel-title">Exposure mix</span><span className="section-index">Sectors</span></div></div>
           <div className="segmented-control exposure-mode" role="group" aria-label="Exposure view"><button type="button" className={exposureMode === 'sector' ? 'is-active' : ''} aria-pressed={exposureMode === 'sector'} onClick={() => setExposureMode('sector')}>Sectors</button><button type="button" className={exposureMode === 'market-cap' ? 'is-active' : ''} aria-pressed={exposureMode === 'market-cap'} onClick={() => { setExposureMode('market-cap'); setHoveredSector(null); setFocusedSector(null) }}>Market cap</button></div>
           {hide ? <HiddenValuesState /> : <>
-            {exposureMode === 'sector' && <ExposureMix items={exposureSectors} formatValue={value} activeLabel={exposureHighlight?.label ?? null} onHover={setHoveredSector} onFocus={setFocusedSector} />}
+            {exposureMode === 'sector' && <ExposureMix items={exposureSectors} formatValue={value} activeLabel={activeSectorLabel} onHover={setHoveredSector} onFocus={setFocusedSector} />}
             <div hidden={exposureMode !== 'market-cap'}>
-              <MarketCapExposure positions={snapshot.positions} quotes={snapshot.quotes} hideValues={hide} active={exposureMode === 'market-cap'} allowExternalData={settings.allowExternalData} onHighlight={setMarketCapSelection} />
+              <MarketCapExposure positions={snapshot.positions} quotes={snapshot.quotes} hideValues={hide} active={exposureMode === 'market-cap'} allowExternalData={settings.allowExternalData} />
             </div>
           </>}
         </section>
 
-        <PortfolioAllocationMix>
-          <section className="alloc-movers" aria-label={appliedRange === 'today' ? 'Latest price movers' : 'Market contribution'}>
-            <div className="panel-head market-contribution-head"><div className="panel-head-titles"><span className="panel-title">{appliedRange === 'today' ? 'Latest price movers' : 'Market contribution'}</span><span className="section-index">{appliedRange === 'today' ? 'Holding price changes' : 'Current holdings at market prices'}</span></div>{appliedRange === 'today' && <div className="segmented-control" aria-label="Mover display"><button type="button" className={contributionDisplay === 'price' ? 'is-active' : ''} onClick={() => setContributionDisplay('price')} aria-pressed={contributionDisplay === 'price'}>Price Δ</button><button type="button" className={contributionDisplay === 'percent' ? 'is-active' : ''} onClick={() => setContributionDisplay('percent')} aria-pressed={contributionDisplay === 'percent'}>% Δ</button></div>}<div className="performance-controls contribution-period-control"><label><span className="sr-only">Period</span><select aria-label="Return contribution period" value={contributionRange} onChange={(event) => selectContributionRange(event.target.value as ContributionRange)}><option value="today">Today</option><option value="month">This month</option><option value="year">This year</option><option value="custom">Custom</option></select></label>{contributionRange === 'custom' && <label className="contribution-date-control"><span>From</span><input type="date" aria-label="Contribution start date" min="1900-01-01" max={today} value={customFrom} onChange={(event) => changeCustomStart(event.target.value)} /></label>}</div></div>
-            {!hide && appliedRange === 'today' && <p className="hint">{dataLabels.sessionLabel} · {dataLabels.coverageLabel}. Bars show each holding's price change.</p>}
-            {hide ? <HiddenValuesState /> : appliedRange !== 'today' ? <HoldingMarketMoves positions={snapshot.positions} quotes={snapshot.quotes} range={appliedRange} customFrom={appliedContribution.from} allowExternalData={settings.allowExternalData} /> : hasDailyData ? <div className="contribution-columns"><ContributionBars title="Tailwinds" data={contributionColumns.tailwinds} positive display={contributionDisplay} formatValue={value} formatPercent={(amount) => mask(formatPercent(amount))} /><ContributionBars title="Headwinds" data={contributionColumns.headwinds} display={contributionDisplay} formatValue={value} formatPercent={(amount) => mask(formatPercent(amount))} /></div> : <div className="chart-empty contributor-empty">{settings.allowExternalData ? 'No price changes reported for this measure. Refresh quotes to try again.' : 'Market data is paused because this workspace changed in another tab. Reload to continue.'}</div>}
-          </section>
-        </PortfolioAllocationMix>
+        <section className="panel insight-panel insight-panel--wide insight-panel--movers" aria-label="What moved your portfolio">
+          <div className="panel-head market-contribution-head"><div className="panel-head-titles"><span className="panel-title">What moved your portfolio</span><span className="section-index">{appliedRange === 'today' ? 'Latest price changes' : 'Current holdings at market prices'}</span></div>{appliedRange === 'today' && <div className="segmented-control" aria-label="Mover display"><button type="button" className={contributionDisplay === 'price' ? 'is-active' : ''} onClick={() => setContributionDisplay('price')} aria-pressed={contributionDisplay === 'price'}>Price Δ</button><button type="button" className={contributionDisplay === 'percent' ? 'is-active' : ''} onClick={() => setContributionDisplay('percent')} aria-pressed={contributionDisplay === 'percent'}>% Δ</button></div>}<div className="performance-controls contribution-period-control"><label><span className="sr-only">Period</span><select aria-label="Return contribution period" value={contributionRange} onChange={(event) => selectContributionRange(event.target.value as ContributionRange)}><option value="today">Today</option><option value="month">This month</option><option value="year">This year</option><option value="custom">Custom</option></select></label>{contributionRange === 'custom' && <label className="contribution-date-control"><span>From</span><input type="date" aria-label="Contribution start date" min="1900-01-01" max={today} value={customFrom} onChange={(event) => changeCustomStart(event.currentTarget)} onBlur={(event) => applyCustomStart(event.currentTarget.value)} /></label>}</div></div>
+          {!hide && appliedRange === 'today' && <p className="hint">{dataLabels.sessionLabel} · {dataLabels.coverageLabel}. Bars show each holding's price change.</p>}
+          {hide ? <HiddenValuesState /> : appliedRange !== 'today' ? <HoldingMarketMoves positions={snapshot.positions} quotes={snapshot.quotes} range={appliedRange} customFrom={appliedContribution.from} allowExternalData={settings.allowExternalData} /> : hasDailyData ? <div className="contribution-columns"><ContributionBars title="Tailwinds" data={contributionColumns.tailwinds} positive display={contributionDisplay} formatValue={value} formatPercent={(amount) => mask(formatPercent(amount))} /><ContributionBars title="Headwinds" data={contributionColumns.headwinds} display={contributionDisplay} formatValue={value} formatPercent={(amount) => mask(formatPercent(amount))} /></div> : <div className="chart-empty contributor-empty">{settings.allowExternalData ? 'No price changes reported for this measure. Refresh quotes to try again.' : 'Market data is paused because this workspace changed in another tab. Reload to continue.'}</div>}
+        </section>
       </div>
     </div>
   )
@@ -452,73 +446,6 @@ function ExposureMix({ items, formatValue, activeLabel, onHover, onFocus }: {
       </div>
     </div>
   )
-}
-
-type AllocationItem = { id: string; symbol: string; value: number; weight: number; pnl: number | null; sector: string }
-const ALLOCATION_PAGE_SIZE = 25
-
-function matchesExposure(item: AllocationItem, highlight: ExposureHighlight): boolean {
-  return highlight.positionIds ? highlight.positionIds.has(item.id) : item.sector === highlight.label
-}
-
-const AllocationTile = memo(function AllocationTile({ item, active, highlight, onSelect }: {
-  item: AllocationItem
-  active: boolean
-  highlight: ExposureHighlight | null
-  onSelect: (id: string) => void
-}) {
-  const widthPercent = Math.max(2, Math.min(12, Math.round(item.weight / 100 * 12))) / 12 * 100
-  const matchesHighlight = highlight && matchesExposure(item, highlight)
-  const exposureClass = !highlight ? '' : matchesHighlight ? ' allocation-tile--exposure-match' : ' allocation-tile--exposure-muted'
-  const tone = item.pnl == null ? 'neutral' : item.pnl < 0 ? 'negative' : 'positive'
-  return <button type="button" className={`allocation-tile allocation-tile--${tone}${active ? ' allocation-tile--active' : ''}${exposureClass}`} style={{ flexBasis: `max(110px, calc(${widthPercent}% - 4px))` }} onMouseEnter={() => onSelect(item.id)} onFocus={() => onSelect(item.id)} onClick={() => onSelect(item.id)} aria-pressed={active} aria-label={`${item.symbol} ${item.weight.toFixed(1)}% of portfolio, ${item.sector}`} title={item.symbol}>
-    <strong>{item.symbol}</strong>{' '}<span>{item.weight.toFixed(1)}%</span>
-  </button>
-})
-
-function AllocationMap({
-  items,
-  unmapped,
-  formatValue,
-  highlight,
-  hideValues,
-}: {
-  items: AllocationItem[]
-  unmapped: { id: string; symbol: string; priced: boolean }[]
-  formatValue: (amount: number) => string
-  highlight: ExposureHighlight | null
-  hideValues: boolean
-}) {
-  const [selected, onSelect] = useState<string | null>(null)
-  const [page, setPage] = useState(0)
-  const pageCount = Math.max(1, Math.ceil(items.length / ALLOCATION_PAGE_SIZE))
-  const currentPage = Math.min(page, pageCount - 1)
-  const start = currentPage * ALLOCATION_PAGE_SIZE
-  const visibleItems = items.slice(start, start + ALLOCATION_PAGE_SIZE)
-  useEffect(() => { setPage((current) => Math.min(current, pageCount - 1)) }, [pageCount])
-  if (hideValues) return <HiddenValuesState />
-  const active = visibleItems.find((item) => item.id === selected) ?? visibleItems[0]
-  const members = highlight ? items.filter((item) => matchesExposure(item, highlight)) : []
-  const detail = highlight ? {
-    symbol: highlight.label,
-    weight: members.reduce((sum, item) => sum + item.weight, 0),
-    value: members.reduce((sum, item) => sum + item.value, 0),
-    pnl: members.reduce<number | null>((sum, item) => sum == null || item.pnl == null ? null : sum + item.pnl, 0),
-  } : active
-  return <div className="allocation-map-wrap" style={highlight ? { '--exposure-highlight': highlight.color } as CSSProperties : undefined}>
-    <div className="allocation-map" aria-label="Allocation treemap">
-      {visibleItems.map((item) => <AllocationTile key={item.id} item={item} active={item.id === active?.id} highlight={highlight} onSelect={onSelect} />)}
-    </div>
-    {items.length > ALLOCATION_PAGE_SIZE && <nav className="ledger-pagination allocation-pagination" aria-label="Allocation treemap pages">
-      <span aria-live="polite">{start + 1}–{Math.min(start + ALLOCATION_PAGE_SIZE, items.length)} of {items.length}</span>
-      <div><button className="btn btn--secondary" type="button" aria-label="Previous allocation page" disabled={currentPage === 0} onClick={() => setPage((current) => Math.max(0, current - 1))}>Previous</button><button className="btn btn--secondary" type="button" aria-label="Next allocation page" disabled={currentPage === pageCount - 1} onClick={() => setPage((current) => Math.min(pageCount - 1, current + 1))}>Next</button></div>
-    </nav>}
-    {unmapped.length > 0 && <div className="allocation-unmapped">
-      <span className="score-label">Outside treemap</span>
-      <ul>{unmapped.map((item) => <li key={item.id}><strong>{item.symbol}</strong><span>{item.priced ? 'No positive value' : 'Unpriced'}</span></li>)}</ul>
-    </div>}
-    {detail && <div className="allocation-detail" aria-live="polite"><div><span className="score-label">{highlight ? 'Selected group' : 'Selected holding'}</span><strong>{detail.symbol}</strong></div><div><span className="score-label">Portfolio weight</span><strong>{detail.weight.toFixed(1)}%</strong></div><div><span className="score-label">Current value</span><strong>{formatValue(detail.value)}</strong></div><div><span className="score-label">P&L</span><strong className={detail.pnl == null ? undefined : detail.pnl < 0 ? 'down' : 'up'}>{detail.pnl == null ? '—' : formatValue(detail.pnl)}</strong></div></div>}
-  </div>
 }
 
 function ContributionBars({

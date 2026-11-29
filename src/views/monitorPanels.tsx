@@ -105,7 +105,7 @@ export function ReminderAction({ controller, onAdded, request }: PanelProps & { 
         </label>
         <label className="mp-field">
           Reminder
-          <input autoFocus required maxLength={160} value={controller.hideValues ? '' : title} onChange={(event) => setTitle(event.target.value)} placeholder="Review my watch levels" />
+          <input autoFocus required enterKeyHint="next" maxLength={160} value={controller.hideValues ? '' : title} onChange={(event) => setTitle(event.target.value)} placeholder="Review my watch levels" />
         </label>
         <label className="mp-field">
           Date
@@ -309,7 +309,7 @@ export function RulesPanel({ controller, request }: PanelProps & { request?: Rul
         </label>
         <label className="mp-field">
           {condition === 'daily_move' ? 'Move threshold (%)' : `${targetIsFund ? 'NAV' : 'Price'} threshold (₹)`}
-          <input type="number" required min="0.01" step="0.01" value={controller.hideValues ? '' : threshold} onChange={(event) => { suggestion.current.edited = true; setThreshold(event.target.value) }} />
+          <input type="number" inputMode="decimal" enterKeyHint="done" required min="0.01" step="0.01" value={controller.hideValues ? '' : threshold} onChange={(event) => { suggestion.current.edited = true; setThreshold(event.target.value) }} />
         </label>
         <p className="mp-muted">{condition === 'daily_move' ? 'Checks the size of either an upward or downward daily move.' : controller.allowExternalData ? 'Uses a fresh provider quote only to suggest a starting level. Enter a value if no quote is available.' : 'Market data is paused, so enter a price level manually.'} No background notification is sent.</p>
         {error && <p role="alert">{error}</p>}

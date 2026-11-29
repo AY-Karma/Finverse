@@ -1,6 +1,6 @@
 .error-screen {
   --error-frame-space: 80px;
-  min-height: 100vh;
+  min-height: 100svh;
   min-height: 100svh;
   display: grid;
   align-items: center;

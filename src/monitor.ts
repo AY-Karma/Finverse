@@ -6,6 +6,7 @@ import { isIpoDate, isIpoSourceUrl } from './ipoProtocol'
 import { parseWatchSecurity, watchSecurityKey, type WatchSecurity } from './watchSecurity'
 import { MAX_SIP_PLANS, parseSipPlan, type SipPlan } from './sipPlans'
 import { parseMonitorFollows, type MonitorFollows } from './monitorFollows'
+import { randomId } from './randomId'
 
 export type RuleCondition = 'price_above' | 'price_below' | 'daily_move'
 export type AlertState = 'open' | 'reviewed' | 'snoozed'
@@ -290,7 +291,7 @@ export function evaluateMonitorRules(state: MonitorState, positions: Position[],
       ? `Daily move ${changePct > 0 ? 'up' : 'down'} ${Math.abs(changePct).toFixed(2)}%`
       : condition
     const evidence = `${sourceLabels[quote.source]} · ${new Date(quote.at).toLocaleString('en-IN')}. Observed price ${amount(quote.price, target.currency)}.${move ? ` Day move ${move}.` : ''} Watch level ${level}. This is a condition match, not a recorded threshold crossing.`
-    added.push({ id: crypto.randomUUID(), holding: target.name, holdingId: target.id, title, reason: `The latest provider observation meets your ${level} watch condition.`, evidence, kind: 'price', state: 'open', observationKey, time: time(quote.at), at: quote.at, metrics: [...quoteMetrics(target.currency, quote), { label: 'Watch level', value: level }] })
+    added.push({ id: randomId(), holding: target.name, holdingId: target.id, title, reason: `The latest provider observation meets your ${level} watch condition.`, evidence, kind: 'price', state: 'open', observationKey, time: time(quote.at), at: quote.at, metrics: [...quoteMetrics(target.currency, quote), { label: 'Watch level', value: level }] })
   }
   return added.length ? { ...state, alerts: [...added.reverse(), ...state.alerts].slice(0, MAX_ITEMS) } : state
 }
