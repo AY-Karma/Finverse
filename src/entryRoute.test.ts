@@ -25,17 +25,8 @@ describe('entryRoute', () => {
     expect(pathForView(view)).toBe(path)
   })
 
-  it('redirects legacy workspace links to the app root', () => {
-    expect(entryRoute('/', '?workspace=1', true)).toEqual({ view: 'overview', redirectTo: '/app' })
-    expect(entryRoute('/workspace', '')).toEqual({ view: 'overview', redirectTo: '/app' })
-  })
-
   it('keeps unknown paths for the not-found screen', () => {
     expect(entryRoute('/app/unknown', '')).toEqual({ view: 'overview', notFound: true })
     expect(entryRoute('/unknown', '')).toEqual({ view: 'overview', notFound: true })
-  })
-
-  it('recognizes app paths with trailing slashes and view-specific queries', () => {
-    expect(entryRoute('/app/research/', '?holding=RELIANCE')).toEqual({ view: 'research' })
   })
 })

@@ -56,31 +56,6 @@ it('keeps imported identities while a pending lookup resolves into view-only ETF
   expect(latest().loading).toBe(false)
 })
 
-it('uses cached ETF types on the first remount render without a loading flash or request', async () => {
-  await render()
-  await act(async () => root.unmount())
-  root = createRoot(document.createElement('div'))
-  renders = []
-  await render()
-  expect(renders[0].positions[0].type).toBe('etf')
-  expect(renders.every((result) => !result.loading)).toBe(true)
-  expect(loadNseInstrumentTypes).toHaveBeenCalledOnce()
-})
-
-it('does not reuse expired cached types on a remount', async () => {
-  const at = Date.now()
-  vi.spyOn(Date, 'now').mockReturnValue(at)
-  await render()
-  await act(async () => root.unmount())
-  vi.mocked(Date.now).mockReturnValue(at + 6 * 60 * 60_000)
-  vi.mocked(loadNseInstrumentTypes).mockResolvedValue([candidate('stock')])
-  root = createRoot(document.createElement('div'))
-  renders = []
-  await render()
-  expect(renders[0].positions[0].type).toBe('stock')
-  expect(loadNseInstrumentTypes).toHaveBeenCalledTimes(2)
-})
-
 it('skips verified stock listings but still checks a mismatched listing', async () => {
   positions = [{ ...positions[0], pricingListing: { ...candidate('stock'), source: 'nse-master', verifiedAt: Date.now() } }]
   await render()

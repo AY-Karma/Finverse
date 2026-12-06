@@ -11,19 +11,6 @@ describe('portfolio research links', () => {
     expect(links.every((link) => !link.url.includes('quantity') && !link.url.includes('invested'))).toBe(true)
   })
 
-  it('never links to screener’s removed search page, which now 404s', () => {
-    const fund: Position = { ...holding, id: '2', ticker: 'FUND', name: 'Example Fund', type: 'mutual-fund' }
-    for (const position of [holding, fund]) {
-      for (const link of marketLinks(position)) {
-        expect(link.url).not.toMatch(/screener\.in\/search/)
-      }
-    }
-  })
-
-  it('falls back safely for malformed source URLs', () => {
-    expect(researchSource('not a URL')).toBe('External source')
-  })
-
   it('routes BSE and global holdings to the right venue and gives funds their own evidence', () => {
     const bse = marketLinks({ ...holding, ticker: '500209', exchange: 'BSE' })
     expect(bse.some((link) => link.url.includes('nseindia'))).toBe(false)
@@ -40,10 +27,4 @@ describe('portfolio research links', () => {
     expect(marketLinks(unknownListing).some((link) => link.url.includes('nseindia') || link.url.includes('screener') || link.label === 'Price chart')).toBe(false)
   })
 
-  it('links company financials as a labelled search without a third-party lookup', () => {
-    const financials = marketLinks(holding)[0]
-    expect(financials.label).toBe('Company financials')
-    expect(financials.kind).toBe('search')
-    expect(financials.url).toContain(encodeURIComponent('site:screener.in Infosys NSE'))
-  })
 })

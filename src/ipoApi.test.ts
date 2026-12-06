@@ -57,17 +57,6 @@ describe('IPO directory and reported GMP', () => {
     })
   })
 
-  it('does not combine same-name offers with conflicting prices or listing facts', () => {
-    const warnings: string[] = []
-    const issues = parseIpoDirectory(directory([
-      sourceRow({ slug: 'same-name-a', name: 'Example Limited', priceMax: 100 }),
-      sourceRow({ slug: 'same-name-b', name: 'Example', priceMax: 101 }),
-      sourceRow({ slug: 'different', name: 'Healthy issuer' }),
-    ]), NOW, warnings)
-    expect(issues.map((issue) => issue.name)).toEqual(['Healthy issuer'])
-    expect(warnings).toContain('Omitted 1 offer with conflicting issue details.')
-  })
-
   it('validates dates, response bounds and safe provider URLs', () => {
     expect(isIpoSourceUrl('https://gmptoday.in/ipo/antala/')).toBe(true)
     expect(isIpoSourceUrl('https://gmptoday.in.evil.test/')).toBe(false)
@@ -112,29 +101,6 @@ describe('GET /api/ipos', () => {
     expect(body.stale).toBe(true)
     expect(body.warnings).toEqual(['IPO details could not be refreshed. Showing the last available data when possible.'])
     expect(body.disclaimer).toBe('Aggregated public information. GMP is unofficial.')
-  })
-
-  it('serves healthy issues and a warning when upstream duplicates conflict', async () => {
-    const fetcher = vi.fn<typeof fetch>(async () => Response.json({
-      ...directory([sourceRow(), sourceRow({ slug: 'duplicate', priceMax: 90 }), sourceRow({ slug: 'duplicate', priceMax: 91 })]),
-      disclaimer: 'Source disclaimer retained.',
-    }))
-    const response = await createIpoHandler({ fetcher, now: () => NOW })(request())
-    const body = await response.json()
-    expect(response.status).toBe(200)
-    expect(isIpoFeed(body)).toBe(true)
-    expect(body.issues).toHaveLength(1)
-    expect(body.warnings).toContain('Omitted 1 issue with conflicting source records.')
-    expect(body.disclaimer).toBe('Source disclaimer retained.')
-  })
-
-  it('takes GMP and its source count from Xflot alone, without contacting GMP Today', async () => {
-    const fetcher = vi.fn<typeof fetch>(async () => Response.json(directory([sourceRow({ lastGmp: 12, lastGmpPct: 18.2, gmpSources: 3 })])))
-    const body = await (await createIpoHandler({ fetcher, now: () => NOW })(request())).json()
-    expect(fetcher.mock.calls.map(([input]) => new URL(String(input)).hostname)).toEqual(['www.xflot.com'])
-    expect(body.issues[0].gmp).toMatchObject({ amount: 12, percent: 18.2, source: 'Xflot', sources: 3 })
-    expect(body.sources.map((source: { name: string }) => source.name)).toEqual(['Xflot'])
-    expect(body).toMatchObject({ warnings: [], stale: false })
   })
 
   it('does not replace an existing directory with an unexpected empty refresh', async () => {

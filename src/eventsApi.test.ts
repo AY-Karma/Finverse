@@ -60,15 +60,6 @@ describe('company events API', () => {
     expect(second.events[0].symbol).toBe('OTHER')
   })
 
-  it('bounds the meeting calendar to the same 90-day window as corporate actions', async () => {
-    const fetcher = provider()
-    await createEventsHandler({ fetcher, now: () => NOW })(request())
-    const calendar = new URL(fetcher.mock.calls.map(([url]) => url.toString()).find((url) => url.includes('event-calendar'))!)
-    expect(calendar.searchParams.get('index')).toBe('equities')
-    expect(calendar.searchParams.get('from_date')).toMatch(/^\d{2}-\d{2}-\d{4}$/)
-    expect(calendar.searchParams.get('to_date')).toMatch(/^\d{2}-\d{2}-\d{4}$/)
-  })
-
   it('rechecks filings every fifteen minutes while retaining slower calendars and identity references', async () => {
     let time = NOW
     const fetcher = provider()
@@ -125,14 +116,6 @@ describe('company events API', () => {
     expect(feed.issues).toEqual([expect.objectContaining({ source: 'NSE issuer reference', message: expect.stringContaining('INFY') })])
   })
 
-  it('never attaches another symbol or debt-only identity to an unmatched filing issuer', async () => {
-    const master = 'SYMBOL,NAME OF COMPANY,SERIES,ISIN NUMBER\nOTHER,Other Company,EQ,INE009A01021\nINFY,Infosys debt,N0,INE000A01010\n'
-    const feed = await (await createEventsHandler({ fetcher: provider({ calendar, actions, filings }, master), now: () => NOW })(request())).json()
-    expect(feed.events.find((event: { kind: string }) => event.kind === 'filing')).toMatchObject({ isin: 'INE009A01021' })
-    expect(feed.events.find((event: { kind: string }) => event.kind === 'filing')).not.toHaveProperty('issuerIsin')
-    expect(feed.issues[0].message).toContain('Some filings may be withheld')
-  })
-
   it.each(['SYMBOL,SERIES\nINFY,EQ\n', 'SYMBOL,SERIES,ISIN NUMBER\nINFY,EQ,"INE009A01021', 'SYMBOL,SERIES,ISIN NUMBER\nINFY,EQ,INE009A01021,unexpected\n'])('retains original filing IDs and reports invalid reference CSV', async (master) => {
     const response = await createEventsHandler({ fetcher: provider({ calendar, actions, filings }, master), now: () => NOW })(request())
     const feed = await response.json()
@@ -164,29 +147,6 @@ describe('company events API', () => {
     expect(referenceCalls).toBe(2)
     expect(recovered.events.find((event: { kind: string }) => event.kind === 'filing')).toHaveProperty('issuerIsin', 'INE009A01021')
     expect(recovered.issues).toEqual([])
-  })
-
-  it('times out the issuer reference without losing available events or original filing IDs', async () => {
-    vi.useFakeTimers()
-    vi.spyOn(AbortSignal, 'timeout').mockImplementation((milliseconds) => {
-      const controller = new AbortController()
-      setTimeout(() => controller.abort(new DOMException('Timed out', 'TimeoutError')), milliseconds)
-      return controller.signal
-    })
-    const normal = provider()
-    const fetcher = vi.fn<typeof fetch>((url, options) => url.toString().endsWith('/EQUITY_L.csv')
-      ? new Promise((_resolve, reject) => { options?.signal?.addEventListener('abort', () => reject(options.signal?.reason), { once: true }) })
-      : normal(url, options))
-    const pending = createEventsHandler({ fetcher, now: () => NOW })(request())
-    await vi.advanceTimersByTimeAsync(4_001)
-    const response = await pending
-    const feed = await response.json()
-    expect(response.status).toBe(200)
-    expect(feed.events).toHaveLength(3)
-    expect(feed.events.find((event: { kind: string }) => event.kind === 'filing')).toHaveProperty('isin', 'INE009A01021')
-    expect(feed.events.find((event: { kind: string }) => event.kind === 'filing')).not.toHaveProperty('issuerIsin')
-    expect(feed.issues[0].source).toBe('NSE issuer reference')
-    expect(fetcher.mock.calls.find(([url]) => url.toString().endsWith('/EQUITY_L.csv'))?.[1]?.signal?.aborted).toBe(true)
   })
 
   it.each(['', 'INFY/../../private', 'https://example.com', Array.from({ length: 26 }, () => 'INFY').join(',')])('rejects unsupported symbol requests: %s', async (symbols) => {

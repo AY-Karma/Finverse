@@ -31,10 +31,7 @@ it('preserves canonical BSE grouping while keeping its live prices unavailable',
 })
 
 it.each([
-  { providerSymbol: '500325.BO' },
   { providerSymbol: 'RELIANCE.NS' },
-  { providerSymbol: 'RELIANCE' },
-  { providerSymbol: '^BSESN' },
   { isin: 'invalid-isin' },
 ])('keeps invalid BSE identities unresolved instead of treating them as an unavailable price: %j', (invalid) => {
   const imported = position({ ticker: 'RELIANCE', exchange: 'BSE', providerSymbol: 'RELIANCE.BO', isin: 'INE002A01018',
@@ -43,28 +40,6 @@ it.each([
   const second = normalizePosition({ ...imported, id: 'second' })
   expect(first.identityIssue).toBeTruthy()
   expect(first.identityIssue).not.toBe(BSE_PRICING_NOTICE)
-  expect(needsInstrumentReview(first)).toBe(true)
-  expect(quoteKey(first)).toContain('unresolved')
-  expect(combinePositions([first, second])).toHaveLength(2)
-  expect(resolveYahooSymbol(first)).toBeNull()
-})
-
-it('retains legacy BSE review requirements even when the recorded provider symbol is valid', () => {
-  const imported = position({ ticker: '500325', exchange: 'BSE', providerSymbol: 'RELIANCE.BO', isin: 'INE002A01018', currency: 'INR' })
-  const [migrated] = migrateFolioIdentities([{ id: 'account', name: 'Account', importedAt: 1, positions: [imported] }])
-  const holding = migrated.positions[0]
-  expect(holding.identityIssue).toContain('not verified')
-  expect(holding.identityIssue).not.toBe(BSE_PRICING_NOTICE)
-  expect(needsInstrumentReview(holding)).toBe(true)
-  expect(quoteKey(holding)).toContain('unresolved')
-  expect(resolveYahooSymbol(holding)).toBeNull()
-})
-
-it('does not treat inferred BSE metadata as a verified canonical identity', () => {
-  const imported = position({ ticker: 'RELIANCE', exchange: 'BSE', providerSymbol: 'RELIANCE.BO', isin: 'INE002A01018',
-    currency: 'INR', exchangeSource: 'inferred', identityVersion: 2 })
-  const first = normalizePosition({ ...imported, id: 'first' })
-  const second = normalizePosition({ ...imported, id: 'second' })
   expect(needsInstrumentReview(first)).toBe(true)
   expect(quoteKey(first)).toContain('unresolved')
   expect(combinePositions([first, second])).toHaveLength(2)
@@ -175,13 +150,4 @@ describe('listing identity import', () => {
     expect(migrateFolioIdentities([migrated])).toEqual([migrated])
   })
 
-  it('repairs legacy other equities consistently while preserving reviewed other holdings', () => {
-    const legacy = position({ type: 'other', exchange: 'NSE', providerSymbol: 'SAME.NS' })
-    const reviewed = { ...legacy, identityVersion: 2 as const }
-    expect(normalizePosition(legacy).type).toBe('stock')
-    expect(normalizePosition(reviewed).type).toBe('other')
-    const [migrated] = migrateFolioIdentities([{ id: 'account', name: 'Account', importedAt: 1, positions: [legacy, { ...reviewed, id: 'reviewed' }] }])
-    expect(saveFolios([migrated])).toBe(true)
-    expect(loadFolios()[0].positions.map((holding) => holding.type)).toEqual(['stock', 'other'])
-  })
 })

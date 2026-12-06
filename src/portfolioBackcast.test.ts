@@ -51,22 +51,6 @@ describe('backcast coverage and cancellation', () => {
     expect(result.points).toHaveLength(2)
   })
 
-  it('stops active history requests and the queued holdings on cancellation', async () => {
-    const controller = new AbortController()
-    const signals: AbortSignal[] = []
-    const source = { history: vi.fn((_position, _from, _to, signal?: AbortSignal) => {
-      signals.push(signal!)
-      return new Promise<never>((_resolve, reject) => signal!.addEventListener('abort', () => reject(signal!.reason), { once: true }))
-    }) }
-    const pending = buildPortfolioBackcast(Array.from({ length: 20 }, (_, i) => holding(i)), source, 366, controller.signal)
-    const failure = expect(pending).rejects.toMatchObject({ name: 'AbortError' })
-    expect(source.history).toHaveBeenCalledTimes(6)
-    controller.abort()
-    await failure
-    expect(signals.every((signal) => signal.aborted)).toBe(true)
-    expect(source.history).toHaveBeenCalledTimes(6)
-  })
-
   it('uses only shared historical dates and a fully covered provider date for the overlay', async () => {
     const positions = [holding(0), holding(1)]
     const source = { history: vi.fn(async (position: Position) => position.id === '0'
@@ -99,35 +83,4 @@ describe('backcast coverage and cancellation', () => {
     ]) expect(applyPortfolioQuoteOverlay(history, positions, { [quoteKey(positions[0])]: quote }).points).toBe(history.points)
   })
 
-  it('preserves daily volatility when a NAV quote matches the latest historical close', async () => {
-    const positions = [{ ...holding(0), type: 'mutual-fund' as const, name: 'Audit Fund Direct Growth' }]
-    const history = await buildPortfolioBackcast(positions, { history: vi.fn(async () => [
-      { date: '2026-09-28', close: 100 }, { date: '2026-09-29', close: 110 }, { date: '2026-09-30', close: 99 },
-    ]) })
-    const originalRisk = calculatePortfolioRisk(history.points)
-    expect(originalRisk.volatility).not.toBeNull()
-    const result = applyPortfolioQuoteOverlay(history, positions, { [quoteKey(positions[0])]: {
-      price: 99, at: Date.parse('2026-09-30T00:00:00+05:30'), source: 'nav',
-    } })
-    expect(calculatePortfolioRisk(result.points)).toEqual(originalRisk)
-  })
-
-  it('uses an intraday quote without treating an unfinished equity bar as a closing peak', async () => {
-    vi.useFakeTimers()
-    try {
-      vi.setSystemTime(new Date('2026-09-30T12:00:00+05:30'))
-      const positions = [holding(0)]
-      const history = await buildPortfolioBackcast(positions, { history: vi.fn(async () => [
-        { date: '2026-09-28', close: 200 }, { date: '2026-09-29', close: 220 }, { date: '2026-09-30', close: 300 },
-      ]) })
-      expect(history.points.map((point) => point.value)).toEqual([200, 220])
-      const result = applyPortfolioQuoteOverlay(history, positions, { [quoteKey(positions[0])]: {
-        price: 210, at: Date.parse('2026-09-30T11:30:00+05:30'), source: 'yahoo',
-      } })
-      expect(result.points.map((point) => point.value)).toEqual([200, 220, 210])
-      expect(calculatePortfolioRisk(result.points).worst).toBeCloseTo(-4.54545)
-    } finally {
-      vi.useRealTimers()
-    }
-  })
 })

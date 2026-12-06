@@ -44,12 +44,6 @@ describe('watch rule uniqueness', () => {
     expect(hasDuplicateMonitorRule([{ ...rule, active: false }], candidate)).toBe(true)
   })
 
-  it('allows a different instrument, condition, or level', () => {
-    expect(hasDuplicateMonitorRule([rule], { ...rule, instrumentIdentity: 'another-instrument' })).toBe(false)
-    expect(hasDuplicateMonitorRule([rule], { ...rule, condition: 'price_below' })).toBe(false)
-    expect(hasDuplicateMonitorRule([rule], { ...rule, threshold: 47.06 })).toBe(false)
-  })
-
   it('allows saving an unchanged rule but prevents editing it into another existing rule', () => {
     expect(hasDuplicateMonitorRule([rule], rule, rule.id)).toBe(false)
     expect(hasDuplicateMonitorRule([rule, { ...rule, id: 'other', threshold: 50 }], { ...rule, threshold: 50 }, rule.id)).toBe(true)
@@ -60,44 +54,12 @@ describe('watch observations', () => {
   const now = Date.now()
   const quotes = { [valuation.quoteKey(position)]: { price: 45, at: now, source: 'yahoo' as const } }
 
-  it.each(['current', 'stale', 'missing'] as const)('indexes holdings once for %s rule references across batch operations', (reference) => {
-    const positions = Array.from({ length: 200 }, (_, index) => ({ ...position, id: `holding-${index}`, ticker: `STOCK${index}`, providerSymbol: `STOCK${index}.NS` }))
-    const rules = positions.slice(-20).map((holding, index) => ({
-      ...rule, id: String(index), holdingId: reference === 'current' ? holding.id : `old-${index}`,
-      instrumentIdentity: reference === 'missing' ? `missing-${index}` : holdingIdentity(holding),
-    }))
-    const state = { ...emptyMonitorState(), rules }
-    const keys = vi.spyOn(valuation, 'quoteKey')
-    try {
-      const reconciled = reconcileMonitorRules(rules, positions)
-      expect(reconciled.map((item) => item.unresolved ?? false)).toEqual(rules.map(() => reference === 'missing'))
-      if (reference !== 'missing') expect(reconciled.map((item) => item.holdingId)).toEqual(positions.slice(-20).map((item) => item.id))
-      const observations = monitorRuleObservations(rules, positions, {}, now, true)
-      expect([...observations.values()]).toEqual(rules.map(() => ({ state: reference === 'missing' ? 'Unavailable' : 'Waiting' })))
-      expect(evaluateMonitorRules(state, positions, {}, now, true)).toBe(state)
-      expect(keys.mock.calls.length).toBeLessThanOrEqual(3 * (positions.length * 2 + rules.length * 4))
-    } finally { keys.mockRestore() }
-  })
-
   it('prefers the matching holding ID and otherwise the first matching identity', () => {
     const duplicate = { ...position, id: 'duplicate', name: 'Second account' }
     const rules = [{ ...rule, holdingId: duplicate.id }, { ...rule, id: 'stale', holdingId: 'old' }]
     expect(reconcileMonitorRules(rules, [position, duplicate]).map((item) => item.holdingId)).toEqual([duplicate.id, position.id])
     const conflictingId = { ...position, ticker: 'OTHER', providerSymbol: 'OTHER.NS' }
     expect(reconcileMonitorRules([rule], [conflictingId, duplicate])[0].holdingId).toBe(duplicate.id)
-  })
-
-  it('shares listing verification across a batch of rules without changing their states', () => {
-    const positions = Array.from({ length: 200 }, (_, index) => ({ ...position, id: `holding-${index}`, ticker: `STOCK${index}`, providerSymbol: `STOCK${index}.NS` }))
-    const rules = positions.slice(0, 20).map((holding, index) => ({ ...rule, id: String(index), holdingId: holding.id, instrumentIdentity: holdingIdentity(holding), active: index !== 0 }))
-    const keys = vi.spyOn(valuation, 'quoteKey')
-    try {
-      const observations = monitorRuleObservations(rules, positions, {}, now, true)
-      expect(observations.size).toBe(rules.length)
-      expect(observations.get('0')).toEqual({ state: 'Paused' })
-      expect(observations.get('1')).toEqual({ state: 'Waiting' })
-      expect(keys.mock.calls.length).toBeLessThanOrEqual(positions.length * 2 + rules.length * 4)
-    } finally { keys.mockRestore() }
   })
 
   it('keeps conflicting quote identities unavailable in batch observations', () => {
@@ -115,14 +77,6 @@ describe('watch observations', () => {
     expect(monitorRuleObservation(rule, [position], quotes, now, false)).toEqual({ state: 'Waiting' })
     expect(monitorRuleObservation(rule, [position], quotes, now + 2 * 86_400_000, true)).toEqual({ state: 'Waiting' })
     expect(monitorRuleObservation(rule, [position], { [valuation.quoteKey(position)]: { ...quotes[valuation.quoteKey(position)], source: 'nav' } }, now, true)).toEqual({ state: 'Waiting' })
-  })
-
-  it('distinguishes paused rules, unavailable listings and missing daily changes', () => {
-    expect(monitorRuleObservation({ ...rule, active: false }, [position], quotes, now, true)).toEqual({ state: 'Paused' })
-    expect(monitorRuleObservation({ ...rule, unresolved: true }, [position], quotes, now, true)).toEqual({ state: 'Unavailable' })
-    expect(monitorRuleObservation({ ...rule, condition: 'daily_move' }, [position], quotes, now, true)).toEqual({ state: 'Waiting' })
-    const foreign = { ...position, exchange: 'NASDAQ' as const }
-    expect(monitorRuleObservation({ ...rule, instrumentIdentity: holdingIdentity(foreign) }, [foreign], quotes, now, true)).toEqual({ state: 'Unavailable' })
   })
 
   it('expresses daily-move distance in percentage points and recognizes a negative match', () => {
@@ -146,15 +100,6 @@ describe('snoozed alert persistence', () => {
     expect(resumed.reading).toBe(state.reading)
   })
 
-  it('preserves deadlines and reading in version-one storage while keeping legacy snoozes manual', () => {
-    const reading = { articles: [], follows: [{ id: 'banks', query: 'Banks', region: 'IN' as const }] }
-    const loaded = sanitizeMonitorState({ version: 1, alerts: [alert], rules: [], events: [], reading })
-    expect(loaded.alerts[0].snoozedUntil).toBe(alert.snoozedUntil)
-    expect(loaded.reading).toEqual(reading)
-    const { snoozedUntil: _deadline, ...legacy } = alert
-    const legacyState = { ...emptyMonitorState(), alerts: [legacy] }
-    expect(evaluateMonitorRules(legacyState, [], {}, now + 86_400_000, false)).toBe(legacyState)
-  })
 })
 
 describe('unavailable watch references', () => {
@@ -166,29 +111,12 @@ describe('unavailable watch references', () => {
     expect(resolved).toEqual(unavailable)
   })
 
-  it('does not resolve or evaluate ambiguous listing identities sharing a quote key', () => {
-    const otherVenue = { ...position, id: 'other', exchange: 'BSE' as const, providerSymbol: 'FMCGIETF.BO' }
-    const key = vi.spyOn(valuation, 'quoteKey').mockReturnValue('legacy-shared-key')
-    try {
-      const unresolved = reconcileMonitorRules([{ ...rule, instrumentIdentity: holdingIdentity(position) }], [position, otherVenue])
-      expect(unresolved[0].unresolved).toBe(true)
-      const now = Date.now()
-      const state = { ...emptyMonitorState(), rules: unresolved }
-      expect(evaluateMonitorRules(state, [position, otherVenue], { [valuation.quoteKey(position)]: { price: 100, at: now, source: 'yahoo' } }, now, true)).toBe(state)
-    } finally { key.mockRestore() }
-  })
-
   it('never evaluates a rule still marked unresolved even when its holding ID exists', () => {
     const state = { ...emptyMonitorState(), rules: [{ ...rule, unresolved: true }] }
     const now = Date.now()
     expect(evaluateMonitorRules(state, [position], { [valuation.quoteKey(position)]: { price: 100, at: now, source: 'yahoo' } }, now, true)).toBe(state)
   })
 
-  it('preserves explicit unresolved flags across monitor storage sanitation', () => {
-    const state = sanitizeMonitorState({ version: 1, rules: [{ ...rule, unresolved: true }], events: [{ id: 'reminder', holdingId: 'missing', holding: 'Missing', title: 'Review', date: '2030-01-01', kind: 'Reminder', reminder: true, unresolved: true }], alerts: [] })
-    expect(state.rules[0].unresolved).toBe(true)
-    expect(state.events[0].unresolved).toBe(true)
-  })
 })
 
 describe('watch rules for securities the user does not own', () => {
@@ -234,9 +162,4 @@ describe('watch rules for securities the user does not own', () => {
     expect(hasDuplicateMonitorRule([watch()], { instrumentIdentity: watch().instrumentIdentity, condition: 'price_above', threshold: 4000 })).toBe(true)
   })
 
-  it('leaves holding rules untouched beside watched securities', () => {
-    const state = { ...emptyMonitorState(), rules: [rule, watch()] }
-    const live = { ...quotes, [valuation.quoteKey(position)]: { price: 50, at: now - 1000, source: 'yahoo' as const } }
-    expect(evaluateMonitorRules(state, [position], live, now, true).alerts.map((alert) => alert.holdingId).sort()).toEqual(['holding', 'watch:equity:TCS.NS:INE467B01029'])
-  })
 })

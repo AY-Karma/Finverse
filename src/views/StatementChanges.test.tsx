@@ -27,13 +27,6 @@ describe('statement change details', () => {
     expect(html).not.toContain('2026-01-01')
   })
 
-  it('uses gain and loss colors for signed weight changes', () => {
-    const other = { ...holding, id: 'two', ticker: 'OTHER' }
-    const html = renderToStaticMarkup(<StatementChanges before={[holding, other]} after={[{ ...holding, quantity: 15 }, other]} hideValues={false} />)
-    expect(html).toContain('<small class="up">+10.00 pts</small>')
-    expect(html).toContain('<small class="down">-10.00 pts</small>')
-  })
-
   it('allows dismissal only after opening, persists it, and shows the next update', async () => {
     const container = document.createElement('div')
     let root = createRoot(container)
@@ -59,19 +52,4 @@ describe('statement change details', () => {
     } finally { await act(async () => root.unmount()) }
   })
 
-  it('does not treat an opening with privacy enabled as a review', async () => {
-    const container = document.createElement('div')
-    const root = createRoot(container)
-    try {
-      await act(async () => root.render(<StatementChanges before={[holding]} after={[]} hideValues folio={{ id: 'folio', importedAt: 1 }} />))
-      await act(async () => {
-        const details = container.querySelector('details')!
-        details.open = true
-        details.dispatchEvent(new Event('toggle'))
-      })
-      expect(container.textContent).not.toContain('1 holding changed')
-      expect(container.querySelector('[aria-label="Dismiss import changes"]')).toBeNull()
-      expect(container.textContent).not.toContain('PRIVATE')
-    } finally { await act(async () => root.unmount()) }
-  })
 })

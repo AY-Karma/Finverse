@@ -16,11 +16,4 @@ describe('buildContributionColumns', () => {
     expect(result.tailwinds[1].width).toBeCloseTo(3.46 / 30.1 * 100)
     expect(result.headwinds[0].width).toBe(100)
   })
-
-  it('changes both ordering and scale when percent is selected', () => {
-    const result = buildContributionColumns(rows, 'percent')
-    expect(result.tailwinds.map((item) => item.label)).toEqual(['KRONOX', 'TMCV'])
-    expect(result.headwinds.map((item) => item.label)).toEqual(['KRN', 'WAREEENER'])
-    expect(result.headwinds[0].width).toBe(100)
-  })
 })

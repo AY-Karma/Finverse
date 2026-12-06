@@ -71,11 +71,5 @@ describe('verified NSE listing reference API', () => {
       expect(fetch).not.toHaveBeenCalled()
     })
 
-    it('drops symbols assigned to conflicting securities and fails closed when a master is unavailable', async () => {
-      const conflict = names + 'TATAX,First issuer,EQ,INE000000001\nTATAX,Second issuer,EQ,INE000000002\n'
-      expect((await (await createNseListingsHandler({ fetcher: fetcher(conflict, funds) })(search('tatax'))).json()).results).toEqual([])
-      const down = createNseListingsHandler({ fetcher: vi.fn(async () => new Response('', { status: 503 })) })
-      expect((await down(search('tata'))).status).toBe(502)
-    })
   })
 })

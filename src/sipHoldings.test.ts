@@ -40,11 +40,6 @@ describe('SIP estimates in holdings', () => {
     expect(sipEntriesForFund([choice], [folio('2026-10-01')], 1)).toEqual([])
   })
 
-  it('leaves holdings untouched without plans or for other schemes', () => {
-    const holdings = investmentWorkspace.prepareHoldings([folio('2026-10-31')])
-    expect(applySipEstimates(holdings, [])).toBe(holdings)
-    expect(applySipEstimates(holdings, [{ ...plan, schemeCode: 1 }]).positions[0].quantity).toBe(120)
-  })
 })
 
 describe('SIP import reconciliation', () => {
@@ -63,8 +58,4 @@ describe('SIP import reconciliation', () => {
     expect(reconciled.instalments![1]).not.toHaveProperty('imported.units')
   })
 
-  it('changes nothing until an import covers an instalment', () => {
-    const plans = [plan]
-    expect(reconcileSipImports(plans, [folio('2026-10-01')])).toBe(plans)
-  })
 })

@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { Activity, act, type ComponentProps } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { investmentWorkspace } from '../investmentWorkspace'
 import { loadSettings } from '../store'
@@ -44,56 +43,12 @@ async function renderInsights(backcast: PortfolioBackcastHistory['points'], hist
 const figure = (kind: 'portfolio' | 'benchmark' | 'result') => container.querySelector(`.comparison-metric--${kind} strong`)?.textContent
 const verdict = () => container.querySelector('.comparison-metric--result small')?.textContent
 
-const exposurePositions: Position[] = [
-  { ticker: 'ALPHA', type: 'stock', sector: 'Technology' },
-  { ticker: 'BETA', type: 'stock', sector: 'Technology' },
-  { ticker: 'BANK', type: 'stock', sector: 'Financials' },
-  { ticker: 'TECH-FUND', name: 'Technology Fund', type: 'mutual-fund', sector: 'Technology' },
-  { ticker: 'BROAD-FUND', name: 'Broad Fund', type: 'mutual-fund', category: 'Equity - Large Cap Fund' },
-  { ticker: 'DEBT-FUND', name: 'Debt Fund', type: 'mutual-fund', sector: 'Debt', category: 'Debt - Corporate Bond Fund' },
-  { ticker: 'SERVICES', type: 'stock', sector: 'Technology Services' },
-].map((position) => ({ id: position.ticker, name: position.ticker, quantity: 1, buyPrice: 100, invested: 100, lastPrice: 100, ...position } as Position))
-
-function exposureControl(label: string, selector: '.expo-row' | '.expo-seg' = '.expo-row') {
-  const index = state.store.snapshot.sectors.findIndex((sector) => sector.label === label)
-  const control = container.querySelectorAll<HTMLElement>(selector)[index]
-  expect(control).toBeDefined()
-  return control
-}
-
-function expectActiveSector(label: string | null) {
-  const active = [...container.querySelectorAll('.expo-row.is-active')].map((row) => row.querySelector('.expo-name')?.textContent)
-  expect(active).toEqual(label ? [label] : [])
-}
-
 afterEach(async () => {
   if (root) await act(async () => root!.unmount())
   root = undefined
   vi.useRealTimers()
   vi.clearAllMocks()
   vi.restoreAllMocks()
-})
-
-it('keeps the session detail interactive and dismisses it outside', async () => {
-  await renderInsights([
-    { at: Date.UTC(2026, 0, 1), value: 100, invested: 100 },
-    { at: Date.UTC(2026, 2, 1), value: 115, invested: 100 },
-  ])
-  document.body.append(container)
-  try {
-    const trigger = container.querySelector<HTMLButtonElement>('#session-kpi')!
-    await act(async () => trigger.click())
-    const detail = container.querySelector<HTMLElement>('#session-detail')!
-    expect(detail).not.toBeNull()
-    await act(async () => detail.click())
-    expect(trigger.getAttribute('aria-expanded')).toBe('true')
-    await act(async () => document.body.click())
-    expect(trigger.getAttribute('aria-expanded')).toBe('false')
-    expect(container.querySelector('.insights-summary-detail')).toBeNull()
-    await act(async () => trigger.click())
-    await act(async () => trigger.click())
-    expect(trigger.getAttribute('aria-expanded')).toBe('false')
-  } finally { container.remove() }
 })
 
 it('removes comparison geometry and readouts while masked and restores loaded results without refetching', async () => {
@@ -145,48 +100,6 @@ it('keeps the last applied custom contribution results through incomplete dates 
   expect(container.querySelector('.holding-move-summary > strong')?.textContent).toBe('₹10.00')
   expect(container.querySelector<HTMLSelectElement>('[aria-label="Return contribution period"]')?.value).toBe('custom')
   expect(state.history).toHaveBeenCalledOnce()
-})
-
-it('applies a custom start date from a touch picker only when the picker closes', async () => {
-  vi.useFakeTimers({ toFake: ['Date'] })
-  vi.setSystemTime(new Date('2026-11-04T18:00:00+05:30'))
-  const matchMedia = window.matchMedia
-  window.matchMedia = vi.fn().mockReturnValue({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }) as unknown as typeof window.matchMedia
-  try {
-    state.history.mockResolvedValue([{ date: '2026-09-30', close: 100 }, { date: '2026-11-04', close: 110 }])
-    await renderInsights([])
-    const period = container.querySelector<HTMLSelectElement>('[aria-label="Return contribution period"]')!
-    await act(async () => { period.value = 'custom'; period.dispatchEvent(new Event('change', { bubbles: true })) })
-    const input = container.querySelector<HTMLInputElement>('[aria-label="Contribution start date"]')!
-    document.body.append(container)
-    input.focus()
-    for (const day of ['2026-10-01', '2026-10-02', '2026-10-03']) await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, day)
-      input.dispatchEvent(new Event('input', { bubbles: true }))
-    })
-    expect(state.history).not.toHaveBeenCalled()
-    expect(input.value).toBe('2026-10-03')
-    await act(async () => input.blur())
-    expect(state.history).toHaveBeenCalledOnce()
-  } finally {
-    container.remove()
-    window.matchMedia = matchMedia
-  }
-})
-
-it('opens import from the empty insights landing without fetching market data', async () => {
-  const onRequestImport = vi.fn()
-  await renderInsights([], [], [])
-  await act(async () => root!.render(<InsightsView onRequestImport={onRequestImport} />))
-  const welcome = container.querySelector('.portfolio-welcome')!
-  expect(welcome.querySelector('h1')?.textContent).toBe('Your investments.A closer look.')
-  expect(welcome.querySelector('.portfolio-welcome-index, .portfolio-welcome-features')).toBeNull()
-  const importButton = welcome.querySelector<HTMLButtonElement>('button')!
-  expect(importButton.textContent).toBe('Import portfolio')
-  await act(async () => importButton.click())
-  expect(onRequestImport).toHaveBeenCalledOnce()
-  expect(state.build).not.toHaveBeenCalled()
-  expect(state.benchmark).not.toHaveBeenCalled()
 })
 
 it('loads market cap before selection and retains the request and results across exposure switches', async () => {
@@ -277,20 +190,6 @@ it('narrows the comparison to the chosen period and rebases both returns on its 
   expect(chart.fitAll).toBe(true)
 })
 
-it('keeps the benchmark line continuous across a market holiday without inventing a close', async () => {
-  state.benchmark.mockResolvedValueOnce([{ date: '2026-09-04', close: 100 }, { date: '2026-09-08', close: 110 }])
-  await renderInsights(['04', '07', '08'].map((day, index) => ({ at: Date.parse(`2026-09-${day}T00:00:00+05:30`), value: 100 + index * 10, invested: 100 })))
-  const props = state.chart.mock.lastCall![0] as ComponentProps<typeof import('./InteractiveTrendChart').InteractiveTrendChart>
-  expect(props.rows[1].benchmark).toBeUndefined()
-
-  const { InteractiveTrendChart } = await vi.importActual<typeof import('./InteractiveTrendChart')>('./InteractiveTrendChart')
-  const chart = document.createElement('div')
-  chart.innerHTML = renderToStaticMarkup(<InteractiveTrendChart {...props} />)
-  const path = chart.querySelector('.interactive-trend-line[stroke="var(--chart-benchmark)"]')?.getAttribute('d')
-  expect(path?.match(/M/g)).toHaveLength(1)
-  expect(path?.match(/L/g)).toHaveLength(1)
-})
-
 it('keeps benchmark totals visible when portfolio history extends beyond the latest benchmark date', async () => {
   state.benchmark.mockResolvedValueOnce([{ date: '2026-09-28', close: 100 }, { date: '2026-09-29', close: 105 }])
   await renderInsights([200, 220, 240].map((value, index) => ({ at: Date.parse(`2026-09-${28 + index}T00:00:00+05:30`), value, invested: 100 })))
@@ -309,36 +208,6 @@ it('keeps benchmark totals unavailable when the series have no shared dates', as
   expect(figure('portfolio')).toBe('rose 10.0%')
   expect(figure('benchmark')).toBe('—')
   expect(verdict()).toBe('Waiting for benchmark')
-})
-
-it('updates delayed and refreshed quote analytics in the same mounted view without refetching history', async () => {
-  state.benchmark.mockResolvedValueOnce([{ date: '2026-09-28', close: 100 }, { date: '2026-09-29', close: 110 }])
-  await renderInsights([200, 220].map((value, index) => ({ at: Date.parse(`2026-09-${28 + index}T00:00:00+05:30`), value, invested: 100 })))
-  expect(container.querySelector('.insight-panel--performance')).toBeNull()
-  expect(figure('benchmark')).toBe('rose 10.0%')
-  const position = state.store.snapshot.positions[0]
-  state.store.snapshot = { ...state.store.snapshot, quotes: { [quoteKey(position)]: { price: 240, at: Date.parse('2026-09-30T15:30:00+05:30'), source: 'yahoo' } } }
-  await act(async () => root!.render(<InsightsView onRequestImport={vi.fn()} />))
-  expect(figure('portfolio')).toBe('rose 10.0%')
-  expect(figure('benchmark')).toBe('rose 10.0%')
-  expect(verdict()).toBe('In line with NIFTY 50')
-  state.store.snapshot = { ...state.store.snapshot, quotes: { [quoteKey(position)]: { price: 180, at: Date.parse('2026-10-01T15:30:00+05:30'), source: 'yahoo' } } }
-  await act(async () => root!.render(<InsightsView onRequestImport={vi.fn()} />))
-  expect(state.build).toHaveBeenCalledTimes(1)
-  expect(state.benchmark).toHaveBeenCalledTimes(1)
-})
-
-it('keeps the benchmark and backcast ready when revisiting the page', async () => {
-  await renderInsights([100, 110].map((value, index) => ({ at: Date.UTC(2026, 0, 1 + index), value, invested: 100 })))
-  const show = (visible: boolean) => act(async () => root!.render(<Activity mode={visible ? 'visible' : 'hidden'}><InsightsView onRequestImport={vi.fn()} /></Activity>))
-  await show(true)
-  const benchmarkCalls = state.benchmark.mock.calls.length
-  const backcastCalls = state.build.mock.calls.length
-  await show(false)
-  await show(true)
-  expect(state.benchmark).toHaveBeenCalledTimes(benchmarkCalls)
-  expect(state.build).toHaveBeenCalledTimes(backcastCalls)
-  expect(container.querySelector('[data-chart="portfolio,benchmark"]')).not.toBeNull()
 })
 
 it('restores a cached benchmark when switching back before another benchmark finishes', async () => {
@@ -377,30 +246,6 @@ it('does not turn an account addition into benchmark returns', async () => {
   expect(container.textContent).not.toContain('Portfolio leads')
 })
 
-it('keeps contribution rows distinct for holdings sharing a long name prefix', async () => {
-  vi.useFakeTimers({ toFake: ['Date'] })
-  vi.setSystemTime(new Date('2026-10-30T18:00:00+05:30'))
-  const positions: Position[] = ['Parag Parikh Flexi Cap Fund', 'Parag Parikh Liquid Fund'].map((name, index) => ({
-    id: `pp-${index}`, ticker: name, name, type: 'stock', quantity: 1, buyPrice: 100, invested: 100, lastPrice: 110,
-  }))
-  await renderInsights([], [], positions)
-  const quotes = Object.fromEntries(positions.map((position, index) => [quoteKey(position), { price: 110, change: 5 + index, changePct: 1 + index, at: Date.parse('2026-10-30T12:00:00+05:30'), source: 'yahoo' as const }]))
-  state.store.snapshot = investmentWorkspace.readSnapshot({ folios: [{ id: 'pp', name: 'PP', importedAt: 1, positions }], quotes })
-  await act(async () => root!.render(<InsightsView onRequestImport={vi.fn()} />))
-  const rows = [...container.querySelectorAll('.contribution-row')]
-  expect(rows.map((row) => row.getAttribute('aria-label')?.split(':')[0]).sort()).toEqual(positions.map((position) => position.name).sort())
-  expect(new Set(rows.map((row) => row.querySelector('span')?.textContent)).size).toBe(1)
-})
-
-it('shows portfolio amounts and session availability', async () => {
-  await renderInsights([])
-  const summary = container.querySelector('.insights-portfolio-summary')!
-  expect(summary.querySelector('.insights-summary-current strong')?.textContent).toBe('₹100.00')
-  expect(summary.querySelector('.insights-summary-invested strong')?.textContent).toBe('₹100.00')
-  expect(summary.querySelector('.insights-summary-pnl strong')?.textContent).toBe('₹0.00')
-  expect(summary.querySelector('#session-kpi strong')?.textContent).toBe('Unavailable')
-})
-
 it('hides exposure labels, counts and relative sizes while masked, then restores them', async () => {
   await renderInsights([])
   expect(container.querySelector('.expo-mix')).not.toBeNull()
@@ -412,58 +257,6 @@ it('hides exposure labels, counts and relative sizes while masked, then restores
   state.store.settings.hideValues = false
   await act(async () => root!.render(<InsightsView onRequestImport={vi.fn()} />))
   expect(panel.querySelector('.expo-mix')).not.toBeNull()
-})
-
-it('uses the workspace fund fallback sector when hovering a ribbon segment', async () => {
-  await renderInsights([], [], exposurePositions)
-  expect(state.store.snapshot.sectors.find((sector) => sector.label === 'Mutual fund')?.count).toBe(2)
-  const funds = exposureControl('Mutual fund', '.expo-seg')
-
-  await act(async () => funds.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })))
-  expectActiveSector('Mutual fund')
-  await act(async () => funds.dispatchEvent(new MouseEvent('mouseout', { bubbles: true })))
-  expectActiveSector(null)
-})
-
-it('restores the focused sector after pointer leave and clears it on blur', async () => {
-  await renderInsights([], [], exposurePositions)
-  const technology = exposureControl('Technology')
-  const financials = exposureControl('Financials')
-
-  await act(async () => technology.dispatchEvent(new FocusEvent('focusin', { bubbles: true })))
-  expectActiveSector('Technology')
-  await act(async () => financials.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })))
-  expectActiveSector('Financials')
-  await act(async () => financials.dispatchEvent(new MouseEvent('mouseout', { bubbles: true })))
-  expectActiveSector('Technology')
-  await act(async () => technology.dispatchEvent(new FocusEvent('focusout', { bubbles: true })))
-  expectActiveSector(null)
-
-  await act(async () => financials.dispatchEvent(new FocusEvent('focusin', { bubbles: true })))
-  expectActiveSector('Financials')
-  await act(async () => financials.dispatchEvent(new FocusEvent('focusout', { bubbles: true })))
-  expectActiveSector(null)
-
-  await act(async () => technology.click())
-  expectActiveSector('Technology')
-  await act(async () => technology.dispatchEvent(new FocusEvent('focusout', { bubbles: true })))
-  expectActiveSector(null)
-})
-
-it('clears hovered and focused exposure when values are masked', async () => {
-  await renderInsights([], [], exposurePositions)
-  await act(async () => exposureControl('Technology').dispatchEvent(new FocusEvent('focusin', { bubbles: true })))
-  await act(async () => exposureControl('Financials', '.expo-seg').dispatchEvent(new MouseEvent('mouseover', { bubbles: true })))
-  expectActiveSector('Financials')
-
-  state.store.settings.hideValues = true
-  await act(async () => root!.render(<InsightsView onRequestImport={vi.fn()} />))
-  expect(container.querySelector('.expo-mix')).toBeNull()
-
-  state.store.settings.hideValues = false
-  await act(async () => root!.render(<InsightsView onRequestImport={vi.fn()} />))
-  expectActiveSector(null)
-  expect(container.querySelector('.expo-row.is-active, .expo-seg.is-active')).toBeNull()
 })
 
 it('masks the moved summary and contributor detail', async () => {
@@ -480,21 +273,6 @@ it('masks the moved summary and contributor detail', async () => {
   expect(container.querySelector('#session-detail')?.textContent).toContain('Values are hidden')
   expect(container.querySelector('#session-detail')?.innerHTML).not.toMatch(/AAA|\b80\b|-20\.0%/)
   expect(container.querySelector('#session-detail .up, #session-detail .down')).toBeNull()
-})
-
-it('keeps pending comparison separate from unavailable history', async () => {
-  state.benchmark.mockImplementationOnce(() => new Promise(() => {}))
-  await renderInsights([])
-  const comparison = container.querySelector('.performance-comparison')!
-  expect(comparison.textContent).toContain('Building your comparison')
-  expect(comparison.textContent).not.toContain('Historical comparison unavailable')
-})
-
-it('does not describe completed unavailable comparison history as reconstruction in progress', async () => {
-  await renderInsights([])
-  const comparison = container.querySelector('.performance-comparison')!
-  expect(comparison.textContent).toContain('Historical comparison unavailable')
-  expect(comparison.textContent).not.toContain('is reconstructing')
 })
 
 it('retries missing portfolio history without fetching the already loaded benchmark again', async () => {

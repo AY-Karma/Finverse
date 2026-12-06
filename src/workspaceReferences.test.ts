@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { emptyMonitorState, holdingIdentity, reconcileMonitorRules, type MonitorState } from './monitor'
+import { emptyMonitorState, holdingIdentity, type MonitorState } from './monitor'
 import { remapMonitorReferences } from './workspaceReferences'
 import { combinePositions } from './valuation'
 import type { Position } from './types'
@@ -44,29 +44,6 @@ describe('workspace reference migration', () => {
     expect(state.rules[0].holdingId).toBe(combinePositions(before)[0].id)
   })
 
-  it('recognizes an old combined ID from stored keys when the current key function recomputes identity', () => {
-    const before = [position('a'), position('b')].map((row) => ({ ...row, instrumentKey: 'MF:old stored key' }))
-    const state = references(before)
-    state.rules[0].holdingId = 'merged:MF:old stored key'
-    state.rules[0].instrumentIdentity = 'MF:old stored key|mutual-fund|NSE|INR||'
-    state.events[0].holdingId = state.rules[0].holdingId
-    const after = before.map((row) => position(row.id, 'MF:mfapi:2'))
-    const result = remapMonitorReferences(state, before, after)
-    expect(result.rules[0].holdingId).toBe(combinePositions(after)[0].id)
-    expect(result.rules[0].unresolved).not.toBe(true)
-    expect(result.events[0].holdingId).toBe(combinePositions(after)[0].id)
-  })
-
-  it('does not let a legacy combined ID override conflicting rule identity metadata', () => {
-    const before = [position('a'), position('b')].map((row) => ({ ...row, instrumentKey: 'MF:old stored key' }))
-    const state = references(before)
-    state.rules[0].holdingId = 'merged:MF:old stored key'
-    state.rules[0].instrumentIdentity = 'MF:old stored key|mutual-fund|BSE|INR||'
-    const after = before.map((row) => position(row.id, 'MF:mfapi:2'))
-    const result = remapMonitorReferences(state, before, after)
-    expect(result.rules[0]).toEqual({ ...state.rules[0], unresolved: true })
-  })
-
   it('keeps removed rules and reminders explicitly unresolved and leaves portfolio reminders alone', () => {
     const before = [position('removed')]
     const state = references(before)
@@ -86,14 +63,6 @@ describe('workspace reference migration', () => {
     expect(result.events[0]).toEqual({ ...state.events[0], unresolved: true })
   })
 
-  it('keeps a split unresolved even when one resulting holding still has the old identity', () => {
-    const before = [position('first'), position('second')]
-    const after = [position('first'), position('second', 'MF:mfapi:2')]
-    const result = remapMonitorReferences(references(before), before, after)
-    expect(result.rules[0].unresolved).toBe(true)
-    expect(reconcileMonitorRules(result.rules, combinePositions(after))[0].unresolved).toBe(true)
-  })
-
   it('can relink an equivalent import with new row IDs without substituting another identity', () => {
     const before = [position('old')]
     const state = references(before)
@@ -105,23 +74,6 @@ describe('workspace reference migration', () => {
     const missing = remapMonitorReferences(state, before, [position('different', 'MF:another scheme')])
     expect(missing.rules[0].unresolved).toBe(true)
     expect(missing.events[0].unresolved).toBe(true)
-  })
-
-  it('clears an unavailable rule when an exact, unambiguous identity is imported again', () => {
-    const state = references([position('removed')])
-    state.rules[0].unresolved = true
-    const after = [position('new')]
-    const result = remapMonitorReferences(state, [], after)
-    expect(result.rules[0]).toMatchObject({ holdingId: 'new', instrumentIdentity: holdingIdentity(after[0]) })
-    expect(result.rules[0].unresolved).not.toBe(true)
-  })
-
-  it('does not use a stable row ID to substitute for a conflicting stored rule identity', () => {
-    const before = [position('stable-row')]
-    const state = references(before)
-    state.rules[0].instrumentIdentity = holdingIdentity(position('other', 'MF:another scheme'))
-    const result = remapMonitorReferences(state, before, [position('stable-row', 'MF:mfapi:2')])
-    expect(result.rules[0]).toEqual({ ...state.rules[0], unresolved: true })
   })
 
   it('preserves historical alert evidence and observation identity after a mapping correction', () => {

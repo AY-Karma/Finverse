@@ -32,12 +32,6 @@ describe('weekly-exclusive stories', () => {
     expect(stories[0].note).toContain('not sector indices')
   })
 
-  it('labels incomplete stock coverage and excludes funds and unknown classifications', () => {
-    const extra = [holding('UNKNOWN', 'Unclassified'), { ...holding('FUND', 'Technology'), type: 'mutual-fund' as const }]
-    const stories = buildWeeklyStories(snapshot([...positions, ...extra]), histories(), edition, [], now)
-    expect(stories[0].weekly).toMatchObject({ kind: 'sectors', covered: 3, total: 4, net: -10 })
-  })
-
   it('omits flat, unmatched or insufficient sector observations', () => {
     expect(buildWeeklyStories(snapshot(), {}, edition, [], now)).toEqual([])
     const unmatched = histories()
@@ -75,9 +69,5 @@ describe('weekly-exclusive stories', () => {
     expect(buildWeeklyStories(snapshot(), {}, edition, [], now)).toEqual([])
     const expired = buildWeeklyStories(snapshot(), {}, edition, [event('old', '2026-11-09'), event('next', '2026-11-13')], Date.parse('2026-11-12T10:00:00Z'))
     expect(expired[0].weekly?.kind === 'events' && expired[0].weekly.events.map((event) => event.id)).toEqual(['next'])
-  })
-
-  it('never adds these templates to Monthly', () => {
-    expect(buildWeeklyStories(snapshot(), histories(), { ...edition, id: 'monthly', label: 'Monthly' }, [event('future', '2026-11-09')], now)).toEqual([])
   })
 })

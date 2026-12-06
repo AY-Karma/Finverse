@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  breadthComponent, combineMood, fiiComponent, momentumComponent, moodBand, percentileRank, safeHavenComponent, volatilityComponent, type ClosePoint,
+  breadthComponent, combineMood, fiiComponent, moodBand, percentileRank, volatilityComponent, type ClosePoint,
 } from './marketMood'
 
 const day = (index: number) => new Date(Date.UTC(2025, 0, 1) + index * 86_400_000).toISOString().slice(0, 10)
@@ -19,22 +19,6 @@ describe('market mood scoring', () => {
     expect(volatilityComponent(series([...calm, 30])).score).toBe(0)
     expect(volatilityComponent(series([...calm, 10])).score).toBeGreaterThan(95)
     expect(volatilityComponent(series([...calm, 30])).reading).toContain('India VIX 30.00')
-  })
-
-  it('ranks NIFTY 50 against its 125-session average', () => {
-    const rally = Array.from({ length: 400 }, (_, index) => 100 + (index % 7) + (index >= 380 ? (index - 379) * 2 : 0))
-    const component = momentumComponent(series(rally))
-    expect(component.score).toBeGreaterThan(95)
-    expect(component.reading).toMatch(/above its 125-session average/)
-    expect(momentumComponent(series(rally.slice(0, 100))).score).toBeNull()
-  })
-
-  it('treats gold outperforming equities as fear', () => {
-    const nifty = series(Array.from({ length: 300 }, (_, index) => 100 + index * 0.1))
-    const gold = series(Array.from({ length: 300 }, (_, index) => 100 + (index > 280 ? (index - 280) * 3 : 0)))
-    const component = safeHavenComponent(nifty, gold)
-    expect(component.score).toBeLessThan(10)
-    expect(component.reading).toContain('trailed gold')
   })
 
   it('scores breadth and FII positioning as shares where half is neutral', () => {

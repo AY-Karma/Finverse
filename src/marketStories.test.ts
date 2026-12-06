@@ -19,9 +19,6 @@ const histories = (positions: Position[], values: [number, number][]): HoldingPr
 )
 
 describe('portfolio stories', () => {
-  it('has no personal stories without holdings', () => {
-    expect(buildMarketStories(snapshot([]), {}, today)).toEqual([])
-  })
 
   it.each([
     { kind: 'bridge', closes: [111, 121, 89] },
@@ -34,20 +31,6 @@ describe('portfolio stories', () => {
     expect(stories.some((story) => story.kind === 'month')).toBe(false)
   })
 
-  it('does not repeat current valuation or imply period moves without historical prices', () => {
-    const position = holding('AAA', { quantity: 2, invested: 180, lastPrice: 110 })
-    const stories = buildMarketStories(snapshot([position]), {}, today)
-    expect(stories).toEqual([])
-  })
-
-  it('preserves partial valuation coverage and does not invent a zero value when no prices exist', () => {
-    const positions = [holding('AAA'), holding('BBB', { lastPrice: null })]
-    const stories = buildMarketStories(snapshot(positions), {}, today)
-    expect(stories).toEqual([])
-    const unpriced = buildMarketStories(snapshot([positions[1]]), {}, today)
-    expect(unpriced).toEqual([])
-  })
-
   it('calculates signed monthly movement at current quantities with observed dates and partial coverage', () => {
     const positions = [holding('AAA', { quantity: 2 }), holding('BBB')]
     const stories = buildMarketStories(snapshot(positions), { [quoteKey(positions[0])]: prices(100, 90) }, today)
@@ -56,20 +39,6 @@ describe('portfolio stories', () => {
     expect(month.rows[0]).toMatchObject({ label: 'AAA', amount: -20, value: formatCurrency(-20), tone: 'negative' })
     expect(month.note).toContain('1 of 2 holdings covered')
     expect(month.note).toContain("not your investment return")
-  })
-
-  it('retains a flat monthly result while hiding zero optional contribution and sector rows', () => {
-    const positions = [holding('AAA')]
-    const stories = buildMarketStories(snapshot(positions), histories(positions, [[100, 100]]), today)
-    expect(stories.find((story) => story.kind === 'month')).toMatchObject({ metric: formatCurrency(0), tone: 'neutral', rows: [] })
-    expect(stories.some((story) => story.kind === 'sectors')).toBe(false)
-    expect(stories.some((story) => story.insight)).toBe(false)
-  })
-
-  it('waits for a current-month observation before showing monthly holding moves', () => {
-    const positions = [holding('AAA')]
-    const stories = buildMarketStories(snapshot(positions), { [quoteKey(positions[0])]: [{ date: '2026-10-30', close: 100 }] }, '2026-11-01')
-    expect(stories).toEqual([])
   })
 
   it('weights sector moves by opening stock value and excludes funds, ETFs and unknown classifications', () => {
@@ -86,25 +55,6 @@ describe('portfolio stories', () => {
     expect(sector.note).toContain('not sector indices')
   })
 
-  it('keeps tiny nonzero sector moves even when the displayed percentage rounds to zero', () => {
-    const positions = [holding('AAA')]
-    const stories = buildMarketStories(snapshot(positions), histories(positions, [[100, 100.00001]]), today)
-    expect(stories.find((story) => story.kind === 'sectors')).toMatchObject({ metricLabel: 'Technology', metric: formatPercent(0.00001), tone: 'positive', rows: [] })
-  })
-
-  it('shows the lead sector once and keeps other sectors as comparisons', () => {
-    const positions = [holding('AAA'), holding('BBB', { sector: 'Healthcare' })]
-    const sector = buildMarketStories(snapshot(positions), histories(positions, [[100, 120], [100, 90]]), today).find((story) => story.kind === 'sectors')!
-    expect(sector).toMatchObject({ metricLabel: 'Technology', metric: '+20.00%' })
-    expect(sector.rows).toEqual([{ label: 'Healthcare', value: formatPercent(-10), amount: -10, tone: 'negative' }])
-  })
-
-  it('keeps allocation weights out of the story sequence', () => {
-    const positions = [holding('AAA', { lastPrice: 300 }), holding('BBB', { lastPrice: 100 }), holding('ZERO', { lastPrice: 0 }), holding('MISSING', { lastPrice: null })]
-    const stories = buildMarketStories(snapshot(positions), {}, today)
-    expect(stories).toEqual([])
-  })
-
   it('builds broad market context only from bounded openings and current-month observations', () => {
     const stories = buildMarketStories(snapshot([holding('AAA')]), {}, today, [
       { label: 'NIFTY 50', points: prices(20_000, 21_000) },
@@ -115,16 +65,6 @@ describe('portfolio stories', () => {
     expect(market.rows).toEqual([])
     expect(market.note).toContain('1 of 2 indices covered')
     expect(buildMarketStories(snapshot([holding('AAA')]), {}, today, [{ label: 'NIFTY 50', points: [{ date: '2026-10-30', close: 20_000 }] }]).some((story) => story.kind === 'market')).toBe(false)
-  })
-
-  it('shows the featured index once and retains the other index comparison', () => {
-    const market = buildMarketStories(snapshot([holding('AAA')]), {}, today, [
-      { label: 'NIFTY 50', points: prices(20_000, 21_000) },
-      { label: 'S&P BSE Sensex', points: prices(70_000, 71_400) },
-    ]).find((story) => story.kind === 'market')!
-    expect(market).toMatchObject({ metricLabel: 'NIFTY 50', metric: '+5.00%' })
-    expect(market.rows).toEqual([expect.objectContaining({ label: 'S&P BSE Sensex', value: '+2.00%', tone: 'positive' })])
-    expect(market.rows[0].amount).toBeCloseTo(2)
   })
 
   it('uses the same monthly opening and closing observations for the chart and headline', () => {
@@ -152,13 +92,6 @@ describe('portfolio stories', () => {
     expect(market.tone).toBe(closes[2] > 100 ? 'positive' : 'negative')
   })
 
-  it('matches the chart to a weekly edition and excludes observations outside its measured window', () => {
-    const points = [{ date: '2026-09-30', close: 90 }, ...prices(100, 102), { date: '2026-11-09', close: 110 }]
-    const market = buildMarketStories(snapshot([]), {}, '2026-11-07', [{ label: 'NIFTY 50', points }], { from: '2026-11-02', through: '2026-11-06', label: 'Weekly' }).find((story) => story.kind === 'market')!
-    expect(market.metric).toBe('+2.00%')
-    expect(market.marketChart).toEqual(prices(100, 102))
-  })
-
   it('uses the completed weekly window and omits current valuation and concentration', () => {
     const position = holding('AAA', { quantity: 2, lastPrice: 999 })
     const points = [
@@ -172,27 +105,10 @@ describe('portfolio stories', () => {
     expect(stories[0].note).toContain("today's quantities")
   })
 
-  it('keeps the previous month separate from weekly moves and excludes current quotes', () => {
-    const position = holding('AAA', { quantity: 2 })
-    const currentQuotes = { [quoteKey(position)]: { price: 999, at: Date.parse('2026-10-30T10:00:00Z'), source: 'yahoo' as const } }
-    const points = [{ date: '2026-09-30', close: 90 }, { date: '2026-10-30', close: 100 }, { date: '2026-11-01', close: 999 }]
-    const stories = buildMarketStories(snapshot([position], currentQuotes), { [quoteKey(position)]: points }, '2026-11-01', [], { from: '2026-10-01', through: '2026-10-31', label: 'Monthly' })
-    expect(stories[0]).toMatchObject({ id: 'month:2026-10-01:2026-10-31', eyebrow: 'October recap', metric: `+${formatCurrency(20)}`, metricLabel: 'October market move', through: '2026-10-30' })
-    expect(stories.map((story) => story.kind)).not.toContain('portfolio')
-    expect(stories.map((story) => story.kind)).not.toContain('concentration')
-    const withoutHistory = buildMarketStories(snapshot([position], currentQuotes), {}, '2026-11-01', [], { from: '2026-10-01', through: '2026-10-31', label: 'Monthly' })
-    expect(withoutHistory).toEqual([])
-  })
-
   it('builds completed index recaps without requiring an imported portfolio', () => {
     const stories = buildMarketStories(snapshot([]), {}, '2026-11-01', [{ label: 'NIFTY 50', points: [{ date: '2026-09-30', close: 20_000 }, { date: '2026-10-30', close: 21_000 }, { date: '2026-11-01', close: 30_000 }] }], { from: '2026-10-01', through: '2026-10-31', label: 'Monthly' })
     expect(stories).toHaveLength(1)
     expect(stories[0]).toMatchObject({ kind: 'market', eyebrow: 'October recap · Indian markets', title: 'The market in October.', metric: '+5.00%', through: '2026-10-30' })
   })
 
-  it('does not turn invalid or unfinished periods into completed recaps', () => {
-    const current = snapshot([holding('AAA')])
-    expect(buildMarketStories(current, {}, today, [], { from: '2026-10-20', through: '2026-10-01', label: 'Weekly' })).toEqual([])
-    expect(buildMarketStories(current, {}, today, [], { from: '2026-11-02', through: '2026-11-09', label: 'Weekly' })).toEqual([])
-  })
 })

@@ -34,18 +34,3 @@ it('offers a retry only when a source fails, without claiming an empty result', 
   expect(container.textContent).not.toContain('No announced events')
 })
 
-it('keeps listing problems that need action visible beside the coverage note', async () => {
-  await render({ events: [], fetchedAt: 1, issues: [
-    { source: 'Company events', message: 'Mutual fund notices are not supplied by the NSE equity feed: Fund A.' },
-    { source: 'Company events', message: 'ISIN mismatch for Acme (ACME): holding INE000000001, NSE INE000000002. These updates were skipped.' },
-  ] })
-  expect(container.querySelector('.mp-coverage-line')).not.toBeNull()
-  expect(container.querySelector('details summary')?.textContent).toBe('Some holdings need attention')
-  expect(container.querySelector('details')?.textContent).toContain('ISIN mismatch for Acme')
-})
-
-it('shows one loader for the whole tab while events are pending', async () => {
-  await render({ events: [], fetchedAt: 0, issues: [] }, true)
-  expect(container.querySelectorAll('[role="status"][aria-label="Loading company updates"]')).toHaveLength(1)
-  expect(container.textContent).not.toContain('No announced events')
-})

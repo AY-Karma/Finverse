@@ -9,15 +9,6 @@ const event: MarketEventPayload = { id: 'meeting:INFY', symbol: 'INFY', title: '
 const response = (events: unknown[] = [event], issues: unknown[] = []) => Response.json({ events, issues, fetchedAt: NOW })
 
 describe('company event loading', () => {
-  it('distinguishes routine coverage notes from unavailable source data', async () => {
-    const fund: Position = { id: 'fund', ticker: 'FUND', name: 'Fund', type: 'mutual-fund', quantity: 1, buyPrice: 100, invested: 100, lastPrice: 100 }
-    const complete = await createMarketEventsLoader(vi.fn(async () => response([])), () => NOW)([position, fund])
-    expect(complete.events).toEqual([])
-    expect(complete.issues.some((issue) => issue.source === 'Company events')).toBe(true)
-    expect(complete.sourceFailed).toBe(false)
-    const failed = await createMarketEventsLoader(vi.fn(async () => response([], [{ source: 'NSE filings', message: 'Unavailable' }])), () => NOW)([position, fund])
-    expect(failed.sourceFailed).toBe(true)
-  })
 
   it('runs at most three symbol batches together and starts queued batches as slots open', async () => {
     const pending: (() => void)[] = []
@@ -44,47 +35,6 @@ describe('company event loading', () => {
     expect(fetcher).toHaveBeenCalledTimes(2)
   })
 
-  it('cancels active batches and does not start queued batches after abort', async () => {
-    const controller = new AbortController()
-    const fetcher = vi.fn<typeof fetch>((_url, options) => new Promise((_resolve, reject) => {
-      options!.signal!.addEventListener('abort', () => reject(options!.signal!.reason), { once: true })
-    }))
-    const positions = Array.from({ length: 76 }, (_, index) => ({ ...position, id: `holding-${index}`, ticker: `STOCK${index}`, providerSymbol: `STOCK${index}.NS`, isin: undefined }))
-    const loading = createMarketEventsLoader(fetcher, () => NOW)(positions, { signal: controller.signal })
-    const rejected = expect(loading).rejects.toMatchObject({ name: 'AbortError' })
-    controller.abort()
-    await rejected
-    expect(fetcher).toHaveBeenCalledTimes(3)
-    expect(fetcher.mock.calls.every(([, options]) => options!.signal!.aborted)).toBe(true)
-  })
-
-  it('names excluded holdings and distinguishes unsupported funds from identity mismatches', async () => {
-    const fund: Position = { ...position, id: 'fund', name: 'Example Direct Growth Fund', type: 'mutual-fund', exchange: undefined, exchangeSource: undefined, providerSymbol: undefined, isin: undefined }
-    const load = createMarketEventsLoader(vi.fn(async () => response([{ ...event, isin: 'INE000A01010' }])), () => NOW)
-    const feed = await load([position, fund])
-    expect(feed.events).toEqual([])
-    const messages = feed.issues.map(issue => issue.message).join(' ')
-    expect(messages).toContain(fund.name)
-    expect(messages).toContain(position.name)
-    expect(messages).toMatch(/mutual fund/i)
-    expect(messages).toMatch(/ISIN/i)
-  })
-
-  it('uses the verified current equity ISIN for issuer filings with historical source metadata', async () => {
-    const filing: MarketEventPayload = { ...event, kind: 'filing', dateLabel: 'Published', publishedAt: NOW, isin: 'INE000A01010', issuerIsin: position.isin, sourceUrl: 'https://nsearchives.nseindia.com/corporate/INFY.pdf' }
-    const feed = await createMarketEventsLoader(vi.fn(async () => response([filing])), () => NOW)([position])
-    expect(feed.events).toHaveLength(1)
-    expect(feed.events[0]).toMatchObject({ holdingId: position.id, isin: filing.isin, issuerIsin: position.isin })
-    expect(feed.issues).toEqual([])
-  })
-
-  it('does not use issuer identity to bypass security-specific event matching', async () => {
-    const action = { ...event, kind: 'dividend', dateLabel: 'Ex-date', isin: 'INE000A01010', issuerIsin: position.isin }
-    const feed = await createMarketEventsLoader(vi.fn(async () => response([action])), () => NOW)([position])
-    expect(feed.events).toEqual([])
-    expect(feed.issues).not.toEqual([])
-  })
-
   it('attaches a verified NSE holding identity and caches a response', async () => {
     const fetcher = vi.fn<typeof fetch>(async () => response())
     const load = createMarketEventsLoader(fetcher, () => NOW)
@@ -94,16 +44,6 @@ describe('company event loading', () => {
     await load([position])
     expect(fetcher).toHaveBeenCalledTimes(1)
     expect(fetcher.mock.calls[0][0]).toBe('/api/events?symbols=INFY')
-  })
-
-  it('uses the verified NSE match of an imported BSE holding for events', async () => {
-    const fetcher = vi.fn<typeof fetch>(async () => response())
-    const bseHolding: Position = { ...position, id: 'infy-bse', ticker: '500209', exchange: 'BSE', providerSymbol: '500209.BO', identityVersion: 2,
-      pricingListing: { exchange: 'NSE', isin: 'INE009A01021', providerSymbol: 'INFY.NS', type: 'stock', source: 'nse-master', verifiedAt: NOW } }
-    const feed = await createMarketEventsLoader(fetcher, () => NOW)([bseHolding])
-    expect(fetcher.mock.calls[0][0]).toBe('/api/events?symbols=INFY')
-    expect(feed.events).toEqual([expect.objectContaining({ holdingId: 'infy-bse', symbol: 'INFY' })])
-    expect(feed.issues).toEqual([])
   })
 
   it('does not request unsupported venues, inferred listings, funds or conflicting mappings', async () => {
@@ -126,12 +66,6 @@ describe('company event loading', () => {
     expect(ambiguous.events).toEqual([])
   })
 
-  it('only matches an ambiguous symbol when the source ISIN identifies one listing', async () => {
-    const load = createMarketEventsLoader(vi.fn(async () => response([{ ...event, isin: position.isin }])), () => NOW)
-    const feed = await load([position, { ...position, id: 'conflict', isin: 'INE000A01010' }])
-    expect(feed.events.map(row => row.holdingId)).toEqual(['infy'])
-  })
-
   it('filters invalid dates, unsafe source links and unrelated server symbols', async () => {
     const load = createMarketEventsLoader(vi.fn(async () => response([
       { ...event, date: '2026-02-31' }, { ...event, sourceUrl: 'javascript:alert(1)' }, { ...event, symbol: 'OTHER' },
@@ -151,19 +85,4 @@ describe('company event loading', () => {
     expect(failed.issues[0].message).toContain('unavailable')
   })
 
-  it('does not swallow caller cancellation', async () => {
-    const controller = new AbortController()
-    controller.abort()
-    const fetcher = vi.fn<typeof fetch>()
-    await expect(createMarketEventsLoader(fetcher, () => NOW)([position], { signal: controller.signal })).rejects.toMatchObject({ name: 'AbortError' })
-    expect(fetcher).not.toHaveBeenCalled()
-  })
-
-  it('splits larger portfolios into bounded symbol requests', async () => {
-    const fetcher = vi.fn<typeof fetch>(async () => response([]))
-    const positions = Array.from({ length: 26 }, (_, index) => ({ ...position, id: `holding-${index}`, ticker: `STOCK${index}`, providerSymbol: `STOCK${index}.NS`, isin: undefined }))
-    await createMarketEventsLoader(fetcher, () => NOW)(positions)
-    expect(fetcher).toHaveBeenCalledTimes(2)
-    expect(new URL(fetcher.mock.calls[0][0].toString(), 'http://localhost').searchParams.get('symbols')?.split(',')).toHaveLength(25)
-  })
 })

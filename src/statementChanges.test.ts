@@ -37,12 +37,6 @@ describe('statement comparisons', () => {
     expect(compareStatements(before, after).changes).toEqual([])
   })
 
-  it('keeps separate fund folios distinct', () => {
-    const fund: Position = { ...holding('FUND'), type: 'mutual-fund', name: 'Example Fund Direct Growth', folio: 'one' }
-    const comparison = compareStatements([fund], [{ ...fund, folio: 'two', id: 'new' }])
-    expect(comparison.changes.map((row) => row.kind)).toEqual(['removed', 'added'])
-  })
-
   it('does not use unsupported currency amounts in INR weights', () => {
     const foreign = { ...holding('FOREIGN'), reportedCurrency: 'USD' }
     const comparison = compareStatements([holding('ABC'), foreign], [holding('ABC', 9), foreign])

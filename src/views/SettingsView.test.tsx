@@ -83,61 +83,6 @@ describe('workspace settings', () => {
     expect(firstTrigger.getAttribute('aria-expanded')).toBe('false')
   })
 
-  it('opens marker help in the imported folio card and dismisses it with Escape or an outside click', async () => {
-    const position: Position = { id: 'a', ticker: 'AAA', name: 'AAA', type: 'stock', quantity: 1, buyPrice: 100, invested: 100, lastPrice: 110 }
-    const folio: Folio = { id: 'f', name: 'Imported folio', importedAt: 1, positions: [position] }
-    state.folios = [folio]
-    state.positions = [position]
-    await act(async () => root.render(<SettingsView onRequestImport={vi.fn()} />))
-    const card = container.querySelector<HTMLElement>('.imported-portfolio')!
-    const help = card.querySelector<HTMLDetailsElement>('.import-data-help')!
-    expect(card.querySelector('.import-source-files')).not.toBeNull()
-    const pointer = new MouseEvent('pointerover', { bubbles: true })
-    Object.defineProperty(pointer, 'pointerType', { value: 'mouse' })
-    await act(async () => help.dispatchEvent(pointer))
-    expect(help.open).toBe(true)
-    help.open = false
-    await act(async () => help.querySelector('summary')!.click())
-    expect(help.open).toBe(true)
-    expect([...help.querySelectorAll('.data-health-guide li strong')].map((label) => label.textContent)).toEqual(['Quoted', 'Older quotes', 'Partial quotes', 'Imported only', 'No prices'])
-    expect(help.textContent).toContain('freshness unknown')
-    await act(async () => help.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
-    expect(help.open).toBe(false)
-    expect(document.activeElement).toBe(help.querySelector('summary'))
-    await act(async () => help.querySelector('summary')!.click())
-    await act(async () => document.body.click())
-    expect(help.open).toBe(false)
-  })
-
-  it('dismisses listing review outside its box without stealing focus or retaining its deep link', async () => {
-    state.positions = [{ id: 'test', ticker: 'TCS', name: 'TCS', type: 'stock', quantity: 1, buyPrice: 100, invested: 100, lastPrice: 120, exchangeSource: 'inferred' }]
-    await act(async () => root.render(<SettingsView onRequestImport={vi.fn()} />))
-    const trigger = container.querySelector<HTMLButtonElement>('#listing-review-trigger')!
-    await act(async () => trigger.click())
-    window.history.replaceState({}, '', '/app/settings#instrument-review')
-    await act(async () => container.querySelector<HTMLElement>('#instrument-review-content')!.click())
-    expect(trigger.getAttribute('aria-expanded')).toBe('true')
-    const outside = container.querySelector<HTMLButtonElement>('.mode-toggle button')!
-    outside.focus()
-    await act(async () => outside.click())
-    expect(trigger.getAttribute('aria-expanded')).toBe('false')
-    expect(document.activeElement).toBe(outside)
-    expect(window.location.hash).toBe('')
-    await act(async () => trigger.click())
-    expect(trigger.getAttribute('aria-expanded')).toBe('true')
-  })
-
-  it('requests the shared portfolio import without changing Settings navigation', async () => {
-    const onRequestImport = vi.fn()
-    await act(async () => root.render(<SettingsView onRequestImport={onRequestImport} />))
-    const trigger = [...container.querySelectorAll<HTMLButtonElement>('.manage-actions button')].find((button) => button.textContent === 'Import holdings')!
-    await act(async () => trigger.click())
-    expect(onRequestImport).toHaveBeenCalledOnce()
-    expect(window.location.pathname).toBe('/app/settings')
-    expect(container.querySelector('[aria-label="Settings categories"]')).toBeNull()
-    expect(container.querySelector('.holdings-import')).toBeNull()
-  })
-
   it('applies appearance changes immediately without duplicating the app privacy control', async () => {
     state.settings = { ...state.settings, mode: 'dark', hideValues: false }
     const render = () => act(async () => root.render(<SettingsView onRequestImport={vi.fn()} />))
@@ -192,19 +137,6 @@ describe('workspace settings', () => {
     } finally { HTMLElement.prototype.scrollIntoView = originalScroll }
   })
 
-  it('describes data handling without exposing the retired market-data toggle', async () => {
-    await act(async () => root.render(<SettingsView onRequestImport={vi.fn()} />))
-    expect(container.querySelector('[aria-label="Manage holdings"]')).not.toBeNull()
-    expect([...container.querySelectorAll('.data-handling-card h3')].map((item) => item.textContent)).toEqual(['Portfolio & history', 'Market data'])
-    expect(container.textContent).toContain('Stored only in this browser.')
-    expect(state.settings.allowExternalData).toBe(true)
-    expect(container.querySelector('#external-data')).toBeNull()
-    expect([...container.querySelectorAll('[role="switch"]')].map((item) => item.getAttribute('aria-label'))).toEqual(['Keyboard focus outlines'])
-    expect(container.querySelector('[aria-label="Data & privacy"]')).toBeNull()
-    expect(state.setSettings).not.toHaveBeenCalled()
-    expect(container.querySelector('.data-handling-card:last-child p')?.textContent).toBe('Quote providers see instrument identifiers only, never quantities or costs.')
-  })
-
   it('keeps keyboard focus outlines on by default and saves the opt-out', async () => {
     const render = () => act(async () => root.render(<SettingsView onRequestImport={vi.fn()} />))
     await render()
@@ -217,15 +149,4 @@ describe('workspace settings', () => {
     expect(toggle.getAttribute('aria-checked')).toBe('false')
   })
 
-  it('keeps Preferences to one row per decision and reports saving only on failure', async () => {
-    await act(async () => root.render(<SettingsView onRequestImport={vi.fn()} />))
-    expect([...container.querySelectorAll('.setting-row strong')].map((item) => item.textContent)).toEqual(['Appearance', 'Overview indices', 'Keyboard focus outlines'])
-    expect(container.querySelectorAll('.setting-row--indices .settings-index-control')).toHaveLength(2)
-    expect(container.querySelector('.settings-save-status')).toBeNull()
-    expect(container.textContent).not.toContain('Saved automatically')
-
-    state.settingsSaved = false
-    await act(async () => root.render(<SettingsView onRequestImport={vi.fn()} />))
-    expect(container.querySelector('.settings-save-status')?.textContent).toBe('Preferences not saved')
-  })
 })

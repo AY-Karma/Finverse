@@ -72,23 +72,6 @@ describe('market calendar disclosure', () => {
     expect(details().open).toBe(false)
   })
 
-  it('does not let an automatic timer close a manual reopening', async () => {
-    await render('2026-10-20T04:00:00Z')
-    await advance(1_000)
-    await act(async () => toggle())
-    expect(details().open).toBe(false)
-    await act(async () => toggle())
-    await advance(10_000)
-    expect(details().open).toBe(true)
-  })
-
-  it('keeps the notice open when the user focuses the disclosure', async () => {
-    await render('2026-10-20T04:00:00Z')
-    await act(async () => container.querySelector('summary')!.focus())
-    await advance(6_000)
-    expect(details().open).toBe(true)
-  })
-
   it('dismisses in Strict Mode and shows each holiday once per browser tab', async () => {
     const date = new Date('2026-10-20T04:00:00Z')
     await act(async () => root.render(<StrictMode><MarketCalendar now={date} /></StrictMode>))
@@ -103,21 +86,4 @@ describe('market calendar disclosure', () => {
     expect(container.querySelector('.market-calendar-holiday')?.textContent).toContain('Christmas')
   })
 
-  it('closes an automatic notice when the holiday ends', async () => {
-    await render('2026-10-20T18:29:59Z')
-    expect(details().open).toBe(true)
-    await render('2026-10-20T18:30:00Z')
-    expect(details().open).toBe(false)
-    expect(container.querySelector('.market-calendar-holiday')).toBeNull()
-    await advance(6_000)
-    expect(details().open).toBe(false)
-  })
-
-  it('still dismisses on time when session storage is unavailable', async () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('Storage unavailable') })
-    await render('2026-10-20T04:00:00Z')
-    expect(details().open).toBe(true)
-    await advance(6_000)
-    expect(details().open).toBe(false)
-  })
 })

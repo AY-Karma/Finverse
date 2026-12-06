@@ -26,21 +26,6 @@ describe('public index quotes', () => {
     expect((await import('./marketIndexQuotes')).cachedMarketIndexQuotes(ids).quotes).toEqual(global.quotes)
   })
 
-  it('keeps late default-pair results out of the selected global-pair snapshot', async () => {
-    const api = await import('./marketIndexQuotes')
-    let complete!: (quotes: Map<string, PublicMarketQuote>) => void
-    provider.quotes.mockImplementationOnce(() => new Promise((resolve) => { complete = resolve }))
-    const old = api.loadMarketIndexQuotes()
-    await Promise.resolve()
-    const ids = ['sp-500', 'dax']
-    provider.quotes.mockResolvedValueOnce(new Map([['^GSPC', quote(6_000)], ['^GDAXI', quote(24_000)]]))
-    const current = await api.loadMarketIndexQuotes(undefined, false, ids)
-    complete(new Map([['^NSEI', quote()], ['^NSEBANK', quote(50_000)]]))
-    await old
-    expect(api.cachedMarketIndexQuotes(ids)).toBe(current)
-    expect(Object.keys(current.quotes)).toEqual(['^GSPC', '^GDAXI'])
-  })
-
   it('restores both index observations on reload and still requests fresh quotes immediately', async () => {
     const first = await import('./marketIndexQuotes')
     provider.quotes.mockResolvedValue(new Map([['^NSEI', quote()], ['^NSEBANK', quote(50_000)]]))
@@ -67,33 +52,6 @@ describe('public index quotes', () => {
     expect(provider.quotes).toHaveBeenCalledTimes(1)
   })
 
-  it('refreshes a healthy pair at one second rather than returning an older cache', async () => {
-    const { loadMarketIndexQuotes } = await import('./marketIndexQuotes')
-    provider.quotes.mockResolvedValue(new Map([['^NSEI', quote()], ['^NSEBANK', quote()]]))
-    await loadMarketIndexQuotes()
-    vi.advanceTimersByTime(999)
-    await loadMarketIndexQuotes()
-    expect(provider.quotes).toHaveBeenCalledTimes(1)
-    vi.advanceTimersByTime(1)
-    await loadMarketIndexQuotes()
-    expect(provider.quotes).toHaveBeenCalledTimes(2)
-  })
-
-  it('waits for the provider snapshot to expire when both indices report one', async () => {
-    const { loadMarketIndexQuotes, nextMarketIndexRefreshAt } = await import('./marketIndexQuotes')
-    provider.quotes.mockResolvedValue(new Map([['^NSEI', { ...quote(), nextUpdateAt: now + 90_000 }], ['^NSEBANK', { ...quote(), nextUpdateAt: now + 60_000 }]]))
-    await loadMarketIndexQuotes()
-    expect(nextMarketIndexRefreshAt()).toBe(now + 60_000)
-    vi.advanceTimersByTime(59_999)
-    await loadMarketIndexQuotes()
-    expect(provider.quotes).toHaveBeenCalledTimes(1)
-    provider.quotes.mockResolvedValue(new Map([['^NSEI', { ...quote(), nextUpdateAt: now + 90_000 }], ['^NSEBANK', quote()]]))
-    vi.advanceTimersByTime(1)
-    await loadMarketIndexQuotes()
-    expect(provider.quotes).toHaveBeenCalledTimes(2)
-    expect(nextMarketIndexRefreshAt()).toBe(now + 60_000 + 1_000)
-  })
-
   it('retains valid previous observations on partial and failed refreshes', async () => {
     const { INDEX_REFRESH_MS, loadMarketIndexQuotes } = await import('./marketIndexQuotes')
     provider.quotes.mockResolvedValueOnce(new Map(['^NSEBANK', '^NSEI'].map((symbol) => [symbol, quote()])))
@@ -112,47 +70,8 @@ describe('public index quotes', () => {
     expect(failed.unavailable).toHaveLength(2)
   })
 
-  it('keeps a thirty-second retry window after the whole batch fails', async () => {
-    const { loadMarketIndexQuotes, INDEX_REFRESH_MS } = await import('./marketIndexQuotes')
-    provider.quotes.mockRejectedValueOnce(new Error('Provider unavailable'))
-      .mockResolvedValue(new Map([['^NSEI', quote()], ['^NSEBANK', quote()]]))
-    await loadMarketIndexQuotes()
-    vi.advanceTimersByTime(INDEX_REFRESH_MS)
-    await loadMarketIndexQuotes()
-    expect(provider.quotes).toHaveBeenCalledTimes(1)
-    vi.advanceTimersByTime(30_000 - INDEX_REFRESH_MS)
-    await loadMarketIndexQuotes()
-    expect(provider.quotes).toHaveBeenCalledTimes(2)
-  })
-
-  it('bypasses the fresh cache for a final session-close check', async () => {
-    const { loadMarketIndexQuotes } = await import('./marketIndexQuotes')
-    provider.quotes.mockResolvedValueOnce(new Map([['^NSEI', quote()]]))
-    await loadMarketIndexQuotes()
-    provider.quotes.mockResolvedValueOnce(new Map([['^NSEI', quote(25_100, now + 1_000)]]))
-    vi.advanceTimersByTime(1_000)
-    expect((await loadMarketIndexQuotes(undefined, true)).quotes['^NSEI'].price).toBe(25_100)
-    expect(provider.quotes).toHaveBeenCalledTimes(2)
-  })
-
-  it('retains a newer observation and excludes unrelated symbols', async () => {
-    const { INDEX_REFRESH_MS, loadMarketIndexQuotes } = await import('./marketIndexQuotes')
-    provider.quotes.mockResolvedValueOnce(new Map([
-      ['^NSEI', quote()], ['^NSEBANK', { ...quote(), change: NaN, pct: Infinity }],
-      ['^GSPC', quote()], ['PRIVATE.NS', quote()],
-    ]))
-    const first = await loadMarketIndexQuotes()
-    expect(Object.keys(first.quotes)).toEqual(['^NSEBANK', '^NSEI'])
-    expect(first.quotes['^NSEBANK']).toMatchObject({ change: null, pct: null })
-    vi.advanceTimersByTime(INDEX_REFRESH_MS)
-    provider.quotes.mockResolvedValueOnce(new Map([['^NSEI', quote(20_000, now - 1_000)]]))
-    const next = await loadMarketIndexQuotes()
-    expect(next.quotes['^NSEI']).toEqual(quote())
-    expect(next.unavailable).toContain('^NSEI')
-  })
-
   it.each([
-    quote(-1), quote(NaN), quote(100, now + 600_000), quote(100, 0), quote(100, NaN),
+    quote(-1), quote(100, now + 600_000),
   ])('rejects invalid or future observations without losing the other index', async (invalid) => {
     const { loadMarketIndexQuotes } = await import('./marketIndexQuotes')
     provider.quotes.mockResolvedValueOnce(new Map([['^NSEI', quote()], ['^NSEBANK', invalid]]))

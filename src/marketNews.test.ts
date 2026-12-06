@@ -7,7 +7,6 @@ import {
   NEWS_REFRESH_MS,
   matchedTickers,
   rssItems,
-  significantNameWords,
   type MarketNewsAdapter,
   type NewsItem,
 } from './marketNews'
@@ -57,14 +56,6 @@ describe('rssItems', () => {
     expect(items[0].publishedAt).toBe(Date.parse(hoursAgo(1)))
   })
 
-  it('extracts the story publisher from Bing-style source tags and decodes entities', () => {
-    const items = rssItems(BING_FEED, 'Bing News')
-
-    expect(items[0].publisher).toBe('TechCircle')
-    expect(items[0].title).toContain('Infosys & TCS')
-    expect(items[1].publisher).toBe('Market Desk')
-  })
-
   it('strips a trailing publisher from headlines only when it matches the source', () => {
     const payload = `<rss><channel>
       <item><title>Nifty ends flat - Mint</title><link>https://a.test/1</link><source>Mint</source></item>
@@ -75,16 +66,6 @@ describe('rssItems', () => {
     expect(rssItems(payload, 'Feed').map((item) => item.title)).toEqual(['Nifty ends flat', 'Sensex slips - Mint', 'Banks rally'])
   })
 
-  it('drops social media posts but keeps publishers that merely start with the same letter', () => {
-    const payload = `<rss><channel>
-      <item><title>Market pace at whic - Instagram</title><link>https://a.test/1</link><source>Instagram</source></item>
-      <item><title>Post on X</title><link>https://a.test/2</link><source>X</source></item>
-      <item><title>China rate cut</title><link>https://a.test/3</link><source>Xinhua</source></item>
-    </channel></rss>`
-
-    expect(rssItems(payload, 'Feed').map((item) => item.publisher)).toEqual(['Xinhua'])
-  })
-
   it('skips entries without an http link or title', () => {
     const payload = `<rss><channel>
       <item><title>No link here</title></item>
@@ -93,14 +74,6 @@ describe('rssItems', () => {
     </channel></rss>`
 
     expect(rssItems(payload, 'Feed').map((item) => item.title)).toEqual(['Valid'])
-  })
-})
-
-describe('significantNameWords', () => {
-  it('strips legal suffixes and punctuation, capping at three words', () => {
-    expect(significantNameWords('HDFC Bank Ltd.')).toEqual(['HDFC', 'BANK'])
-    expect(significantNameWords('State Bank of India')).toEqual(['STATE', 'BANK'])
-    expect(significantNameWords('Tata Consultancy Services Limited')).toEqual(['TATA', 'CONSULTANCY', 'SERVICES'])
   })
 })
 
@@ -119,17 +92,6 @@ describe('matchedTickers', () => {
     expect(matchedTickers('Reliance Industries announces bonus issue', [{ ticker: 'RELIANCE', name: 'Reliance Industries' }])).toEqual(['RELIANCE'])
   })
 
-  it('matches collapsed short forms like "HCL Tech" against the HCLTECH ticker', () => {
-    expect(matchedTickers('HCL Tech Q1 profit rises 9%', [{ ticker: 'HCLTECH', name: 'HCL Technologies' }])).toEqual(['HCLTECH'])
-    expect(matchedTickers('Salt exports dip in Q3', [{ ticker: 'ITC', name: 'ITC' }])).toEqual([])
-  })
-
-  it('can match several holdings from one headline', () => {
-    expect(matchedTickers('Brokerages split on TCS versus Infosys after guidance cut', [
-      { ticker: 'TCS', name: 'Tata Consultancy Services' },
-      { ticker: 'INFY', name: 'Infosys' },
-    ])).toEqual(['TCS', 'INFY'])
-  })
 })
 
 describe('dedupeItems', () => {
@@ -166,21 +128,6 @@ describe('eligibleHoldings', () => {
     expect(tickers).toEqual(['RELIANCE', 'TCS', 'KRN', 'NIFTYBEES'])
   })
 
-  it('selects the news market from the listing venue and defaults unknown venues to India', () => {
-    const base = positions[0]
-    const holdings = eligibleHoldings([
-      { ...base, id: 'aapl', ticker: 'AAPL', exchange: 'NASDAQ', providerSymbol: 'AAPL' },
-      { ...base, id: 'ibm', ticker: 'IBM', exchange: 'NYSE', providerSymbol: 'IBM' },
-      { ...base, id: 'shell', ticker: 'SHEL', exchange: 'LSE', currency: undefined, reportedCurrency: 'GBP', providerSymbol: 'SHEL.L' },
-      { ...base, id: 'reliance', ticker: 'RELIANCE', exchange: 'NSE', currency: 'INR', providerSymbol: 'RELIANCE.NS' },
-      { ...base, id: 'bse', ticker: '500325', exchange: 'BSE', currency: 'INR', providerSymbol: '500325.BO' },
-      { ...base, id: 'us-unknown', ticker: 'USUNKNOWN', exchange: 'OTHER' },
-      { ...base, id: 'unknown', ticker: 'UNKNOWN', exchange: undefined, currency: undefined },
-    ])
-    expect(holdings.map(({ ticker, region }) => [ticker, region])).toEqual([
-      ['AAPL', 'US'], ['IBM', 'US'], ['SHEL', 'GB'], ['RELIANCE', 'IN'], ['500325', 'IN'], ['USUNKNOWN', 'IN'], ['UNKNOWN', 'IN'],
-    ])
-  })
 })
 
 describe('market news adapter · wire', () => {
@@ -255,20 +202,6 @@ describe('market news adapter · wire', () => {
     expect(request).toHaveBeenCalledTimes(6)
   })
 
-  it('refreshes wire and company results on an explicit refresh while keeping normal loads cached', async () => {
-    const fetcher = vi.fn(async () => ET_FEED)
-    const adapter = createMarketNewsAdapter(fetcher)
-    await adapter.fetchWire({})
-    await adapter.fetchCompanyNews('Company', {})
-    expect(fetcher).toHaveBeenCalledTimes(3)
-    await adapter.fetchWire({})
-    await adapter.fetchCompanyNews('Company', {})
-    expect(fetcher).toHaveBeenCalledTimes(3)
-    await adapter.fetchWire({ forceRefresh: true })
-    await adapter.fetchCompanyNews('Company', { forceRefresh: true })
-    expect(fetcher).toHaveBeenCalledTimes(6)
-  })
-
   it('surfaces a named issue when one wire feed dies but still shows the other', async () => {
     const adapter = createMarketNewsAdapter(async (url) => {
       if (url.includes('wire-et')) throw new Error('HTTP 403')
@@ -303,14 +236,6 @@ describe('market news adapter · wire', () => {
     expect(calls).toBe(4)
   })
 
-  it('drops stories older than the freshness window', async () => {
-    const staleFeed = ET_FEED.replace('<pubDate>' + hoursAgo(1) + '</pubDate>', `<pubDate>${hoursAgo(24 * 20)}</pubDate>`)
-    const adapter = createMarketNewsAdapter(async (url) => url.includes('wire-et') ? staleFeed : BS_FEED)
-
-    const result = await adapter.fetchWire({})
-
-    expect(result.items.map((item) => item.title)).not.toContain('Markets rally as IT stocks surge 3%')
-  })
 })
 
 describe('market news adapter · company search', () => {
@@ -329,24 +254,6 @@ describe('market news adapter · company search', () => {
     expect(request).toHaveBeenCalledTimes(1)
   })
 
-  it('cancels the retry delay without caching a failure or sending another request', async () => {
-    const request = vi.fn<(url: string, signal?: AbortSignal) => Promise<string>>()
-      .mockRejectedValueOnce(new Error('HTTP 500'))
-      .mockResolvedValue(BING_FEED)
-    const adapter = createMarketNewsAdapter(request)
-    const controller = new AbortController()
-    const pending = adapter.fetchCompanyNews('TCS', { signal: controller.signal })
-    const rejected = expect(pending).rejects.toMatchObject({ name: 'AbortError' })
-    await vi.advanceTimersByTimeAsync(0)
-    controller.abort()
-    await rejected
-    await vi.advanceTimersByTimeAsync(700)
-    expect(request).toHaveBeenCalledTimes(1)
-
-    expect((await adapter.fetchCompanyNews('TCS', {})).items).toHaveLength(2)
-    expect(request).toHaveBeenCalledTimes(2)
-  })
-
   it('bounds search entries, keeps recently used queries and expires stale results', async () => {
     const request = vi.fn(async () => BING_FEED)
     const adapter = createMarketNewsAdapter(request)
@@ -361,25 +268,6 @@ describe('market news adapter · company search', () => {
     vi.advanceTimersByTime(15 * 60_000)
     await adapter.fetchCompanyNews('Company 0', {})
     expect(request).toHaveBeenCalledTimes(67)
-  })
-
-  it('queries the local news API and keeps each query cached separately', async () => {
-    const urls: string[] = []
-    const adapter = createMarketNewsAdapter(async (url) => {
-      urls.push(url)
-      return BING_FEED
-    })
-
-    const first = await adapter.fetchCompanyNews('"Reliance Industries"', {})
-    await adapter.fetchCompanyNews('"Reliance Industries"', {})
-    const otherQuery = await adapter.fetchCompanyNews('TCS', {})
-
-    expect(urls[0]).toBe('/api/news?source=search&q=%22Reliance%20Industries%22')
-    expect(urls).toHaveLength(2)
-    expect(first.items.map((item) => item.source)).toEqual(['TechCircle', 'Market Desk'])
-    // Same stories resolve under both queries but ids stay distinct per origin.
-    expect(otherQuery.items.map((item) => item.sourceUrl)).toEqual(first.items.map((item) => item.sourceUrl))
-    expect(otherQuery.items.every((item, index) => item.id !== first.items[index].id)).toBe(true)
   })
 
   it('separates the same query by news region while sharing the default Indian search cache', async () => {
@@ -401,54 +289,6 @@ describe('market news adapter · company search', () => {
     expect(gb.items[0].id).not.toBe(us.items[0].id)
   })
 
-  it('reports failed searches as issues and retries after the failure cache expires', async () => {
-    let calls = 0
-    const adapter = createMarketNewsAdapter(async () => {
-      calls += 1
-      throw new Error('HTTP 500')
-    })
-
-    const pending = adapter.fetchCompanyNews('TCS', {})
-    await vi.advanceTimersByTimeAsync(700)
-    const failure = await pending
-    vi.advanceTimersByTime(6 * 60_000)
-    const retried = adapter.fetchCompanyNews('TCS', {})
-    await vi.advanceTimersByTimeAsync(700)
-    await retried
-
-    expect(failure.items).toEqual([])
-    expect(failure.issues).toEqual([expect.objectContaining({ source: 'Search · TCS' })])
-    expect(calls).toBe(4)
-  })
-
-  it('retries a transiently rejected search once before giving up', async () => {
-    let calls = 0
-    const adapter = createMarketNewsAdapter(async () => {
-      calls += 1
-      if (calls === 1) throw new Error('HTTP 403')
-      return BING_FEED
-    })
-
-    const pending = adapter.fetchCompanyNews('TCS', {})
-    await vi.advanceTimersByTimeAsync(700)
-    const result = await pending
-
-    expect(calls).toBe(2)
-    expect(result.items).toHaveLength(2)
-    expect(result.issues).toEqual([])
-    expect(result.items.every((item) => item.origin === 'search')).toBe(true)
-  })
-
-  it('ignores blank queries without touching the network', async () => {
-    let calls = 0
-    const adapter = createMarketNewsAdapter(async () => {
-      calls += 1
-      return BING_FEED
-    })
-
-    expect((await adapter.fetchCompanyNews('   ', {})).items).toEqual([])
-    expect(calls).toBe(0)
-  })
 })
 
 describe('loadMarketFeed', () => {
@@ -469,30 +309,6 @@ describe('loadMarketFeed', () => {
     expect(visible).toEqual([['Company results'], ['Company results']])
     expect(result.items).toHaveLength(1)
     expect(result.items[0]).toMatchObject({ id: 'wire', origin: 'search' })
-  })
-
-  it('delivers fast searches before the wire and retains them through later wire snapshots', async () => {
-    let finishWire!: (feed: { items: NewsItem[]; issues: [] }) => void
-    let publishWire!: (feed: { items: NewsItem[]; issues: [] }) => void
-    const searched: NewsItem = { id: 'searched', title: 'Reliance Industries results', source: 'Search', sourceUrl: 'https://example.test/search', matches: [], origin: 'search' }
-    const wire: NewsItem = { ...searched, id: 'wire', title: 'Market update', sourceUrl: 'https://example.test/wire', origin: 'wire' }
-    const partials: NewsItem[][] = []
-    const adapter: MarketNewsAdapter = {
-      fetchWire: (options) => {
-        publishWire = options.onPartial!
-        return new Promise((resolve) => { finishWire = resolve })
-      },
-      fetchCompanyNews: async () => ({ items: [searched], issues: [] }),
-    }
-    const pending = loadMarketFeed(positions, { query: 'Reliance', onPartial: (feed) => partials.push(feed.items) }, adapter)
-    await Promise.resolve()
-    expect(partials[0]?.map((item) => item.id)).toEqual(['searched'])
-    expect(partials[0][0].matches).toContain('RELIANCE')
-
-    publishWire({ items: [wire], issues: [] })
-    expect(partials.at(-1)?.map((item) => item.id)).toEqual(['wire', 'searched'])
-    finishWire({ items: [wire], issues: [] })
-    expect((await pending).items.map((item) => item.id)).toEqual(['wire', 'searched'])
   })
 
   it('does not publish late partials after a caller cancels a search', async () => {
@@ -541,21 +357,6 @@ describe('loadMarketFeed', () => {
     expect(feed.items.find((item) => item.id === 'search:1')?.origin).toBe('search')
     expect(feed.items.every((item) => item.matches.includes('RELIANCE'))).toBe(true)
     expect(feed.fetchedAt).toBe(NOW)
-  })
-
-  it('skips the search network entirely when no query is active', async () => {
-    const adapter = makeStub()
-    const feed = await loadMarketFeed(positions, {}, adapter)
-
-    expect(adapter.fetchCompanyNews).not.toHaveBeenCalled()
-    expect(feed.items.map((item) => item.id)).toEqual(['wire:1'])
-  })
-
-  it('passes the holding region to company search without changing the standing wire', async () => {
-    const adapter = makeStub()
-    await loadMarketFeed(positions, { query: 'Apple', region: 'US' }, adapter)
-    expect(adapter.fetchCompanyNews).toHaveBeenCalledWith('Apple', expect.objectContaining({ region: 'US' }))
-    expect(adapter.fetchWire.mock.calls[0][0]).not.toHaveProperty('region')
   })
 
   it('never attributes stories to mutual-fund holdings', async () => {

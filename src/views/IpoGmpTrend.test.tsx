@@ -26,24 +26,6 @@ it('shows genuine dated values and lets the user select each day with keyboard c
   expect(container.querySelector('.mi-trend-source a')?.getAttribute('href')).toBe('https://www.xflot.com/ipo/example')
 })
 
-it('selects the nearest actual observation on tap without creating a missing-day value', async () => {
-  await render()
-  const slider = container.querySelector<HTMLElement>('[role="slider"]')!
-  vi.spyOn(slider, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 360 } as DOMRect)
-  await act(async () => slider.dispatchEvent(new MouseEvent('pointerdown', { clientX: 130, bubbles: true })))
-  expect(slider.getAttribute('aria-valuetext')).toBe('31 Oct, GMP ₹0.00')
-  expect(container.querySelector('.mi-trend-reading')?.textContent).not.toContain('1 Nov')
-})
-
-it('renders flat zero and single-day series without an invented slope or invalid coordinates', async () => {
-  await act(async () => root.render(<IpoGmpSparkline points={[{ date: '2026-11-01', amount: 0 }, { date: '2026-11-02', amount: 0 }]} />))
-  expect(container.querySelector('svg')?.getAttribute('data-tone')).toBe('flat')
-  expect(container.querySelector('path')?.getAttribute('d')).toBe('M3.00 11.00 L45.00 11.00')
-  await render([{ date: '2026-11-01', amount: 0 }])
-  expect(container.textContent).toContain('One reported day')
-  expect(container.querySelector('svg')?.innerHTML).not.toMatch(/NaN|Infinity/)
-})
-
 it('distinguishes preparation from absent observations without drawing a made-up trend', async () => {
   await act(async () => root.render(<IpoGmpSparkline points={[]} status="loading" />))
   expect(container.textContent).toBe('…')

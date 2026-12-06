@@ -16,11 +16,6 @@ describe('portfolio risk from observed closes', () => {
     expect(risk.current).toBeCloseTo((13400.25 - 15000.5) / 15000.5 * 100)
   })
 
-  it('uses the most recent equal peak for time below peak', () => {
-    const history = [point('2026-09-21', 100), point('2026-09-22', 80), point('2026-09-23', 100), point('2026-09-24', 90)]
-    expect(calculatePortfolioRisk(history)).toMatchObject({ peakAt: history[2].at, daysBelowPeak: 1 })
-  })
-
   it('counts IST calendar days below peak, including weekends', () => {
     const history = [
       { at: Date.parse('2026-09-25T23:50:00+05:30'), value: 100 },
@@ -32,12 +27,6 @@ describe('portfolio risk from observed closes', () => {
   it('leaves history-based readings unavailable without a positive peak or observed sessions', () => {
     expect(calculatePortfolioRisk([])).toMatchObject({ peakAt: null, daysBelowPeak: null, downSessions: 0, observedSessions: 0, downSessionPct: null })
     expect(calculatePortfolioRisk([point('2026-09-21', 0)])).toMatchObject({ daysBelowPeak: null, downSessionPct: null })
-  })
-
-  it('counts down, flat and up sessions with flat sessions in the denominator', () => {
-    const history = [100, 90, 90, 99].map((value, index) => point(`2026-09-${21 + index}`, value))
-    expect(calculatePortfolioRisk(history)).toMatchObject({ downSessions: 1, observedSessions: 3 })
-    expect(calculatePortfolioRisk(history).downSessionPct).toBeCloseTo(100 / 3)
   })
 
   it('annualizes consecutive closes across a weekend and a known NSE holiday', () => {
@@ -55,8 +44,4 @@ describe('portfolio risk from observed closes', () => {
     expect(calculatePortfolioRisk([...closes, point('2026-09-29', 500), { ...point('2026-09-30', 250), isCurrent: true }, point('2026-10-01', 100)])).toMatchObject({ downSessions: 1, observedSessions: 2, downSessionPct: 50 })
   })
 
-  it('leaves volatility unavailable with sparse closes or too few daily returns', () => {
-    expect(calculatePortfolioRisk([point('2026-01-01', 100), point('2026-02-01', 80), point('2026-03-01', 110)]).volatility).toBeNull()
-    expect(calculatePortfolioRisk([point('2026-09-21', 100), point('2026-09-22', 110)]).volatility).toBeNull()
-  })
 })

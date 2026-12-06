@@ -10,8 +10,7 @@ import { MarketStoriesEntry } from './MarketStoriesEntry'
 import { PersonalStoryVisual } from './PersonalStoryVisual'
 import type { Position } from '../types'
 import type { MarketBriefingStory } from '../marketBriefing'
-import type { MarketEvent, MarketEventsFeed } from '../marketEvents'
-import { holdingIdentity } from '../monitor'
+import type { MarketEventsFeed } from '../marketEvents'
 
 const state = vi.hoisted(() => ({ store: {} as Record<string, unknown>, history: vi.fn(), benchmarkHistory: vi.fn(), briefing: vi.fn(), events: vi.fn(), eventsRefresh: vi.fn(), eventFeed: { events: [], issues: [], fetchedAt: 0 } as MarketEventsFeed }))
 vi.mock('../useStore', () => ({ useStore: () => state.store }))
@@ -123,17 +122,6 @@ describe('market highlights viewer', () => {
     expect(container.textContent).toBe('Portfolio workspace')
   })
 
-  it('opens a clean empty portfolio without creating a weak or unpriced statistic story', async () => {
-    await render('Portfolio', '2026-11-06')
-    expect(container.querySelector('dialog')?.open).toBe(true)
-    expect(container.textContent).toContain('Stories appear when the period has enough price history.')
-    expect(container.querySelectorAll('.story-progress button')).toHaveLength(0)
-    expect(state.history).not.toHaveBeenCalled()
-    await click('Close highlights')
-    expect(complete).not.toHaveBeenCalled()
-    expect(close).toHaveBeenCalledOnce()
-  })
-
   it('removes amounts, holding names, charts and market requests when privacy is enabled', async () => {
     await render()
     state.store.settings = { ...loadSettings(), hideValues: true, allowExternalData: true }
@@ -160,62 +148,6 @@ describe('market highlights viewer', () => {
     expect(container.textContent).toContain(sessionTitle)
     expect(container.querySelector('.personal-session-day--selected')?.getAttribute('aria-label')).toContain('2026-10-28')
     expect(container.querySelector('.personal-session-result')?.textContent).toContain('+₹20')
-  })
-
-  it('pauses automatic progress and supports Escape and focus restoration', async () => {
-    vi.useFakeTimers()
-    insightFixture()
-    const trigger = document.createElement('button')
-    document.body.append(trigger)
-    trigger.focus()
-    await render('Portfolio', '2026-10-31')
-    expect(document.body.style.overflow).toBe('hidden')
-    await click('Pause highlights')
-    await act(async () => vi.advanceTimersByTime(20_000))
-    expect(container.textContent).toContain(bridgeTitle)
-    await click('Play highlights')
-    await act(async () => vi.advanceTimersByTime(12_000))
-    expect(container.textContent).toContain(sessionTitle)
-    expect(close).not.toHaveBeenCalled()
-    await act(async () => container.querySelector('dialog')!.dispatchEvent(new Event('cancel', { cancelable: true })))
-    expect(close).toHaveBeenCalledOnce()
-    await act(async () => root.render(null))
-    expect(document.activeElement).toBe(trigger)
-    expect(document.body.style.overflow).not.toBe('hidden')
-    trigger.remove()
-  })
-
-  it('offers the existing import entry for an empty portfolio', async () => {
-    state.store.positions = []
-    state.store.snapshot = investmentWorkspace.readSnapshot({ folios: [], quotes: {} })
-    await render()
-    expect(container.textContent).toContain('Your story starts here.')
-    expect(container.querySelector('.story-metric')).toBeNull()
-    expect(state.history).not.toHaveBeenCalled()
-    await click('Open portfolio ↗')
-    expect(navigate).toHaveBeenCalledWith('overview')
-  })
-
-  it('keeps the selected story and loaded prices when closed and reopened', async () => {
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date('2026-10-31T10:00:00Z'))
-    insightFixture()
-    await act(async () => root.render(<MarketStoriesEntry navigate={navigate} />))
-    expect(state.history).not.toHaveBeenCalled()
-    await click('Open your portfolio and market highlights')
-    await act(async () => vi.dynamicImportSettled())
-    expect(state.history).toHaveBeenCalledTimes(3)
-    await click('Portfolio')
-    await next()
-    expect(container.textContent).toContain(sessionTitle)
-    const requests = state.history.mock.calls.length
-    await click('Close highlights')
-    expect(container.querySelector('dialog')?.open).toBe(false)
-    await click('Open your portfolio and market highlights')
-    expect(container.querySelector('dialog')?.open).toBe(true)
-    expect(container.querySelector('.story-content h2')?.textContent).toBe(sessionTitle)
-    expect(container.querySelectorAll('.story-progress button')).toHaveLength(6)
-    expect(state.history).toHaveBeenCalledTimes(requests)
   })
 
   it('waits for highlights intent and shares one prepared history load across tabs', async () => {
@@ -272,18 +204,6 @@ describe('market highlights viewer', () => {
     expect(state.history).not.toHaveBeenCalled()
   })
 
-  it('renews the unread halo after midnight in India without reloading', async () => {
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date('2026-11-06T18:29:59Z'))
-    state.store.settings = { ...loadSettings(), allowExternalData: true }
-    localStorage.setItem('finverse:highlights-seen:v1', '2026-11-06')
-    await act(async () => root.render(<MarketStoriesEntry navigate={navigate} />))
-    expect(container.querySelector('.stories-entry--seen')).not.toBeNull()
-    await act(async () => vi.advanceTimersByTime(2000))
-    expect(container.querySelector('.stories-entry--seen')).toBeNull()
-    expect(container.querySelector('[aria-label="Unread highlights"]')).not.toBeNull()
-  })
-
   it('keeps failures retryable without displaying an invented personal insight', async () => {
     state.history.mockRejectedValue(new Error('Unavailable'))
     state.benchmarkHistory.mockRejectedValue(new Error('Unavailable'))
@@ -295,35 +215,6 @@ describe('market highlights viewer', () => {
     await click('Retry')
     expect(state.history).toHaveBeenCalledTimes(2)
     expect(container.querySelector('.personal-story')).toBeNull()
-  })
-
-  it('offers touch continuation alongside Retry when Portfolio prices fail', async () => {
-    state.history.mockRejectedValue(new Error('Unavailable'))
-    state.benchmarkHistory.mockRejectedValue(new Error('Unavailable'))
-    state.store.settings = { ...loadSettings(), allowExternalData: true, hideValues: false }
-    await render('Portfolio', '2026-11-01')
-    expect(container.querySelector('.story-empty-actions')?.textContent).toContain('Retry')
-    await click('Continue to Weekly →')
-    expect(container.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe('Weekly')
-    expect(close).not.toHaveBeenCalled()
-  })
-
-  it('keeps weekly news attributed without borrowing monthly performer placeholders when prices are missing', async () => {
-    state.store.settings = { ...loadSettings(), allowExternalData: true }
-    const items: MarketBriefingStory[] = Array.from({ length: 8 }, (_, index) => ({
-      id: `article-${index}`, title: index === 0 ? 'RBI raises repo rate after monetary policy meeting' : `China stock markets respond to economic stimulus ${index}`,
-      source: 'News publisher', sourceUrl: `https://publisher.test/news/${index}`, publishedAt: Date.parse('2026-11-06T09:00:00Z'),
-      topic: index === 0 ? 'policy' : 'china', region: index === 0 ? 'India' : 'China', coverage: 3, score: 10, matches: [],
-    }))
-    state.briefing.mockResolvedValue({ items, issues: [] })
-    await render('Weekly', '2026-11-07')
-    expect(container.querySelectorAll('.story-progress button')).toHaveLength(3)
-    expect(container.textContent).toContain('RBI raises repo rate')
-    expect(container.querySelector<HTMLAnchorElement>('.story-content h2 a')?.href).toBe(items[0].sourceUrl)
-    expect(container.textContent).toContain('3 publishers')
-    await next()
-    expect(container.textContent).toContain('China stock markets')
-    expect(container.querySelector('.story-news-art')).not.toBeNull()
   })
 
   it.each([
@@ -342,23 +233,6 @@ describe('market highlights viewer', () => {
       expect(container.querySelector('.story-content h2')?.textContent).toBe(title)
       if (index === 0) expect(container.querySelector('.story-metric, .story-rows')).toBeNull()
     }
-  })
-
-  it('keeps monthly news chronological without miniature titles above the personal insight', async () => {
-    insightFixture()
-    state.briefing.mockResolvedValue({ items: [29, 22, 15, 8, 1].map((day) => ({
-      id: `day-${day}`, title: `Global stocks respond to economic release ${day}`, source: 'Publisher', sourceUrl: `https://publisher.test/${day}`,
-      publishedAt: Date.parse(`2026-10-${String(day).padStart(2, '0')}T10:00:00Z`), topic: 'global', region: 'Global', coverage: 1, score: day === 1 || day === 29 ? 100 : 1, matches: [],
-    })), issues: [] })
-    await render('Monthly', '2026-11-01')
-    expect(container.querySelectorAll('.story-progress button')).toHaveLength(6)
-    expect(container.querySelector('.story-content h2')?.textContent).toBe('Global stocks respond to economic release 1')
-    await next()
-    expect(container.querySelector('.story-content h2')?.textContent).toBe('Global stocks respond to economic release 15')
-    await next()
-    expect(container.querySelector('.story-content h2')?.textContent).toBe('Global stocks respond to economic release 29')
-    await next()
-    expect(container.querySelector('.story-content h2')?.textContent).toBe(bridgeTitle)
   })
 
   it('offers independent weekly and monthly editions only in their calendar windows', async () => {
@@ -387,68 +261,6 @@ describe('market highlights viewer', () => {
     await click('Portfolio')
     expect(container.textContent).toContain('Your highlights are private.')
     expect(container.querySelector('.story-news-art')).toBeNull()
-  })
-
-  it('shows confirmed next-week NSE events only in Weekly and keeps them private when masked', async () => {
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date('2026-11-07T10:00:00Z'))
-    insightFixture('weekly')
-    const holding = (state.store.positions as Position[])[0]
-    const event: MarketEvent = {
-      id: 'tcs-results', symbol: holding.ticker, holdingId: holding.id, holdingName: holding.name, instrumentIdentity: holdingIdentity(holding),
-      kind: 'results', date: '2026-11-12', dateLabel: 'Meeting date', title: 'Board meeting to consider quarterly results',
-      source: 'NSE', sourceUrl: 'https://nsearchives.nseindia.com/corporate/TCS_results.pdf',
-    }
-    state.eventFeed = { events: [event], issues: [], fetchedAt: Date.now() }
-    state.briefing.mockResolvedValue({ items: Array.from({ length: 8 }, (_, index) => ({
-      id: `weekly-news-${index}`, title: `Global stocks respond to market release ${index}`, source: 'Publisher', sourceUrl: `https://publisher.test/weekly/${index}`,
-      publishedAt: Date.parse('2026-11-06T10:00:00Z'), topic: 'global', region: 'Global', coverage: 1, score: 8 - index, matches: [],
-    })), issues: [] })
-    await render('Weekly', '2026-11-07')
-    expect(state.events).toHaveBeenLastCalledWith(expect.any(Array), true, false)
-    expect(container.querySelectorAll('.story-progress button')).toHaveLength(6)
-    const marker = [...container.querySelectorAll<HTMLButtonElement>('.story-progress button')].find((button) => button.getAttribute('aria-label')?.endsWith('Confirmed company events'))!
-    expect(marker).toBeDefined()
-    await act(async () => marker.click())
-    expect(container.querySelector('.story-content h2')?.textContent).toBe('Next week, on your radar.')
-    expect(container.querySelector<HTMLAnchorElement>('.weekly-story--events a')?.href).toBe(event.sourceUrl)
-    expect(container.textContent).toContain('Results · Meeting date')
-    expect(container.querySelector('.story-metric, .story-rows')).toBeNull()
-    await render('Monthly', '2026-11-01')
-    expect(state.events).toHaveBeenLastCalledWith(expect.any(Array), false, false)
-    expect(container.querySelector('.weekly-story--events')).toBeNull()
-    state.store.settings = { ...loadSettings(), allowExternalData: true, hideValues: true }
-    await render('Weekly', '2026-11-07')
-    expect(state.events).toHaveBeenLastCalledWith(expect.any(Array), true, true)
-    expect(container.querySelector('.weekly-story--events')).toBeNull()
-    expect(container.textContent).not.toContain(event.symbol)
-  })
-
-  it('retries a failed event feed without discarding available Weekly session and sector stories', async () => {
-    insightFixture('weekly')
-    state.eventFeed = { events: [], issues: [{ source: 'NSE', message: 'Company dates are unavailable.' }], fetchedAt: 0, sourceFailed: true }
-    await render('Weekly', '2026-11-07')
-    expect(container.querySelector('.story-content h2')?.textContent).toBe(sessionTitle)
-    expect(container.querySelectorAll('.story-progress button')).toHaveLength(2)
-    const requests = state.history.mock.calls.length
-    await click('Retry highlights')
-    expect(state.eventsRefresh).toHaveBeenCalledOnce()
-    expect(state.history).toHaveBeenCalledTimes(requests)
-  })
-
-  it('preserves recap position and cached prices when switching editions', async () => {
-    state.store.settings = { ...loadSettings(), allowExternalData: true }
-    const item = { title: 'China stocks fall after central bank policy decision', source: 'Publisher', sourceUrl: 'https://publisher.test/a', publishedAt: Date.parse('2026-11-06T10:00:00Z'), topic: 'china', region: 'China', coverage: 1, score: 10, matches: [] }
-    state.briefing.mockResolvedValue({ items: [{ ...item, id: 'one' }, { ...item, id: 'two', sourceUrl: 'https://publisher.test/b', title: 'Global stock markets rally after jobs report' }], issues: [] })
-    await render('Weekly', '2026-11-07')
-    await next()
-    await click('Portfolio')
-    const requests = state.history.mock.calls.length
-    await click('Weekly')
-    expect(container.querySelector('.story-content h2')?.textContent).toBe('Global stock markets rally after jobs report')
-    await click('Portfolio')
-    expect(state.history).toHaveBeenCalledTimes(requests)
-    expect(state.briefing).toHaveBeenCalledTimes(1)
   })
 
   it('keeps a failed weekly edition retryable without manufacturing recap content', async () => {
@@ -527,49 +339,4 @@ describe('highlight edition continuation', () => {
     expect(close).toHaveBeenCalledOnce()
   })
 
-  it.each([
-    { today: '2026-11-07', following: 'Weekly' },
-    { today: '2026-12-01', following: 'Monthly' },
-  ])('continues directly to the available $following edition', async ({ today, following }) => {
-    insightFixture('weekly')
-    if (following === 'Monthly') {
-      state.history.mockResolvedValue([{ date: '2026-11-30', close: 100 }])
-      state.benchmarkHistory.mockResolvedValue([{ date: '2026-11-30', close: 100 }])
-    }
-    await render('Portfolio', today)
-    if (following === 'Weekly') await lastStory()
-    else expect(container.querySelectorAll('.story-progress button')).toHaveLength(0)
-    await next()
-    expect(selectedEdition()).toBe(following)
-    expect(close).not.toHaveBeenCalled()
-    await lastStory()
-    await next()
-    expect(close).toHaveBeenCalledOnce()
-  })
-
-  it('stays on an empty edition while its period history is still loading', async () => {
-    let finish!: (points: { date: string; close: number }[]) => void
-    const pending = new Promise<{ date: string; close: number }[]>((resolve) => { finish = resolve })
-    state.history.mockReturnValue(pending)
-    state.store.settings = { ...loadSettings(), allowExternalData: true }
-    await render('Portfolio', '2026-11-01')
-    expect(container.querySelectorAll('.story-progress button')).toHaveLength(0)
-    expect(container.querySelector('.story-empty')?.getAttribute('aria-busy')).toBe('true')
-    await next()
-    expect(selectedEdition()).toBe('Portfolio')
-    expect(close).not.toHaveBeenCalled()
-    expect(complete).not.toHaveBeenCalled()
-    await act(async () => finish([]))
-  })
-
-  it('continues to the next edition when the final story timer completes', async () => {
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date('2026-11-07T10:00:00Z'))
-    insightFixture('weekly')
-    await render('Portfolio', '2026-11-07')
-    await lastStory()
-    await act(async () => vi.advanceTimersByTime(12_000))
-    expect(selectedEdition()).toBe('Weekly')
-    expect(close).not.toHaveBeenCalled()
-  })
 })

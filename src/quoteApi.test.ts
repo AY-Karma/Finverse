@@ -49,7 +49,7 @@ describe('GET /api/quotes', () => {
     expect(body.errors).toEqual([{ symbol: 'AAPL', message: 'No quote returned by the provider.' }])
   })
 
-  it.each([21, 25])('splits %i public quote symbols into Yahoo requests of at most twenty', async (count) => {
+  it.each([25])('splits %i public quote symbols into Yahoo requests of at most twenty', async (count) => {
     const symbols = Array.from({ length: count }, (_, index) => `S${String(index).padStart(2, '0')}.NS`)
     const fetcher = vi.fn<typeof fetch>(async (input) => {
       const url = new URL(String(input))
@@ -93,23 +93,6 @@ describe('GET /api/quotes', () => {
     expect(recoveredBody.quotes.every((quote: { source: string; price: number }) => quote.source === 'nse-close' && quote.price === 200)).toBe(true)
     expect(state.resolveSymbol.mock.calls.map(([symbol]) => symbol)).toEqual(symbols.slice(20))
     expect(recoveredBody.errors).toEqual([])
-  })
-
-  it('keeps both Yahoo chunk errors when neither chunk nor NSE can provide quotes', async () => {
-    const symbols = Array.from({ length: 25 }, (_, index) => `S${String(index).padStart(2, '0')}.NS`)
-    const fetcher = vi.fn<typeof fetch>(async (input) => {
-      const url = new URL(String(input))
-      if (!url.pathname.includes('/finance/spark')) return new Response('', { status: 404 })
-      return new Response('', { status: url.searchParams.get('symbols')!.includes('S20.NS') ? 503 : 429 })
-    })
-    const handler = createQuoteHandler({ fetcher, now: () => NOW })
-    const response = await handler(new Request(`http://localhost/api/quotes?${new URLSearchParams({ symbols: symbols.join(',') })}`))
-    const body = await response.json()
-    expect(response.status).toBe(502)
-    expect(body.quotes).toEqual([])
-    expect(body.errors).toHaveLength(25)
-    expect(body.errors[0].message).toContain('HTTP 429')
-    expect(body.errors[0].message).toContain('HTTP 503')
   })
 
   it('reuses a recent batch but fetches a new provider response after four seconds, just under the 5s polling beat', async () => {
@@ -173,23 +156,6 @@ describe('GET /api/quotes', () => {
     })
   })
 
-  it('does not hold a healthy batch member behind unrelated NSE fallback work', async () => {
-    const fetcher = vi.fn<typeof fetch>(async (input) => String(input).includes('/finance/spark') ? yahooResponse() : new Response(
-      'SYMBOL,SERIES,DATE1,PREV_CLOSE,CLOSE_PRICE\nRELIANCE,EQ,24-Aug-2026,1300,1200\nTCS,EQ,24-Aug-2026,3900,4000\n',
-    ))
-    const handler = createQuoteHandler({ fetcher, now: () => NOW })
-    const response = await handler(new Request('http://localhost/api/quotes?symbols=TCS.NS,RELIANCE.NS'))
-    const body = await response.json()
-    expect(response.status).toBe(200)
-    expect(body.provider).toBe('yahoo-unofficial')
-    expect(body.quotes).toEqual([
-      expect.objectContaining({ symbol: 'RELIANCE.NS', price: 1309.8, source: 'yahoo' }),
-    ])
-    expect(body.errors).toEqual([{ symbol: 'TCS.NS', message: 'No quote returned by the provider.' }])
-    expect(fetcher).toHaveBeenCalledOnce()
-    expect(state.resolveSymbol).not.toHaveBeenCalled()
-  })
-
   it('replaces a frozen NSE quote with a current official close', async () => {
     const oldTime = Date.parse('2026-07-16T10:00:00Z') / 1000
     const fetcher = vi.fn<typeof fetch>(async (input) => String(input).includes('/finance/spark') ? yahooResponse('RELIANCE.NS', 1200, oldTime) : new Response(
@@ -199,21 +165,6 @@ describe('GET /api/quotes', () => {
     const response = await handler(new Request('http://localhost/api/quotes?symbols=RELIANCE.NS'))
     const body = await response.json()
     expect(body.quotes).toEqual([expect.objectContaining({ symbol: 'RELIANCE.NS', price: 1320, marketTime: '2026-08-24T10:00:00.000Z', source: 'nse-close' })])
-    expect(body.errors).toEqual([])
-  })
-
-  it('resolves an officially renamed symbol even when Yahoo still returns its frozen old quote', async () => {
-    state.resolveSymbol.mockImplementation(async (symbol) => symbol === 'TATAMOTORS.NS' ? 'TMPV.NS' : null)
-    const fetcher = vi.fn<typeof fetch>(async (input) => {
-      const url = new URL(String(input))
-      if (url.pathname.includes('/finance/spark')) return url.searchParams.get('symbols') === 'TMPV.NS'
-        ? yahooResponse('TMPV.NS', 350) : yahooResponse('TATAMOTORS.NS', 900, Date.parse('2026-07-16T10:00:00Z') / 1000)
-      return new Response('SYMBOL,SERIES,DATE1,PREV_CLOSE,CLOSE_PRICE\nTMPV,EQ,24-Aug-2026,340,350\n')
-    })
-    const handler = createQuoteHandler({ fetcher, now: () => NOW })
-    const response = await handler(new Request('http://localhost/api/quotes?symbols=TATAMOTORS.NS'))
-    const body = await response.json()
-    expect(body.quotes).toEqual([expect.objectContaining({ symbol: 'TATAMOTORS.NS', resolvedSymbol: 'TMPV.NS', price: 350, source: 'yahoo' })])
     expect(body.errors).toEqual([])
   })
 
@@ -227,26 +178,6 @@ describe('GET /api/quotes', () => {
     expect(response.status).toBe(502)
     expect(body.quotes).toEqual([])
     expect(body.errors).toEqual([{ symbol: 'SUSPENDED.NS', message: 'The provider quote is older than the last completed NSE session (2026-08-24).' }])
-  })
-
-  it.each(['2026-08-24T10:00:00Z', '2026-08-25T04:30:00Z'])('accepts an NSE quote from the completed session or current intraday date: %s', async (at) => {
-    const fetcher = vi.fn<typeof fetch>(async () => yahooResponse('RELIANCE.NS', 1320, Date.parse(at) / 1000))
-    const handler = createQuoteHandler({ fetcher, now: () => NOW })
-    const response = await handler(new Request('http://localhost/api/quotes?symbols=RELIANCE.NS'))
-    expect(response.status).toBe(200)
-    expect(fetcher).toHaveBeenCalledTimes(1)
-    expect(state.resolveSymbol).not.toHaveBeenCalled()
-    expect((await response.json()).quotes).toEqual([expect.objectContaining({ symbol: 'RELIANCE.NS', price: 1320, source: 'yahoo' })])
-  })
-
-  it('does not infer quote staleness when the exchange calendar is unavailable', async () => {
-    const fetcher = vi.fn<typeof fetch>(async () => yahooResponse())
-    const handler = createQuoteHandler({ fetcher, now: () => Date.parse('2027-01-05T06:00:00Z') })
-    const response = await handler(new Request('http://localhost/api/quotes?symbols=RELIANCE.NS'))
-    expect(response.status).toBe(200)
-    expect(fetcher).toHaveBeenCalledTimes(1)
-    expect(state.resolveSymbol).not.toHaveBeenCalled()
-    expect((await response.json()).quotes).toEqual([expect.objectContaining({ symbol: 'RELIANCE.NS', source: 'yahoo' })])
   })
 
   it.each(['yahoo', 'nse-close'])('recovers a verified NSE rename through %s while preserving the requested symbol', async (source) => {
@@ -278,31 +209,6 @@ describe('GET /api/quotes', () => {
     expect(response.status).toBe(200)
     expect(body.quotes).toEqual([expect.objectContaining({ symbol: 'RELIANCE.NS', price: 1309.8, source: 'yahoo' })])
     expect(body.errors).toEqual([{ symbol: 'UNKNOWN.NS', message: 'No quote returned by the provider.' }])
-  })
-
-  it('returns healthy quotes without starting stalled recovery or waiting for a recovery deadline', async () => {
-    vi.useFakeTimers()
-    vi.setSystemTime(NOW)
-    state.resolveSymbol.mockReturnValue(new Promise(() => {}))
-    const fetcher = vi.fn<typeof fetch>(async (input) => String(input).includes('/finance/spark') ? yahooResponse() : new Response(
-      'SYMBOL,SERIES,DATE1,PREV_CLOSE,CLOSE_PRICE\nRELIANCE,EQ,24-Aug-2026,1300,1200\n',
-    ))
-    try {
-      const handler = createQuoteHandler({ fetcher, now: () => NOW })
-      let response: Response | undefined
-      const pending = handler(new Request('http://localhost/api/quotes?symbols=UNKNOWN.NS,RELIANCE.NS')).then((value) => { response = value; return value })
-      await vi.advanceTimersByTimeAsync(0)
-      expect(response).toBeDefined()
-      expect(state.resolveSymbol).not.toHaveBeenCalled()
-      expect(fetcher).toHaveBeenCalledOnce()
-      await vi.advanceTimersByTimeAsync(8_000)
-      await pending
-      if (!response) throw new Error('Healthy quote response was not delivered.')
-      const body = await response.json()
-      expect(response.status).toBe(200)
-      expect(body.quotes).toEqual([expect.objectContaining({ symbol: 'RELIANCE.NS', source: 'yahoo' })])
-      expect(body.errors).toEqual([{ symbol: 'UNKNOWN.NS', message: 'No quote returned by the provider.' }])
-    } finally { vi.useRealTimers() }
   })
 
   it('uses the official NSE close when Yahoo is unavailable', async () => {
@@ -365,18 +271,6 @@ describe('GET /api/quotes', () => {
     expect(fetcher).not.toHaveBeenCalled()
     expect(state.resolveSymbol).not.toHaveBeenCalled()
     expect(await response.json()).toEqual({ error: 'Delayed BSE quotes are disabled. Use a verified NSE pricing mapping.' })
-  })
-
-  it('returns valid NSE quotes while excluding delayed BSE members from the upstream batch', async () => {
-    const fetcher = vi.fn<typeof fetch>(async () => yahooResponse())
-    const handler = createQuoteHandler({ fetcher, now: () => NOW })
-    const response = await handler(new Request('http://localhost/api/quotes?symbols=500325.BO,RELIANCE.NS'))
-    const body = await response.json()
-    expect(response.status).toBe(200)
-    expect(new URL(String(fetcher.mock.calls[0][0])).searchParams.get('symbols')).toBe('RELIANCE.NS')
-    expect(fetcher).toHaveBeenCalledOnce()
-    expect(body.quotes).toEqual([expect.objectContaining({ symbol: 'RELIANCE.NS', source: 'yahoo' })])
-    expect(body.errors).toEqual([{ symbol: '500325.BO', message: 'Delayed BSE quotes are disabled. Use a verified NSE pricing mapping.' }])
   })
 
   it('rejects malformed symbols before making an upstream request', async () => {

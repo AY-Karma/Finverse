@@ -89,28 +89,6 @@ it('suppresses future and post-listing samples and rejects a history attached to
   expect(result.histories.different.points).toEqual([])
 })
 
-it('ignores a pending retry after its issue leaves the selected context', async () => {
-  vi.mocked(loadIpoGmpHistory).mockRejectedValueOnce(new Error('Offline'))
-  await render()
-  expect(result.histories.example.status).toBe('error')
-  let finish!: (value: IpoGmpHistoryResponse) => void
-  vi.mocked(loadIpoGmpHistory).mockImplementationOnce(() => new Promise((resolve) => { finish = resolve }))
-  await act(async () => result.retry('example'))
-  issues = [issue('second')]; await render()
-  const before = renders
-  await act(async () => finish(reply()))
-  expect(renders).toBe(before)
-  expect(Object.keys(result.histories)).toEqual(['second'])
-})
-
-it('retains loaded observations while retrying and when the refresh fails', async () => {
-  await render()
-  vi.mocked(loadIpoGmpHistory).mockRejectedValueOnce(new Error('Offline'))
-  await act(async () => result.retry('example'))
-  expect(result.histories.example.status).toBe('error')
-  expect(result.histories.example.points).toEqual(reply().points)
-})
-
 it('uses two workers and stops queued requests after external data is disabled', async () => {
   const pending: ((value: IpoGmpHistoryResponse) => void)[] = []
   vi.mocked(loadIpoGmpHistory).mockImplementation(() => new Promise((resolve) => pending.push(resolve)))

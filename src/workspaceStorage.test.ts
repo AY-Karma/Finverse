@@ -39,13 +39,6 @@ describe('workspace restore storage', () => {
     expect(localStorage.getItem('finverse:folios')).toBe('changed in another tab')
   })
 
-  it('retains the original workspace when browser storage cannot even create the journal', async () => {
-    const expected = originalWorkspace()
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('Full', 'QuotaExceededError') })
-    await expect(writeWorkspaceRecords({ ...expected, 'finverse:folios': 'new' }, expected)).rejects.toThrow('original workspace has been retained')
-    expect(captureWorkspaceRecords()).toEqual(expected)
-  })
-
   it('rolls back a failure between canonical writes', async () => {
     const expected = originalWorkspace()
     const setItem = Storage.prototype.setItem

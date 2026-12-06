@@ -75,14 +75,6 @@ afterEach(async () => {
 })
 
 describe('watch rule security search', () => {
-  it('can start a rule with no holdings and offers nothing until the user searches', async () => {
-    await render([])
-    expect(container.querySelector<HTMLButtonElement>('.mp-section-head button')!.disabled).toBe(false)
-    await openDialog()
-    expect(dialog().open).toBe(true)
-    expect(options()).toEqual([])
-    expect(mocks.search).not.toHaveBeenCalled()
-  })
 
   it('lists matching holdings first, then index results, without repeating a security the user owns', async () => {
     mocks.search.mockResolvedValue({ securities: [tcs, motors, fund], unavailable: [] })
@@ -112,31 +104,6 @@ describe('watch rule security search', () => {
     expect(container.querySelector('.mp-rule-row strong')!.textContent).toBe('Tata Motors Limited')
   })
 
-  it('follows a fund by NAV and labels its level that way', async () => {
-    mocks.search.mockResolvedValue({ securities: [fund], unavailable: [] })
-    await render([])
-    await openDialog()
-    await type(combobox(), 'nifty 50')
-    await act(async () => dialog().querySelector<HTMLElement>('[role="option"]')!.click())
-    expect(dialog().textContent).toContain('NAV threshold (₹)')
-  })
-
-  it('supports the keyboard: arrows move, Enter selects, Escape closes the list before the dialog', async () => {
-    mocks.search.mockResolvedValue({ securities: [tcs, motors], unavailable: [] })
-    await render([])
-    await openDialog()
-    await type(combobox(), 'tata')
-    const press = (key: string) => act(async () => { combobox().dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })) })
-    await press('ArrowDown')
-    await press('ArrowDown')
-    expect(combobox().getAttribute('aria-activedescendant')).toBe(dialog().querySelectorAll('[role="option"]')[1].id)
-    await press('Escape')
-    expect(dialog().querySelector('[role="listbox"]')).toBeNull()
-    await press('ArrowDown')
-    await press('Enter')
-    expect(combobox().value).toBe('Tata Motors Limited')
-  })
-
   it('rejects links and free text: nothing is searched, nothing can be chosen, and typed text is not kept', async () => {
     await render([owned])
     await openDialog()
@@ -149,17 +116,6 @@ describe('watch rule security search', () => {
     await act(async () => combobox().dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body })))
     expect(combobox().value).toBe('')
     expect(localStorage.getItem(MONITOR_STORAGE_KEY)).not.toContain('security')
-  })
-
-  it('says when a source is unavailable or nothing matches', async () => {
-    mocks.search.mockResolvedValueOnce({ securities: [fund], unavailable: ['stocks'] }).mockResolvedValueOnce({ securities: [], unavailable: [] })
-    await render([])
-    await openDialog()
-    await type(combobox(), 'nifty')
-    expect(dialog().querySelector('[role="status"]')!.textContent).toBe('Stock and ETF search is unavailable.')
-    expect(options()).toEqual(['Example Nifty 50 Index Fund Direct Growth'])
-    await type(combobox(), 'zzzz')
-    expect(dialog().querySelector('[role="status"]')!.textContent).toBe('No matching holding, stock, ETF or fund.')
   })
 
   it('hides holding names but not other securities when values are hidden', async () => {

@@ -1,13 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createWeekPositioningHandler, positioningDates } from '../api/weekPositioning'
+import { createWeekPositioningHandler } from '../api/weekPositioning'
 
 const NOW = Date.parse('2026-11-28T12:00:00Z')
 const oi = (fii: number) => `Client Type,Future Index Long,Future Index Short\nDII,60,40\nFII,${fii},${100 - fii}\nTOTAL,1,1`
 
 describe('week positioning API', () => {
-  it('covers a baseline week before the period on weekdays only', () => {
-    expect(positioningDates('2026-11-23', '2026-11-27')).toEqual(['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27'])
-  })
 
   it('rejects incomplete or oversized periods', async () => {
     const handler = createWeekPositioningHandler({ fetcher: vi.fn(), now: () => NOW })

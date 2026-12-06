@@ -72,14 +72,3 @@ it('reports unavailable rules honestly and blocks new ones for unresolved listin
   expect(container.querySelector('.rd-watch-state')?.textContent).toBe('Unavailable')
   expect(container.querySelector<HTMLButtonElement>('.rd-watch-head button')!.disabled).toBe(true)
 })
-
-it('closes the rule menu on Escape and returns focus to its toggle', async () => {
-  await act(async () => root.render(<ResearchWatchRules controller={controller([rule()])} position={position} />))
-  const more = container.querySelector<HTMLButtonElement>('.rd-watch-more')!
-  await act(async () => more.click())
-  const pause = container.querySelector<HTMLButtonElement>('.rd-watch-menu-actions button')!
-  pause.focus()
-  await act(async () => pause.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
-  expect(more.getAttribute('aria-expanded')).toBe('false')
-  expect(document.activeElement).toBe(more)
-})

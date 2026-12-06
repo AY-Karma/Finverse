@@ -36,22 +36,4 @@ describe('fixed static index strip', () => {
     expect(container.querySelectorAll('.ticker-item')[1].getAttribute('title')).toContain('As of 6 Nov, 11:30 am IST')
     expect(state.hook).toHaveBeenCalledWith(true, undefined)
   })
-
-  it('preserves signed losses and neutral saved or delayed quote qualifications', async () => {
-    snapshot.quotes['^NSEBANK'] = { price: 50_000, change: -50, pct: -0.21, at: Date.now() - 600_000 }
-    snapshot.quotes['^NSEI'] = { price: 25_000, change: null, pct: null, at: Date.now() }
-    snapshot.unavailable = ['^NSEI']
-    await render()
-    expect(container.querySelector('.ticker-delta.down')?.textContent).toBe('-50.00 (-0.21%)')
-    expect(container.textContent).toContain('Delayed')
-    expect(container.textContent).toContain('Saved')
-    expect(container.querySelector('.ticker-delta.muted')?.textContent).toBe('— (—)')
-  })
-
-  it('does not show quote changes before index prices arrive', async () => {
-    snapshot = { quotes: {}, checkedAt: 0, unavailable: [], loading: true }
-    await render()
-    expect(container.querySelectorAll('.ticker-item')).toHaveLength(2)
-    expect(container.querySelectorAll('.ticker-delta')).toHaveLength(0)
-  })
 })

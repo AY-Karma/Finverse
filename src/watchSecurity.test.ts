@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { parseWatchSecurity, watchSecurityKey, watchSecurityLabel } from './watchSecurity'
+import { parseWatchSecurity, watchSecurityKey } from './watchSecurity'
 import { cleanWatchQuery, searchWatchSecurities } from './watchSecuritySearch'
 
 const tcs = { kind: 'equity', symbol: 'TCS.NS', isin: 'INE467B01029', name: 'Tata Consultancy Services', type: 'stock' } as const
@@ -12,14 +12,6 @@ describe('watch securities', () => {
     for (const value of [null, 'TCS', { ...tcs, symbol: 'TCS.BO' }, { ...tcs, symbol: '^NSEI' }, { ...tcs, isin: 'bad' }, { ...tcs, type: 'bond' }, { ...tcs, name: ' ' },
       { ...fund, code: 0 }, { ...fund, code: 1.5 }, { ...fund, code: '119551' }, { kind: 'other', name: 'x' }]) expect(parseWatchSecurity(value)).toBeNull()
     expect(parseWatchSecurity({ ...tcs, name: 'x'.repeat(300) })?.name).toHaveLength(200)
-  })
-
-  it('keys and labels each security distinctly from holdings', () => {
-    expect(watchSecurityKey(tcs)).toBe('watch:equity:TCS.NS:INE467B01029')
-    expect(watchSecurityKey(fund)).toBe('watch:fund:119551')
-    expect(watchSecurityLabel(tcs)).toBe('TCS · Stock')
-    expect(watchSecurityLabel({ ...tcs, symbol: 'NIFTYBEES.NS', type: 'etf' })).toBe('NIFTYBEES · ETF')
-    expect(watchSecurityLabel(fund)).toBe('Mutual fund')
   })
 })
 

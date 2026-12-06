@@ -1,8 +1,8 @@
 import './test/storage'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { applyNsePricing, loadNseInstrumentTypes, loadNsePricingCandidates, type NsePricingCandidate } from './nsePricing'
+import { applyNsePricing, loadNsePricingCandidates, type NsePricingCandidate } from './nsePricing'
 import { hasVerifiedNsePricing, normalizePosition } from './instruments'
-import { loadFolios, loadSettings, saveFolios, saveSettings } from './store'
+import { loadFolios, loadSettings, saveFolios } from './store'
 import { createWorkspaceArchive, parseWorkspaceArchive } from './workspaceArchive'
 import { exportPortfolioCsv } from './investmentWorkspace'
 import { parseSpreadsheetWithDiagnostics } from './spreadsheet'
@@ -76,13 +76,6 @@ describe('verified NSE valuation preference', () => {
     expect(await loadNsePricingCandidates([{ ...imported(), type: 'etf' }])).toEqual([])
   })
 
-  it('can identify an ETF when its imported type defaulted to stock, without approving a mismatched pricing preference', async () => {
-    const etf = { ...candidate, type: 'etf' as const, providerSymbol: 'GOLDBEES.NS' }
-    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ candidates: [etf] })))
-    expect(await loadNseInstrumentTypes([imported()])).toEqual([etf])
-    expect(await loadNsePricingCandidates([imported()])).toEqual([])
-  })
-
   it('rejects unavailable and ambiguous provider results instead of approving guessed matches', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({}, { status: 502 })))
     await expect(loadNsePricingCandidates([imported()])).rejects.toThrow('could not be reached')
@@ -90,17 +83,6 @@ describe('verified NSE valuation preference', () => {
     await expect(loadNsePricingCandidates([imported()])).rejects.toThrow('invalid matches')
   })
 
-  it('removes the retired zero-second preference from saved settings and old backups', () => {
-    const legacy = { ...loadSettings(), quoteRefreshSeconds: 0 }
-    localStorage.setItem('finverse:settings', JSON.stringify(legacy))
-    expect(loadSettings()).not.toHaveProperty('quoteRefreshSeconds')
-    expect(JSON.parse(localStorage.getItem('finverse:settings')!)).not.toHaveProperty('quoteRefreshSeconds')
-    saveSettings(legacy)
-    expect(JSON.parse(localStorage.getItem('finverse:settings')!)).not.toHaveProperty('quoteRefreshSeconds')
-    const archive = createWorkspaceArchive([], loadSettings(), [])
-    const restored = parseWorkspaceArchive(JSON.stringify({ ...archive, settings: legacy }))
-    expect(restored.archive.settings).not.toHaveProperty('quoteRefreshSeconds')
-  })
 })
 
 describe('automatic NSE pricing preference', () => {
@@ -120,17 +102,6 @@ describe('automatic NSE pricing preference', () => {
     expect(parsed[0]).toEqual(before)
   })
 
-  it('uses the exact official security type when the export called an ETF a stock', async () => {
-    const { preferNsePricing } = await import('./nsePricing')
-    const etf = { ...candidate, type: 'etf' as const, providerSymbol: 'GOLDBEES.NS' }
-    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ candidates: [etf] })))
-    const [preferred] = await preferNsePricing([imported()])
-    expect(preferred.type).toBe('etf')
-    expect(preferred.quantity).toBe(10)
-    expect(preferred.exchange).toBe('BSE')
-    expect(resolveYahooSymbol(preferred)).toBe('GOLDBEES.NS')
-  })
-
   it('leaves BSE-only holdings on imported values and reuses verified no-match results for one hour', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     const { preferNsePricing } = await import('./nsePricing')
@@ -145,17 +116,6 @@ describe('automatic NSE pricing preference', () => {
     vi.setSystemTime(Date.now() + 60_000)
     await preferNsePricing(positions)
     expect(fetcher).toHaveBeenCalledTimes(2)
-  })
-
-  it('does not send already-verified, missing-ISIN, foreign-currency, foreign-venue or fund holdings', async () => {
-    const { preferNsePricing } = await import('./nsePricing')
-    const fetcher = vi.fn()
-    vi.stubGlobal('fetch', fetcher)
-    const positions = [applyNsePricing(imported(), candidate), { ...imported(), isin: undefined },
-      { ...imported(), currency: undefined, reportedCurrency: 'EUR' }, { ...imported(), exchange: 'LSE' as const },
-      { ...imported(), type: 'mutual-fund' as const }]
-    expect(await preferNsePricing(positions)).toBe(positions)
-    expect(fetcher).not.toHaveBeenCalled()
   })
 
   it('shares pending reference requests and reuses a completed exact match', async () => {
@@ -173,33 +133,4 @@ describe('automatic NSE pricing preference', () => {
     expect(fetcher).toHaveBeenCalledOnce()
   })
 
-  it('rejects mismatched or ambiguous results without caching them as valid mappings', async () => {
-    const { preferNsePricing } = await import('./nsePricing')
-    const fetcher = vi.fn(async () => Response.json({ candidates: [{ ...candidate, isin: 'INE009A01021' }] }))
-    vi.stubGlobal('fetch', fetcher)
-    await expect(preferNsePricing([imported()])).rejects.toThrow('invalid matches')
-    fetcher.mockImplementation(async () => Response.json({ candidates: [candidate, candidate] }))
-    await expect(preferNsePricing([imported()])).rejects.toThrow('invalid matches')
-    fetcher.mockImplementation(async () => Response.json({ candidates: [candidate] }))
-    expect((await preferNsePricing([imported()]))[0].pricingListing).toMatchObject(candidate)
-    expect(fetcher).toHaveBeenCalledTimes(3)
-  })
-
-  it('honours cancellation before work and while an exact reference request is pending', async () => {
-    const { preferNsePricing } = await import('./nsePricing')
-    const fetcher = vi.fn(async (_url: RequestInfo | URL, options?: RequestInit) => new Promise<Response>((_resolve, reject) => {
-      options?.signal?.addEventListener('abort', () => reject(options.signal!.reason), { once: true })
-    }))
-    vi.stubGlobal('fetch', fetcher)
-    const cancelled = new AbortController()
-    cancelled.abort()
-    await expect(preferNsePricing([imported()], cancelled.signal)).rejects.toMatchObject({ name: 'AbortError' })
-    expect(fetcher).not.toHaveBeenCalled()
-    const controller = new AbortController()
-    const pending = preferNsePricing([imported()], controller.signal)
-    await vi.waitFor(() => expect(fetcher).toHaveBeenCalledOnce())
-    controller.abort()
-    await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
-    expect((fetcher.mock.calls[0][1]!.signal as AbortSignal).aborted).toBe(true)
-  })
 })

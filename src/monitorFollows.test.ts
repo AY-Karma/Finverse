@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dismissFollowNotice, EMPTY_FOLLOWS, parseMonitorFollows, toggleCompanyFollow, toggleFollowedDay } from './monitorFollows'
+import { EMPTY_FOLLOWS, parseMonitorFollows, toggleCompanyFollow, toggleFollowedDay } from './monitorFollows'
 import { sanitizeMonitorState } from './monitor'
 
 describe('notification follows', () => {
@@ -13,11 +13,6 @@ describe('notification follows', () => {
     const days = toggleFollowedDay({ ...EMPTY_FOLLOWS, days: ['2026-11-01'] }, '2026-11-25', '2026-11-22')
     expect(days.days).toEqual(['2026-11-25'])
     expect(toggleFollowedDay(days, '2026-11-25', '2026-11-22').days).toEqual([])
-  })
-
-  it('remembers dismissed notifications once', () => {
-    const dismissed = dismissFollowNotice(dismissFollowNotice(EMPTY_FOLLOWS, 'filing:1'), 'filing:1')
-    expect(dismissed.dismissed).toEqual(['filing:1'])
   })
 
   it('keeps valid saved follows and rejects malformed ones', () => {

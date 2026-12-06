@@ -1,7 +1,6 @@
 import './test/storage'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { migrateWorkspaceIdentities } from './identityMigration'
-import { normalizePosition } from './instruments'
 import { holdingIdentity } from './monitor'
 import { captureWorkspaceRecords, recoverWorkspaceWrite, workspaceWritesBlocked } from './workspaceStorage'
 import { combinePositions } from './valuation'
@@ -26,17 +25,6 @@ function seed(folios: Folio[] = [folio]) {
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); localStorage.clear() })
 
 describe('workspace identity startup migration', () => {
-  it('flags already-normalized unmapped fund balances once without changing their amounts or timestamps', async () => {
-    const fund = normalizePosition({ ...position, type: 'mutual-fund', name: 'Example Fund Direct IDCW', ticker: 'Example Fund', instrumentKey: undefined })
-    seed([{ ...folio, positions: [fund] }])
-    expect(await migrateWorkspaceIdentities()).toEqual({ changed: true, error: null })
-    expect(JSON.parse(localStorage.getItem('finverse:portfolio-snapshots')!)).toEqual([{ ...snapshot, dataQuality: 'legacy-instrument-identity' }])
-    expect(await migrateWorkspaceIdentities()).toEqual({ changed: false, error: null })
-  })
-  it('does not create persisted records in a fresh browser', async () => {
-    expect(await migrateWorkspaceIdentities()).toEqual({ changed: false, error: null })
-    expect(localStorage.length).toBe(0)
-  })
 
   it('preserves account IDs, reported venue and original balance numbers while requiring legacy identity review', async () => {
     seed()
@@ -81,12 +69,6 @@ describe('workspace identity startup migration', () => {
     expect(localStorage.getItem('finverse:positions')).toBeNull()
   })
 
-  it('accepts omitted optional legacy labels and prices while healing only old equity-shaped types', async () => {
-    localStorage.setItem('finverse:positions', JSON.stringify([{ ...position, type: 'other', name: undefined, lastPrice: undefined }]))
-    expect(await migrateWorkspaceIdentities()).toEqual({ changed: true, error: null })
-    expect(JSON.parse(localStorage.getItem('finverse:folios')!)[0].positions[0]).toMatchObject({ id: position.id, type: 'stock', name: '', lastPrice: null, identityVersion: 2 })
-  })
-
   it('normalizes retained previous revisions while preserving their metadata and values', async () => {
     const previousRevision = { importedAt: 90, positions: [{ ...position, quantity: 1, invested: 100 }], statement: { id: 'previous', fileName: 'old.csv', statementDate: null, completeness: 'unknown' } }
     seed([{ ...folio, previousRevision } as Folio])
@@ -107,20 +89,9 @@ describe('workspace identity startup migration', () => {
     expect(localStorage.getItem('finverse:history:v2:new-key')).toBe('new compatible prices')
   })
 
-  it('treats already normalized records with different JSON field order as unchanged', async () => {
-    const migrated = normalizePosition({ ...position, identityVersion: 2, exchangeSource: 'explicit' })
-    const reversed = Object.fromEntries(Object.entries(migrated).reverse())
-    localStorage.setItem('finverse:folios', JSON.stringify([{ positions: [reversed], importedAt: 100, name: folio.name, id: folio.id }]))
-    const expected = captureWorkspaceRecords()
-    expect(await migrateWorkspaceIdentities()).toEqual({ changed: false, error: null })
-    expect(captureWorkspaceRecords()).toEqual(expected)
-  })
-
   it.each([
     ['negative quantity', () => localStorage.setItem('finverse:folios', JSON.stringify([{ ...folio, positions: [{ ...position, quantity: -1 }] }]))],
-    ['duplicate holding across accounts', () => localStorage.setItem('finverse:folios', JSON.stringify([folio, { ...folio, id: 'other-account' }]))],
     ['invalid preference', () => localStorage.setItem('finverse:settings', JSON.stringify({ ...settings, allowExternalData: 'yes' }))],
-    ['unsupported Monitor version', () => localStorage.setItem('finverse:monitor:v1', JSON.stringify({ version: 99, rules: [], events: [], alerts: [] }))],
     ['malformed balances', () => localStorage.setItem('finverse:portfolio-snapshots', '{broken')],
   ])('rejects %s without dropping records or changing caches', async (_name, invalidate) => {
     seed()

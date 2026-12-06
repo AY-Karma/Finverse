@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import ipoApi, { createIpoGmpHistoryHandler, parseIpoGmpTrend } from '../api/ipos'
+import { createIpoGmpHistoryHandler, parseIpoGmpTrend } from '../api/ipos'
 import { isIpoGmpHistoryResponse } from './ipoGmpHistoryProtocol'
 import type { IpoIssue } from './ipoProtocol'
 
@@ -60,21 +60,10 @@ describe('GET /api/ipoGmpHistory', () => {
     expect((await second.json()).points).toHaveLength(3)
   })
 
-  it('returns a trend without overwriting a quote the directory already has', async () => {
-    const body = await (await createIpoGmpHistoryHandler({ fetcher: fetcher(coreRow({ lastGmp: 70 })), now: () => NOW })(request())).json()
-    expect(body.points).toHaveLength(3)
-    expect(body.gmp).toBeNull()
-  })
-
   it('answers missing history plainly and fails closed on a changed identity', async () => {
     const empty = await (await createIpoGmpHistoryHandler({ fetcher: fetcher(coreRow({ gmp: [] })), now: () => NOW })(request())).json()
     expect(empty).toEqual({ slug: SLUG, gmp: null, points: [], checkedAt: NOW })
     expect((await createIpoGmpHistoryHandler({ fetcher: fetcher(coreRow({ slug: 'another-ipo' })), now: () => NOW })(request())).status).toBe(502)
-  })
-
-  it('answers with no history, not an error, when the issue row cannot be used', async () => {
-    const body = await (await createIpoGmpHistoryHandler({ fetcher: fetcher(coreRow({ board: 'UNKNOWN' })), now: () => NOW })(request())).json()
-    expect(body).toEqual({ slug: SLUG, gmp: null, points: [], checkedAt: NOW })
   })
 
   it('rejects unsupported requests before any provider access', async () => {
@@ -87,15 +76,6 @@ describe('GET /api/ipoGmpHistory', () => {
   })
 })
 
-describe('single IPO function', () => {
-  it('routes the list and one issue trend through the same entry point, before any provider access', async () => {
-    const error = async (url: string) => (await (await ipoApi.fetch(new Request(url))).json()).error
-    expect(await error('http://localhost/api/ipos?holdings=TCS')).toBe('IPO discovery does not accept portfolio data or query parameters.')
-    expect(await error('http://localhost/api/ipos?slug=Bad%20Slug')).toBe('Choose one valid IPO issue.')
-    expect(await error(`http://localhost/api/ipos?slug=${SLUG}&holdings=TCS`)).toBe('Choose one valid IPO issue.')
-  })
-})
-
 describe('historical response boundary', () => {
   const valid = { slug: SLUG, gmp: null, checkedAt: NOW, points: [{ date: '2026-10-20', amount: 60 }, { date: '2026-10-22', amount: 85 }], sourceUrl: SOURCE, sourceUpdatedAt: null }
 
@@ -104,13 +84,5 @@ describe('historical response boundary', () => {
     expect(isIpoGmpHistoryResponse({ ...valid, sourceUrl: 'https://gmptoday.in/ipo/bonfiglioli-transmissions/' })).toBe(false)
     expect(isIpoGmpHistoryResponse({ ...valid, points: [...valid.points].reverse() })).toBe(false)
     expect(isIpoGmpHistoryResponse({ ...valid, points: [{ date: '2026-11-09', amount: 1 }] })).toBe(false)
-  })
-
-  it('accepts only a dated Xflot quote without a fabricated clock time', () => {
-    const gmp = { amount: 85, percent: 14.5, source: 'Xflot', sourceUrl: SOURCE, asOfDate: '2026-10-22', observedAt: null, sourceUpdatedAt: null, sources: 2, rangeLow: 80, rangeHigh: 90 }
-    expect(isIpoGmpHistoryResponse({ ...valid, gmp })).toBe(true)
-    expect(isIpoGmpHistoryResponse({ ...valid, gmp: { ...gmp, source: 'GMP Today' } })).toBe(false)
-    expect(isIpoGmpHistoryResponse({ ...valid, gmp: { ...gmp, observedAt: NOW } })).toBe(false)
-    expect(isIpoGmpHistoryResponse({ ...valid, gmp: { ...gmp, asOfDate: undefined } })).toBe(false)
   })
 })

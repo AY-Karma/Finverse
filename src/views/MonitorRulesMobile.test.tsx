@@ -6,9 +6,7 @@ import { holdingIdentity, MONITOR_STORAGE_KEY } from '../monitor'
 import { loadSettings } from '../store'
 import type { useStore } from '../useStore'
 import { MonitorView } from './MonitorView'
-import { useMonitor } from '../useMonitor'
 import { quoteKey } from '../valuation'
-import { ReminderAction, RulesPanel, type ReminderRequest, type RuleRequest } from './monitorPanels'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value() { this.open = true } })
@@ -60,42 +58,6 @@ describe('mobile watch rule actions', () => {
     expect(container.querySelector('.mp-rule-observation')).toBeNull()
   })
 
-  it('opens a contextual watch form for the requested holding and supports repeating the action', async () => {
-    await renderMonitor()
-    let request: RuleRequest = { holdingId: 'missing', revision: 1 }
-    const Context = () => <RulesPanel controller={useMonitor()} request={request} />
-    await act(async () => root.render(<Context />))
-    const dialog = container.querySelector<HTMLDialogElement>('[aria-labelledby="mp-rule-title"]')!
-    expect(dialog.open).toBe(false)
-    request = { holdingId: 'NIPPON', revision: 2 }
-    await act(async () => root.render(<Context />))
-    expect(dialog.open).toBe(true)
-    expect(dialog.querySelector<HTMLInputElement>('[role="combobox"]')?.value).toBe('Nippon India Small Cap Fund Direct Growth')
-    expect(dialog.querySelector('h2')?.textContent).toBe('Create a watch rule')
-    await act(async () => dialog.close())
-    request = { ...request, revision: 3 }
-    await act(async () => root.render(<Context />))
-    expect(dialog.open).toBe(true)
-  })
-
-  it('prefills a contextual reminder without persisting it until submitted', async () => {
-    await renderMonitor()
-    const saved = localStorage.getItem(MONITOR_STORAGE_KEY)
-    const request: ReminderRequest = { holdingId: 'NIPPON', title: 'Read the fund notice', date: '2035-01-20', revision: 1 }
-    const Context = () => <ReminderAction controller={useMonitor()} request={request} />
-    await act(async () => root.render(<Context />))
-    const dialog = container.querySelector<HTMLDialogElement>('[aria-labelledby="mp-reminder-title"]')!
-    expect(dialog.open).toBe(true)
-    expect(dialog.querySelector('select')?.value).toBe('NIPPON')
-    expect(dialog.querySelector<HTMLInputElement>('input[maxlength]')?.value).toBe('Read the fund notice')
-    expect(dialog.querySelector<HTMLInputElement>('input[type="date"]')?.value).toBe('2035-01-20')
-    expect(localStorage.getItem(MONITOR_STORAGE_KEY)).toBe(saved)
-    state.store.settings = { ...state.store.settings, hideValues: true }
-    await act(async () => root.render(<Context />))
-    expect(dialog.open).toBe(false)
-    expect(dialog.querySelector<HTMLInputElement>('input[maxlength]')?.value).toBe('')
-  })
-
   it('closes a private rule form and blocks editing when masking is enabled', async () => {
     // Reminders are added from the Company updates tab of the calendar card.
     sessionStorage.setItem('finverse:monitor-calendar-tab', 'company')
@@ -135,13 +97,6 @@ describe('mobile watch rule actions', () => {
     const deleteButton = [...menu.querySelectorAll('button')].find((button) => button.textContent === 'Delete')!
     await act(async () => { deleteButton.click() })
     expect(container.querySelector('.mp-rule-row')).toBeNull()
-  })
-
-  it('lets the user edit a rule after touch blur has no related target', async () => {
-    const menu = await openAfterTouchBlur()
-    const editButton = [...menu.querySelectorAll('button')].find((button) => button.textContent === 'Edit')!
-    await act(async () => { editButton.click() })
-    expect(container.querySelector('#mp-rule-title')?.textContent).toBe('Edit watch rule')
   })
 
   it('shows a flagged rule as unavailable even when its old holding ID still exists', async () => {

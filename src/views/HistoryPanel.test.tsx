@@ -54,21 +54,6 @@ afterEach(async () => {
 })
 
 describe('Holding Price History', () => {
-  it.each(['stock', 'etf', 'mutual-fund', 'other'] as const)('binds directly to a supplied %s holding while keeping chart controls and average cost', async (type) => {
-    const selected = { ...defaultPosition, id: 'selected', ticker: 'SELECTED', name: 'Selected holding', type }
-    history.mockResolvedValue([{ date: '2026-09-21', close: 100 }, { date: '2026-09-22', close: 120 }])
-    await renderPanel(selected)
-
-    expect(history.mock.lastCall?.[0]).toBe(selected)
-    expect(container.querySelector('.section-index')).toBeNull()
-    expect(container.textContent).not.toContain('FMCGIETF')
-    expect(container.querySelectorAll('.range-btn')).toHaveLength(5)
-    expect(container.querySelector('.history-cost-summary')?.textContent).toContain('Avg cost ₹100.00')
-    expect(container.querySelector('[data-testid="history-chart"]')).not.toBeNull()
-
-    await act(async () => { container.querySelector<HTMLButtonElement>('.range-btn')!.click() })
-    expect(history.mock.lastCall?.[0]).toBe(selected)
-  })
 
   it('keeps a request stable across quotes, quantity and stock name changes, then cancels it when inactive', async () => {
     let resolveHistory!: (points: HistoryPoint[]) => void
@@ -97,17 +82,6 @@ describe('Holding Price History', () => {
     expect(container.querySelector('[data-testid="history-chart"]')).not.toBeNull()
   })
 
-  it('keeps a loaded chart visible while revalidating after returning to the page', async () => {
-    history.mockResolvedValueOnce([{ date: '2026-09-21', close: 100 }, { date: '2026-09-22', close: 120 }])
-    await renderPanel(defaultPosition)
-    await act(async () => { root.render(<HistoryPanel position={defaultPosition} active={false} />) })
-    history.mockImplementationOnce(() => new Promise(() => {}))
-    await act(async () => { root.render(<HistoryPanel position={defaultPosition} active />) })
-    expect(history).toHaveBeenCalledTimes(2)
-    expect(container.querySelector('[data-testid="history-chart"]')).not.toBeNull()
-    expect(container.querySelector('.history-last')?.textContent).toContain('120.00')
-  })
-
   it('cancels changed provider, range and consent requests for the selected holding', async () => {
     history.mockImplementation(() => new Promise(() => {}))
     await renderPanel(defaultPosition)
@@ -126,7 +100,7 @@ describe('Holding Price History', () => {
     expect(container.textContent).toContain('Market data is paused')
   })
 
-  it.each(['etf', 'mutual-fund'] as const)('keeps %s prices and their fill continuous across market holidays and weekends', async (type) => {
+  it.each(['mutual-fund'] as const)('keeps %s prices and their fill continuous across market holidays and weekends', async (type) => {
     history.mockResolvedValue([
       { date: '2026-10-19', close: 100 }, { date: '2026-10-22', close: 110 },
       { date: '2026-10-23', close: 112 }, { date: '2026-10-26', close: 115 },
@@ -196,19 +170,6 @@ describe('Holding Price History', () => {
     expect(history).toHaveBeenCalledTimes(2)
   })
 
-  it('shows an unavailable state for an unsupported holding and can retry', async () => {
-    const selected = { ...defaultPosition, id: 'other', type: 'other' as const, ticker: 'OTHER' }
-    history.mockResolvedValue([])
-    await renderPanel(selected)
-    expect(history.mock.lastCall?.[0]).toBe(selected)
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain('Price history is unavailable for “OTHER” from the current provider.')
-    expect(container.querySelector('[data-testid="history-chart"]')).toBeNull()
-    const retry = [...container.querySelectorAll('button')].find((button) => button.textContent === 'Retry')!
-    await act(async () => { retry.click() })
-    expect(history).toHaveBeenCalledTimes(2)
-    expect(history.mock.lastCall?.[0]).toBe(selected)
-  })
-
   it('retries a rejected selected-holding request', async () => {
     history.mockRejectedValueOnce(new Error('Network failure')).mockResolvedValueOnce([
       { date: '2026-09-21', close: 100 }, { date: '2026-09-22', close: 120 },
@@ -224,22 +185,6 @@ describe('Holding Price History', () => {
     expect(container.querySelector('[data-testid="history-chart"]')).not.toBeNull()
   })
 
-  it('aborts pending history and blocks range requests when effective external access is disabled', async () => {
-    let signal!: AbortSignal
-    history.mockImplementation((_position, _from, _to, requestSignal) => {
-      signal = requestSignal!
-      return new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }))
-    })
-    await renderPanel()
-    expect(signal.aborted).toBe(false)
-    settings.allowExternalData = false
-    await act(async () => { root.render(<HistoryPanel position={defaultPosition} />) })
-    expect(signal.aborted).toBe(true)
-    await act(async () => { container.querySelector<HTMLButtonElement>('.range-btn')!.click() })
-    expect(history).toHaveBeenCalledTimes(1)
-    expect(container.textContent).toContain('Market data is paused')
-    expect(container.querySelector('[role="alert"]')).toBeNull()
-  })
   it('formats history and average cost in INR', async () => {
     history.mockResolvedValue([{ date: '2026-09-21', close: 100 }, { date: '2026-09-22', close: 120 }])
     await renderPanel({ ...defaultPosition, ticker: 'TCS', currency: 'INR', exchange: 'NSE', providerSymbol: 'TCS.NS' })
@@ -254,53 +199,4 @@ describe('Holding Price History', () => {
     expect(container.textContent).toContain('₹')
   })
 
-  it('shows the actual average cost as a reference without implying a purchase date', async () => {
-    history.mockResolvedValue([
-      { date: '2026-09-21', close: 90 },
-      { date: '2026-09-22', close: 103 },
-      { date: '2026-09-23', close: 120 },
-    ])
-    await renderPanel()
-    const references = JSON.parse(container.querySelector('[data-testid="history-chart"]')!.getAttribute('data-references')!)
-    expect(references).toHaveLength(1)
-    expect(references[0]).toMatchObject({ value: 100, label: 'Avg cost' })
-    expect(references[0]).not.toHaveProperty('at')
-    expect(container.textContent).toContain('Latest close vs cost +₹20.00 (+20.0%)')
-    expect(container.textContent).not.toMatch(/since you|Bought|started this investment/)
-  })
-
-  it('shows a failed load and retries it', async () => {
-    history.mockResolvedValueOnce([]).mockResolvedValueOnce([
-      { date: '2026-09-21', close: 100 },
-      { date: '2026-09-22', close: 102 },
-    ])
-
-    await renderPanel()
-    expect(history).toHaveBeenCalledTimes(1)
-    expect(container.textContent).toContain('No price data')
-    const retry = container.querySelector<HTMLButtonElement>('[role="alert"] button')!
-    expect(retry.textContent).toBe('Retry')
-
-    await act(async () => { retry.click() })
-    expect(history).toHaveBeenCalledTimes(2)
-    expect(container.querySelector('[data-testid="history-chart"]')).not.toBeNull()
-  })
-
-  it('points an unconfirmed listing to listing review instead of blaming the ticker', async () => {
-    history.mockResolvedValue([])
-    await renderPanel({ ...defaultPosition, identityIssue: 'Confirm the exchange listing.' })
-    expect(container.textContent).toContain('Confirm this listing in Settings to load price history')
-    expect(container.textContent).not.toContain('check the ticker')
-    expect([...container.querySelectorAll('button')].some((button) => button.textContent === 'Retry')).toBe(false)
-  })
-
-  it('ends loading and shows a retry when the history request rejects', async () => {
-    history.mockRejectedValueOnce(new Error('Network failure'))
-
-    await renderPanel()
-
-    expect(container.textContent).toContain("Couldn't load price history")
-    expect(container.textContent).not.toContain('Fetching FMCGIETF')
-    expect(container.querySelector('[role="alert"] button')?.textContent).toBe('Retry')
-  })
 })

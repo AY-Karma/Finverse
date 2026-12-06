@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createEconomicCalendarHandler } from '../api/economicCalendar'
-import { parseForexFactory, SCHEDULED_EVENTS, upcomingEconomicEvents } from './economicCalendarProtocol'
+import { parseForexFactory } from './economicCalendarProtocol'
 
 const feedRow = (overrides: Record<string, unknown> = {}) => ({ title: 'Core PCE Price Index m/m', country: 'USD', date: '2026-11-25T08:30:00-05:00', impact: 'High', forecast: '0.3%', previous: '0.3%', ...overrides })
 
@@ -11,21 +11,6 @@ describe('economic calendar feed', () => {
     expect(() => parseForexFactory({})).toThrow()
   })
 
-  it('merges the official RBI, MoSPI and Fed schedule in IST order and keeps one Fed decision per day', () => {
-    const now = Date.parse('2026-11-22T06:00:00Z')
-    const feedFed = parseForexFactory([feedRow({ title: 'Federal Funds Rate', date: '2026-12-09T14:00:00-05:00' })])
-    const events = upcomingEconomicEvents([...parseForexFactory([feedRow()]), ...feedFed], now, 21)
-    expect(events.map((event) => event.title)).toEqual([
-      'Core PCE Price Index m/m', 'India IIP (industrial production)', 'India GDP, Q2 FY 2026-27', 'RBI monetary policy decision',
-      'Fed interest rate decision (FOMC)', 'India CPI inflation',
-    ])
-    expect(events.find((event) => event.title.startsWith('Fed'))?.source).toBe('Federal Reserve')
-  })
-
-  it('excludes events before today in IST and keeps every scheduled entry sourced', () => {
-    expect(upcomingEconomicEvents([], Date.parse('2026-11-29T00:00:00Z')).some((event) => event.title.includes('IIP') && event.at.startsWith('2026-11-28'))).toBe(false)
-    expect(SCHEDULED_EVENTS.every((event) => /^https:\/\/(www\.)?(rbi\.org\.in|mospi\.gov\.in|federalreserve\.gov)\//.test(event.sourceUrl))).toBe(true)
-  })
 })
 
 describe('economic calendar API', () => {

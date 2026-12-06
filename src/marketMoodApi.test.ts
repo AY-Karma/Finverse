@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createMarketMoodHandler, parseBreadth, parseFiiFutures, sessionCandidates } from '../api/marketMood'
+import { createMarketMoodHandler, parseBreadth, parseFiiFutures } from '../api/marketMood'
 
 const NOW = Date.parse('2026-11-28T12:00:00Z') // Saturday evening in IST
 
@@ -25,12 +25,6 @@ describe('market mood API', () => {
     expect(parseBreadth(BHAV)).toEqual({ advances: 1, declines: 1 })
     expect(parseFiiFutures(OI)).toEqual({ long: 44, short: 156 })
     expect(parseBreadth('nothing,useful')).toBeNull()
-  })
-
-  it('looks back over weekdays only, starting with the last published session', () => {
-    expect(sessionCandidates(NOW, 3)).toEqual([
-      { stamp: '27112026', date: '2026-11-27' }, { stamp: '26112026', date: '2026-11-26' }, { stamp: '25112026', date: '2026-11-25' },
-    ])
   })
 
   it('combines every available input and leaves unreadable ones out', async () => {

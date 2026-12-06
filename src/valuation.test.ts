@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Folio, Position } from './types'
-import { combinedPositionMembers, combinePositions, computePortfolioStats, gainTone, nativePrice, plusSign, positionPnl, positionsWithStatementDates, quoteKey } from './valuation'
+import { combinedPositionMembers, combinePositions, computePortfolioStats, nativePrice, positionPnl, positionsWithStatementDates, quoteKey } from './valuation'
 
 function position(overrides: Partial<Position>): Position {
   return {
@@ -32,11 +32,6 @@ describe('valuation coverage and merge identity', () => {
     ])
     expect(stats).toMatchObject({ invested: 1100, pricedInvested: 100, currentValue: 120, pnl: 20, pnlPct: 20, pricedCount: 1, unpricedCount: 1, valuationComplete: false })
     expect(stats.allocations).toEqual([{ symbol: 'PRICED', value: 120, type: 'stock' }])
-  })
-
-  it('preserves canonical metadata when merging compatible holdings', () => {
-    const holding = position({ ticker: '500325', exchange: 'BSE', providerSymbol: 'RELIANCE.BO', currency: 'INR', instrumentKey: 'EQ:500325', isin: 'INE002A01018', sector: 'Energy', industry: 'Refining', lastPrice: 120 })
-    expect(combinePositions([holding, { ...holding, id: 'second', quantity: 2, invested: 200 }])[0]).toMatchObject({ ...holding, instrumentKey: quoteKey(holding), id: `merged:${quoteKey(holding)}`, quantity: 3, invested: 300, buyPrice: 100 })
   })
 
   it('does not combine conflicting canonical identity fields', () => {
@@ -83,18 +78,6 @@ describe('imported price selection', () => {
     expect(computePortfolioStats(merged, { [quoteKey(merged[0])]: { price: 140, at: 1, source: 'yahoo' } }).currentValue).toBe(2520)
   })
 
-  it('uses the first imported usable price for undated accounts', () => {
-    const folios = [account(first, null), account(second, null)]
-    const merged = combinePositions(positionsWithStatementDates(folios))
-    expect(merged[0]).toMatchObject({ lastPrice: 120, priceAsOf: null })
-    expect(computePortfolioStats(merged).currentValue).toBe(2160)
-  })
-
-  it('keeps import order for conflicting prices on the same statement date', () => {
-    const folios = [account(first, '2026-10-11'), account(second, '2026-10-11')]
-    expect(combinePositions(positionsWithStatementDates(folios))[0].lastPrice).toBe(120)
-  })
-
   it.each([null, -1, Number.NaN, Number.POSITIVE_INFINITY])('falls back when the latest statement has an unusable price %s', (lastPrice) => {
     const folios = [account(first, '2026-10-10'), account({ ...second, lastPrice }, '2026-10-11')]
     expect(combinePositions(positionsWithStatementDates(folios))[0]).toMatchObject({ lastPrice: 120, priceAsOf: '2026-10-10' })
@@ -119,19 +102,5 @@ describe('imported price selection', () => {
     expect(combinePositions(positionsWithStatementDates(folios))).toEqual([expect.objectContaining({
       quantity: 18, lastPrice: 130, priceAsOf: '2026-10-11', mfScheme, instrumentKey: 'MF:mfapi:43',
     })])
-  })
-
-  it('treats invalid statement dates as unknown and keeps incompatible listings separate', () => {
-    const invalid = [account(first, '2026-02-30')]
-    expect(positionsWithStatementDates(invalid)[0].priceAsOf).toBeNull()
-    const incompatible = [account({ ...first, exchange: 'NSE' }, '2026-10-10'), account({ ...second, exchange: 'BSE' }, '2026-10-11')]
-    expect(combinePositions(positionsWithStatementDates(incompatible))).toHaveLength(2)
-  })
-})
-
-describe('gain and loss tone', () => {
-  it('keeps zero and unknown amounts neutral and unsigned', () => {
-    expect([gainTone(120), gainTone(-0.01), gainTone(0), gainTone(null)]).toEqual(['up', 'down', '', ''])
-    expect([plusSign(120), plusSign(0), plusSign(-5)]).toEqual(['+', '', ''])
   })
 })

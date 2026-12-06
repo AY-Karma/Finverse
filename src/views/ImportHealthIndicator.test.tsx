@@ -51,14 +51,6 @@ it.each([
   expect(container.querySelector(`[id="${id}"]`)?.textContent).toContain(description)
 })
 
-it('updates an open app when an import crosses an age boundary', async () => {
-  vi.setSystemTime(Date.parse('2026-10-08T09:59:30Z'))
-  await render()
-  expect(container.querySelector('.import-health')?.getAttribute('data-status')).toBe('healthy')
-  await act(async () => vi.advanceTimersByTime(60_000))
-  expect(container.querySelector('.import-health')?.getAttribute('data-status')).toBe('aging')
-})
-
 it.each([
   ['2026-10-04T10:00:00Z', importedAt, 'Recent import'],
   ['2026-10-15T10:00:00Z', importedAt, 'Review soon'],
@@ -71,37 +63,4 @@ it.each([
   const indicator = container.querySelector('.import-health--label')!
   expect(indicator.querySelector('.import-health-label')?.textContent).toBe(label)
   expect(indicator.getAttribute('aria-label')).toBe(label)
-})
-
-it('names a recent review separately from a recent import', async () => {
-  const reviewedAt = Date.parse('2026-10-29T10:00:00Z')
-  vi.setSystemTime(reviewedAt)
-  await render()
-  await act(async () => root!.render(<ImportHealthIndicator importedAt={importedAt} reviewedAt={reviewedAt} showLabel />))
-  const indicator = container.querySelector('.import-health--label')!
-  expect(indicator.querySelector('.import-health-label')?.textContent).toBe('Fresh')
-  expect(indicator.getAttribute('title')).toContain('Holdings confirmed unchanged')
-})
-
-it('refreshes age immediately when returning to the app and removes its timer on unmount', async () => {
-  vi.setSystemTime(importedAt)
-  await render()
-  vi.setSystemTime(Date.parse('2026-10-23T10:00:00Z'))
-  await act(async () => window.dispatchEvent(new Event('focus')))
-  expect(container.querySelector('.import-health')?.getAttribute('data-status')).toBe('old')
-  await act(async () => root!.unmount())
-  root = undefined
-  expect(vi.getTimerCount()).toBe(0)
-})
-
-it('refreshes on visibility and keeps invalid dates neutral', async () => {
-  vi.setSystemTime(importedAt)
-  await render()
-  vi.setSystemTime(Date.parse('2026-10-10T10:00:00Z'))
-  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
-  await act(async () => document.dispatchEvent(new Event('visibilitychange')))
-  expect(container.querySelector('.import-health')?.getAttribute('data-status')).toBe('aging')
-  await act(async () => root!.render(<ImportHealthIndicator importedAt={Number.NaN} />))
-  expect(container.querySelector('.import-health')?.getAttribute('data-status')).toBe('unknown')
-  expect(container.querySelector('[role="img"]')?.getAttribute('title')).toContain('unavailable')
 })

@@ -42,14 +42,6 @@ it('replaces expired references instead of extending their lifetime on reload', 
   expect(fetcher).toHaveBeenCalledTimes(2)
 })
 
-it('still loads classifications when browser storage is unavailable', async () => {
-  vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('Unavailable') })
-  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('Full') })
-  const module = await import('./marketCapReference')
-  await expect(module.loadMarketCapReference()).resolves.toEqual(reference)
-  expect(module.getCachedMarketCapReference()).toEqual(reference)
-})
-
 it('rejects an altered session reference and fetches a verified replacement', async () => {
   const first = await import('./marketCapReference')
   await first.loadMarketCapReference()

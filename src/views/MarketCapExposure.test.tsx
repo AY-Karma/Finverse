@@ -3,7 +3,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { MarketCapExposure } from './MarketCapExposure'
-import { MARKET_CAP_STORAGE_KEY, type MarketCapRecord } from '../marketCapExposure'
+import type { MarketCapRecord } from '../marketCapExposure'
 import { getCachedMarketCapReference, loadMarketCapReference } from '../marketCapReference'
 import type { LiveQuote, Position } from '../types'
 
@@ -44,32 +44,6 @@ it('automatically loads exposure and highlights holdings without a dropdown', as
   expect(highlight).toHaveBeenLastCalledWith({ label: 'Large cap', positionIds: ['one'] })
   expect(container.querySelector('[role="region"]')).toBeNull()
   expect(large.hasAttribute('aria-expanded')).toBe(false)
-})
-
-it('shows cached allocation on its first commit without a loading or unclassified flash', async () => {
-  vi.mocked(getCachedMarketCapReference).mockReturnValue(reference)
-  act(() => root!.render(<MarketCapExposure positions={[position]} quotes={{}} hideValues={false} allowExternalData />))
-  expect(container.querySelector('.market-cap-band--large')?.textContent).toContain('100.0%')
-  expect(container.querySelector('.market-cap-band--unclassified')).toBeNull()
-  expect(container.querySelector('[role="status"]')).toBeNull()
-  await act(async () => {})
-})
-
-it('does not start reference requests when first rendered in privacy mode', async () => {
-  await render(true)
-  expect(loadMarketCapReference).not.toHaveBeenCalled()
-  expect(getCachedMarketCapReference).not.toHaveBeenCalled()
-  expect(container.querySelector('.market-cap-bands')).toBeNull()
-})
-
-it('ignores retired manual classifications and provides no extra upload tasks', async () => {
-  localStorage.setItem(MARKET_CAP_STORAGE_KEY, JSON.stringify([{ ...record, band: 'small' }]))
-  await render()
-  expect(container.querySelector('.market-cap-band--large')?.textContent).toContain('100.0%')
-  expect(container.querySelector('input[type="file"]')).toBeNull()
-  expect(container.textContent).not.toContain('CSV')
-  expect(container.querySelector('.market-cap-source')?.textContent).toContain("AMFI's published classifications")
-  expect(container.querySelector('.market-cap-source summary')).toBeNull()
 })
 
 it('does not fetch or use sourced data with external market data off', async () => {

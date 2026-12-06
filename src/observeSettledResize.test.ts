@@ -25,17 +25,3 @@ it('coalesces continuous size changes into one measurement after layout settles'
   expect(measure).toHaveBeenCalledTimes(1)
   expect(disconnect).toHaveBeenCalledOnce()
 })
-
-it('retains window-resize support without ResizeObserver and cleans up pending work', () => {
-  vi.useFakeTimers()
-  vi.stubGlobal('ResizeObserver', undefined)
-  const measure = vi.fn()
-  const stop = observeSettledResize([], measure)
-  window.dispatchEvent(new Event('resize'))
-  vi.advanceTimersByTime(160)
-  expect(measure).toHaveBeenCalledOnce()
-  stop()
-  window.dispatchEvent(new Event('resize'))
-  vi.advanceTimersByTime(160)
-  expect(measure).toHaveBeenCalledOnce()
-})

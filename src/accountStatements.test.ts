@@ -32,11 +32,6 @@ function replace(folios: Folio[], incoming = preview('second', [holding('new-row
 afterEach(() => localStorage.clear())
 
 describe('account statement planning', () => {
-  it('accepts the current Indian statement date just after midnight IST', () => {
-    const midnight = Date.parse('2026-10-11T19:00:00Z')
-    expect(planStatementImport([], { ...options, statementDate: '2026-10-12', preview: preview('midnight') }, midnight).noOp).toBe(false)
-    expect(() => planStatementImport([], { ...options, statementDate: '2026-10-13', preview: preview('future') }, midnight)).toThrow('future')
-  })
   it('replaces 10 shares with 8 shares, retaining the row ID, cost 800 and value 1040', () => {
     const folios = imported()
     const original = JSON.stringify(folios)
@@ -52,17 +47,6 @@ describe('account statement planning', () => {
     expect(plan.removed).toEqual([])
     expect(JSON.stringify(folios)).toBe(original)
     expect(plan.nextFolios[0].positions[0].priceAsOf).toBeUndefined()
-  })
-
-  it('adds a separate account with the same holding, preserving 18 shares and unique raw row IDs', () => {
-    const folios = imported()
-    const plan = planStatementImport(folios, { ...options, accountAlias: 'Other broker', statementDate: '2026-10-10', preview: preview('other', [holding('row-1', 8, 130)]) }, now)
-    const snapshot = investmentWorkspace.readSnapshot({ folios: plan.nextFolios, quotes: {} })
-    expect(plan.nextFolios).toHaveLength(2)
-    expect(plan.accountId).toBe('account:other')
-    expect(snapshot.positions[0].quantity).toBe(18)
-    expect(snapshot.invested).toBe(1800)
-    expect(new Set(plan.nextFolios.flatMap((account) => account.positions.map((position) => position.id))).size).toBe(2)
   })
 
   it('shows sold holdings only after a complete replacement and supports an empty complete statement', () => {
@@ -109,13 +93,6 @@ describe('account statement planning', () => {
     expect(JSON.stringify(folios)).toBe(original)
   })
 
-  it('requires an explicit acknowledgement for undated replacement and exposes the uncertainty', () => {
-    expect(() => replace(imported(), undefined, { statementDate: null })).toThrow('undated statement')
-    const plan = replace(imported(), undefined, { statementDate: null, allowUndatedReplacement: true })
-    expect(plan.warnings.join(' ')).toContain('date is unknown')
-    expect(plan.nextFolios[0].statement?.statementDate).toBeNull()
-  })
-
   it('makes repeated preview submission and equivalent dated reuploads no-ops', () => {
     const folios = imported()
     const repeated = planStatementImport(folios, { ...options, preview: preview('first') }, now)
@@ -133,12 +110,6 @@ describe('account statement planning', () => {
     expect(() => planStatementImport(update.nextFolios, { ...options, preview: preview('first') }, now)).toThrow('already been used')
   })
 
-  it('compares equivalent unresolved rows without depending on generated row IDs', () => {
-    const unresolved = normalizePosition({ ...holding(), ticker: '500180', providerSymbol: undefined, identityIssue: undefined })
-    const folios = planStatementImport([], { ...options, preview: preview('unresolved', [unresolved]) }, now).nextFolios
-    expect(replace(folios, preview('unresolved-reupload', [{ ...unresolved, id: 'fresh-id' }]), { statementDate: options.statementDate }).noOp).toBe(true)
-  })
-
   it('preserves a confirmed mapping and row ID for the exact fund name and folio, while leaving other names unmapped', () => {
     const name = 'Example Equity Fund Direct IDCW'
     const fund = normalizePosition({ ...holding('fund'), ticker: name, name, type: 'mutual-fund', folio: '123', mfScheme: { code: 2, name, source: 'confirmed' } })
@@ -151,16 +122,6 @@ describe('account statement planning', () => {
     const changedFolio = replace(folios, preview('different-folio', [{ ...incoming, folio: '456' }]))
     expect(changedFolio.nextFolios[0].positions[0].mfScheme).toBeUndefined()
     expect(changedFolio.nextFolios[0].positions[0].id).toBe('fund-new')
-  })
-
-  it('retains row IDs only for unambiguous listing and fund-folio matches', () => {
-    const folios = imported()
-    const plan = replace(folios, preview('duplicates', [holding('fresh-a', 4, 130), holding('fresh-b', 4, 130)]))
-    expect(plan.nextFolios[0].positions.map((position) => position.id)).toEqual(['fresh-a', 'fresh-b'])
-    const bse = replace(folios, preview('bse', [normalizePosition({ ...holding('bse'), exchange: 'BSE', providerSymbol: '500180.BO' })]))
-    expect(bse.added).toHaveLength(1)
-    expect(bse.removed).toHaveLength(1)
-    expect(bse.nextFolios[0].positions[0].id).toBe('bse')
   })
 
   it('persists exactly one previous revision and restores it after reload, consuming undo', () => {

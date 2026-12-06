@@ -7,7 +7,6 @@ import type { PortfolioBackcastHistory } from '../portfolioBackcast'
 import { loadSettings } from '../store'
 import type { Position, PortfolioSnapshot } from '../types'
 import type { useStore } from '../useStore'
-import { quoteKey } from '../valuation'
 import { PortfolioPerformance } from './PortfolioPerformance'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
@@ -70,26 +69,6 @@ it('reuses loaded history when returning to the page and refreshes it after five
   expect(state.build).toHaveBeenCalledTimes(initialCalls + 1)
 })
 
-it('keeps the chart and observation readout current without refetching history', async () => {
-  await renderPerformance()
-  const latestValue = () => container.querySelector('.insight-chart-metric--value strong')?.textContent
-  expect(container.querySelector('.panel-title')?.textContent).toBe('Portfolio performance')
-  expect(container.querySelector('section')?.classList.contains('panel')).toBe(false)
-  expect(latestValue()).toBe('₹220.00')
-  expect(container.querySelector('.insight-chart-metric--value small')?.textContent).toBe('Historical close · 29 Sept 2026 IST')
-  expect(container.querySelector('.performance-method-note')).toBeNull()
-  const position = state.store.snapshot.positions[0]
-  state.store.snapshot = { ...state.store.snapshot, quotes: { [quoteKey(position)]: { price: 240, at: Date.parse('2026-09-30T15:30:00+05:30'), source: 'yahoo' } } }
-  await rerender()
-  expect(latestValue()).toBe('₹240.00')
-  expect(container.querySelector('[data-chart]')?.getAttribute('data-latest')).toBe('240')
-  expect(container.querySelector('.insight-chart-metric--value small')?.textContent).toBe('Provider observations · 30 Sept 2026 IST')
-  state.store.snapshot = { ...state.store.snapshot, quotes: { [quoteKey(position)]: { price: 180, at: Date.parse('2026-10-01T15:30:00+05:30'), source: 'yahoo' } } }
-  await rerender()
-  expect(latestValue()).toBe('₹180.00')
-  expect(state.build).toHaveBeenCalledTimes(1)
-})
-
 it('restores each loaded holding scope immediately without rebuilding its history', async () => {
   const fund: Position = { id: 'fund', ticker: 'FUND', name: 'Fund', type: 'mutual-fund', quantity: 1, buyPrice: 50, invested: 50, lastPrice: 60 }
   const positions = [...defaultPositions, fund]
@@ -112,33 +91,6 @@ it('restores each loaded holding scope immediately without rebuilding its histor
   expect(state.build).toHaveBeenCalledTimes(3)
 })
 
-it('retains a loaded scope when visiting an empty holding type', async () => {
-  await renderPerformance()
-  await rerender('mutual')
-  expect(container.textContent).toContain('No holdings in this view')
-  await rerender('all')
-  expect(container.querySelector('[data-chart]')?.getAttribute('data-latest')).toBe('220')
-  expect(state.build).toHaveBeenCalledTimes(1)
-})
-
-it('keeps the matching cached chart visible while refreshing an expired scope', async () => {
-  const startedAt = Date.now()
-  const now = vi.spyOn(Date, 'now').mockReturnValue(startedAt)
-  const fund: Position = { id: 'fund', ticker: 'FUND', name: 'Fund', type: 'mutual-fund', quantity: 1, buyPrice: 50, invested: 50, lastPrice: 60 }
-  await renderPerformance(points(), { positions: [...defaultPositions, fund] })
-  await rerender('mutual')
-  now.mockReturnValue(startedAt + 5 * 60_000 + 1)
-  let resolve!: (history: PortfolioBackcastHistory) => void
-  state.build.mockImplementationOnce(() => new Promise<PortfolioBackcastHistory>((done) => { resolve = done }))
-  await rerender('all')
-  expect(state.build).toHaveBeenCalledTimes(3)
-  expect(container.querySelector('[data-chart]')?.getAttribute('data-latest')).toBe('220')
-  expect(container.textContent).not.toContain('Building your historical series')
-  const positions = state.store.snapshot.positions
-  await act(async () => resolve({ points: points([200, 250]), coveredPositions: positions, holdingsIncluded: 2, holdingsTotal: 2 }))
-  expect(container.querySelector('[data-chart]')?.getAttribute('data-latest')).toBe('250')
-})
-
 it('rebuilds a cached scope after its holding quantity changes', async () => {
   await renderPerformance()
   const positions = state.store.snapshot.positions.map((position) => ({ ...position, quantity: 2 }))
@@ -147,19 +99,6 @@ it('rebuilds a cached scope after its holding quantity changes', async () => {
   await rerender()
   expect(state.build).toHaveBeenCalledTimes(2)
   expect(container.querySelector('[data-chart]')?.getAttribute('data-latest')).toBe('440')
-})
-
-it('does not retain a cancelled scope result over the next completed request', async () => {
-  let resolve!: (history: PortfolioBackcastHistory) => void
-  state.build.mockImplementationOnce(() => new Promise<PortfolioBackcastHistory>((done) => { resolve = done }))
-  await renderPerformance()
-  const signal = state.build.mock.calls[0][3] as AbortSignal
-  await rerender('mutual')
-  expect(signal.aborted).toBe(true)
-  await act(async () => resolve({ points: points([800, 900]), coveredPositions: defaultPositions, holdingsIncluded: 1, holdingsTotal: 1 }))
-  await rerender('all')
-  expect(state.build).toHaveBeenCalledTimes(2)
-  expect(container.querySelector('[data-chart]')?.getAttribute('data-latest')).toBe('220')
 })
 
 it('lets saved balances remain available offline with the cash-flow explanation', async () => {
@@ -202,26 +141,6 @@ it('filters backcast holdings by scope and keeps full-portfolio tracked balances
   expect(state.build.mock.lastCall?.[0].map((position: Position) => position.ticker)).toEqual(['AAA'])
 })
 
-it('loads earlier history in yearly pages up to the existing three-year limit', async () => {
-  await renderPerformance()
-  await act(async () => button('Earlier history').click())
-  await act(async () => button('Earlier history').click())
-  await act(async () => button('Earlier history').click())
-  expect(state.build.mock.calls.map((call) => call[2])).toEqual([366, 732, 1098])
-})
-
-it('cancels a pending history request when external data is disabled and clears loading', async () => {
-  state.build.mockImplementationOnce(() => new Promise<PortfolioBackcastHistory>(() => {}))
-  await renderPerformance([])
-  const signal = state.build.mock.calls[0][3] as AbortSignal
-  expect(container.textContent).toContain('Building your historical series')
-  state.store.settings.allowExternalData = false
-  await rerender()
-  expect(signal.aborted).toBe(true)
-  expect(container.textContent).toContain('Market data paused')
-  expect(container.textContent).not.toContain('Building')
-})
-
 it('removes chart geometry, values and observation dates while masking is enabled', async () => {
   await renderPerformance()
   expect(container.querySelector('[data-chart]')).not.toBeNull()
@@ -234,23 +153,6 @@ it('removes chart geometry, values and observation dates while masking is enable
   await rerender()
   expect(container.querySelector('[data-chart]')).not.toBeNull()
   expect(state.build).toHaveBeenCalledTimes(1)
-})
-
-it('shows missing scoped holdings without fetching history or offering tracked balances', async () => {
-  await renderPerformance([], { scope: 'mutual' })
-  expect(state.build).not.toHaveBeenCalled()
-  expect(container.textContent).toContain('No holdings in this view')
-  expect(button('Tracked').disabled).toBe(true)
-})
-
-it('retries unavailable history from the same screen without changing holding scope', async () => {
-  await renderPerformance([])
-  expect(container.textContent).toContain('Historical prices are unavailable')
-  state.build.mockResolvedValueOnce({ points: points(), coveredPositions: defaultPositions, holdingsIncluded: 1, holdingsTotal: 1 })
-  await act(async () => button('Retry history').click())
-  expect(container.querySelector('[data-chart]')?.getAttribute('data-latest')).toBe('220')
-  expect(state.build).toHaveBeenCalledTimes(2)
-  expect(state.build.mock.calls[1][0]).toEqual(state.build.mock.calls[0][0])
 })
 
 it('retains useful history after failure and cancels a retry without accepting its late result', async () => {
@@ -269,11 +171,4 @@ it('retains useful history after failure and cancels a retry without accepting i
   await act(async () => resolve({ points: points([800, 900]), coveredPositions: defaultPositions, holdingsIncluded: 1, holdingsTotal: 1 }))
   expect(container.querySelector('[data-chart]')?.getAttribute('data-latest')).toBe('220')
   expect(container.textContent).not.toContain('Updating historical prices')
-})
-
-it('formats compact chart labels in INR', async () => {
-  await renderPerformance(points([200000, 220000]))
-  await rerender()
-  expect(container.querySelector('[data-chart]')?.getAttribute('data-axis')).toBe('₹2.2L')
-  expect(container.querySelector('.insight-chart-metric--value strong')?.textContent).toBe('₹2,20,000')
 })

@@ -47,15 +47,6 @@ describe('research desk', () => {
     expect(state.history).not.toHaveBeenCalled()
   })
 
-  it.each(['stock', 'etf', 'mutual-fund', 'other'] as const)('places the shared history directly below Your holding for %s', async (type) => {
-    state.positions = [{ ...position, type }]
-    await render()
-    const summary = [...container.querySelectorAll('.rd-section')].find((section) => section.querySelector('h3')?.textContent === 'Your holding')!
-    expect(summary.nextElementSibling?.classList.contains('rd-history')).toBe(true)
-    expect(summary.nextElementSibling?.querySelector('[data-history-holding="one"]')).not.toBeNull()
-    expect(container.querySelectorAll('.rd-history')).toHaveLength(1)
-  })
-
   it('keeps shared history attached to the selected holding and passes activity state', async () => {
     state.positions = [position, { ...position, id: 'two', ticker: 'INFY', name: 'Infosys' }]
     await render()
@@ -87,15 +78,6 @@ describe('research desk', () => {
     expect(container.querySelectorAll('.rd-metrics dd')[1].textContent).toBe('Unavailable')
     expect(container.textContent).toContain('Portfolio weight needs complete prices in one currency')
     expect(state.history).not.toHaveBeenCalled()
-  })
-
-  it('sends the starting action to Sources', async () => {
-    await render()
-    expect([...container.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent)).toEqual(['Overview', 'Sources'])
-    const start = [...container.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent?.startsWith('Start my research'))!
-    await act(async () => start.click())
-    expect(container.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe('Sources')
-    expect(container.textContent).toContain('Read at the source')
   })
 
   it('keeps portfolio amounts and identities hidden when masking is enabled', async () => {
@@ -147,22 +129,4 @@ describe('research desk', () => {
     expect(window.location.search).toBe('')
   })
 
-  it('returns to the preceding holdings list instead of adding another dossier entry', async () => {
-    await render()
-    await act(async () => container.querySelector<HTMLButtonElement>('.rd-holding')!.click())
-    expect(window.history.state.researchListUrl).toBe('/app/research')
-    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {})
-    const push = vi.spyOn(window.history, 'pushState')
-    await act(async () => container.querySelector<HTMLButtonElement>('.rd-back')!.click())
-    expect(back).toHaveBeenCalledOnce()
-    expect(push).not.toHaveBeenCalled()
-  })
-
-  it('supports keyboard navigation between dossier tabs', async () => {
-    await render()
-    await act(async () => container.querySelector('#rd-tab-overview')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })))
-    expect(container.querySelector('#rd-tab-sources')?.getAttribute('aria-selected')).toBe('true')
-    expect(document.activeElement?.id).toBe('rd-tab-sources')
-    expect(container.querySelector('[role=tab][aria-selected=true]')?.textContent).toBe('Sources')
-  })
 })

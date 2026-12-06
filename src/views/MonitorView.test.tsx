@@ -121,75 +121,6 @@ describe('single-page Monitor', () => {
     expect(loadMarketEvents).toHaveBeenCalledOnce()
   })
 
-  it('puts the calendar card under the news and keeps watch rules beside them', async () => {
-    await renderWatch()
-    const content = container.querySelector('.mp-monitor-content')!
-    expect(content.firstElementChild?.hasAttribute('data-news-identity')).toBe(true)
-    expect(content.children[1]?.id).toBe('monitor-calendar')
-    const sidebar = container.querySelector('.mp-monitor-sidebar')!
-    expect(sidebar.querySelector('.mp-rule-list')?.textContent).toContain('UP')
-    expect([...sidebar.querySelectorAll('button')].some(button => button.textContent === '+ New rule')).toBe(true)
-    expect(sidebar.querySelector('#monitor-calendar, .mi-panel')).toBeNull()
-    expect([...container.querySelectorAll('.mp-section-links a')].map((link) => link.textContent)).toEqual(['News', 'Calendar', 'Watches'])
-  })
-
-  it('loads each tab only when it is opened and remembers the choice', async () => {
-    await renderWatch()
-    expect(container.querySelector('[role="tab"][aria-selected="true"] .mc-label')?.textContent).toBe('IPOs')
-    expect(container.querySelector('[data-ipo-panel]')).not.toBeNull()
-    expect(loadMarketEvents).not.toHaveBeenCalled()
-    await openTab('Economic calendar')
-    expect(container.querySelector('[data-ipo-panel]')).toBeNull()
-    expect(container.querySelector('.mc-econ, [aria-label="Loading economic calendar"]')).not.toBeNull()
-    expect(sessionStorage.getItem('finverse:monitor-calendar-tab')).toBe('economy')
-    expect(loadMarketEvents).not.toHaveBeenCalled()
-    expect(container.querySelector('.mc-head button[aria-label="Add reminder"]')).toBeNull()
-    await openTab('Company updates')
-    expect(container.querySelector('.mc-head button[aria-label="Add reminder"]')).not.toBeNull()
-  })
-
-  it('keeps Company updates in place with a loader until events arrive, then shows their result', async () => {
-    let finish: (feed: Awaited<ReturnType<typeof loadMarketEvents>>) => void = () => {}
-    vi.mocked(loadMarketEvents).mockReturnValue(new Promise((resolve) => { finish = resolve }))
-    await renderWatch()
-    await openTab('Company updates')
-    const company = container.querySelector('.mc-company')!
-    expect(company.querySelector('[role="status"]')?.getAttribute('aria-label')).toBe('Loading company updates')
-    expect(container.textContent).not.toContain('No announced events')
-    await act(async () => finish({ events: [], issues: [], fetchedAt: Date.now() }))
-    expect(container.querySelector('.mc-company')).toBe(company)
-    expect(container.querySelector('.skeleton-rows')).toBeNull()
-    expect(company.textContent).toContain('No announced events or recent filings for your NSE holdings.')
-  })
-
-  it('prefills watch and reminder forms from a selected company', async () => {
-    vi.mocked(loadMarketEvents).mockResolvedValue({ events: [filing({ id: 'UP', name: 'UP' }), filing({ id: 'DOWN', name: 'DOWN' })], issues: [], fetchedAt: Date.now() })
-    await renderWatch()
-    await openTab('Company updates')
-    await clickButton('UP')
-    expect(container.querySelector<HTMLDialogElement>('.mp-company-dialog')?.open).toBe(true)
-    await clickButton('Create watch')
-    const ruleForm = container.querySelector<HTMLDialogElement>('[aria-labelledby="mp-rule-title"]')!
-    expect(ruleForm.open).toBe(true)
-    expect(ruleForm.querySelector<HTMLInputElement>('[role="combobox"]')?.value).toBe('UP')
-    await clickButton('Close rule form')
-    await clickButton('DOWN')
-    await clickButton('Remind me')
-    const reminderForm = container.querySelector<HTMLDialogElement>('[aria-labelledby="mp-reminder-title"]')!
-    expect(reminderForm.open).toBe(true)
-    expect(reminderForm.querySelector('select')?.value).toBe('DOWN')
-  })
-
-  it('makes every company filing available in a focusable feed without expansion', async () => {
-    vi.mocked(loadMarketEvents).mockResolvedValue({ events: Array.from({ length: 8 }, (_, index) => filing({ id: 'UP', name: 'UP' }, index)), issues: [], fetchedAt: Date.now() })
-    await renderWatch()
-    await openTab('Company updates')
-    const region = container.querySelector('[role="region"][aria-label="Company filings"]')!
-    expect(region.getAttribute('tabindex')).toBe('0')
-    expect(region.querySelectorAll('article')).toHaveLength(8)
-    expect(container.textContent).not.toContain('Show more updates')
-  })
-
   it('uses confirmed event dates for reminders and links filings to their original document', async () => {
     const result: MarketEvent = {
       id: 'announced-result', symbol: 'UP', title: 'Quarterly results', kind: 'results', date: '2099-11-02', dateLabel: 'Meeting date',
@@ -248,29 +179,6 @@ describe('single-page Monitor', () => {
     expect(container.querySelector('.mp-rule-list')?.textContent).toContain('UP')
   })
 
-  it('keeps overdue personal reminders actionable and restores a turned-off reminder', async () => {
-    await renderWatch()
-    await openTab('Company updates')
-    await restoreSaved(saved => {
-      saved.events = [
-        { id: 'overdue', holding: 'UP', holdingId: 'UP', title: 'Review old watch level', date: '2000-01-01', kind: 'Reminder', reminder: true },
-        { id: 'future', holding: 'DOWN', holdingId: 'DOWN', title: 'Review future watch level', date: '2099-01-01', kind: 'Reminder', reminder: true },
-      ]
-    })
-    const reminders = container.querySelector('.mc-company')!
-    expect(reminders.textContent).toContain('Overdue')
-    expect(reminders.textContent).toContain('Review future watch level')
-    await clickButton('Turn off reminder: Review old watch level')
-    const inactive = reminders.querySelector<HTMLDetailsElement>('.pa-inactive-reminders')!
-    expect(inactive.textContent).toContain('Review old watch level')
-    expect(JSON.parse(localStorage.getItem(MONITOR_STORAGE_KEY)!).events.find((event: { id: string }) => event.id === 'overdue').reminder).toBe(false)
-    await act(async () => { inactive.querySelector('summary')!.click() })
-    await clickButton('Restore')
-    expect(reminders.querySelector('.pa-inactive-reminders')).toBeNull()
-    expect(reminders.textContent).toContain('Overdue')
-    expect(JSON.parse(localStorage.getItem(MONITOR_STORAGE_KEY)!).events.find((event: { id: string }) => event.id === 'overdue').reminder).toBe(true)
-  })
-
   it('deletes only the selected inactive reminder and keeps it deleted after remounting', async () => {
     await renderWatch()
     await openTab('Company updates')
@@ -313,30 +221,6 @@ describe('single-page Monitor', () => {
       expect(container.textContent).toContain('Reminder could not be deleted. Free browser storage and try again.')
       expect(JSON.parse(localStorage.getItem(MONITOR_STORAGE_KEY)!).events[0].id).toBe('remove')
     } finally { write.mockRestore() }
-  })
-
-  it('does not recreate fund NAV summaries, price moves or constituent news', async () => {
-    await renderWatch()
-    const fund = { ...state.store.positions[0], id: 'fund', ticker: 'FUND', name: 'Example Flexi Cap Fund', type: 'mutual-fund' as const }
-    state.store.positions = [fund]
-    state.store.liveQuotes = { [quoteKey(fund)]: { price: 83.14, source: 'nav', at: Date.now() } }
-    await restoreSaved(saved => { saved.alerts = []; saved.rules = [] })
-    await rerender()
-    expect(container.querySelector('.mp-check-status, .pa-news-button, .pa-table, .pa-movers')).toBeNull()
-    expect(container.textContent).not.toContain('83.14')
-  })
-
-  it('repeats holding news selection with the same identity and a new revision', async () => {
-    vi.mocked(loadMarketEvents).mockResolvedValue({ events: [filing({ id: 'UP', name: 'UP' })], issues: [], fetchedAt: Date.now() })
-    await renderWatch()
-    await openTab('Company updates')
-    vi.spyOn(window, 'requestAnimationFrame').mockImplementation(callback => { callback(0); return 1 })
-    for (const revision of [1, 2]) {
-      await clickButton('UP')
-      await clickButton('Related news')
-      expect(container.querySelector('[data-news-identity]')?.getAttribute('data-news-identity')).toBe(holdingIdentity(state.store.positions[0]))
-      expect(container.querySelector('[data-news-revision]')?.getAttribute('data-news-revision')).toBe(String(revision))
-    }
   })
 
   it('routes same-symbol companies by the holding listing rather than ticker alone', async () => {

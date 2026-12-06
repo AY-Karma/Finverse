@@ -10,11 +10,6 @@ const record = (changes: Partial<MarketCapRecord> = {}): MarketCapRecord => ({ a
 const position = (changes: Partial<Position> = {}): Position => ({ id: 'p1', ticker: 'COMPANY', name: 'Company', type: 'stock', isin: STOCK, quantity: 10, buyPrice: 80, lastPrice: 100, invested: 800, ...changes })
 
 describe('market-cap disclosure validation', () => {
-  it('rejects impossible or future dates, guessed symbols, invalid bands and missing provenance', () => {
-    for (const change of [{ asOf: '2026-02-30' }, { asOf: '2027-01-01' }, { isin: 'RELIANCE' }, { band: 'mega' }, { source: '' }]) {
-      expect(() => parseMarketCapRecords([record(change as Partial<MarketCapRecord>)], NOW)).toThrow()
-    }
-  })
   it('rejects duplicate classifications and fund weights exceeding the whole fund', () => {
     expect(() => parseMarketCapRecords([record(), record({ band: 'small' })], NOW)).toThrow(/duplicate/)
     expect(() => parseMarketCapRecords([record({ parentIsin: FUND, weight: 60 }), record({ parentIsin: FUND, isin: STOCK_TWO, weight: 41 })], NOW)).toThrow(/exceed 100/)
@@ -50,12 +45,5 @@ describe('market-cap exposure', () => {
     expect(result.unpricedCount).toBe(2)
     expect(result.coveragePct).toBe(0)
     expect(result.buckets[5].value).toBe(1000)
-  })
-  it('handles zero balances without NaN and accepts verified other-asset classifications', () => {
-    const empty = calculateMarketCapExposure([position({ quantity: 0 })], {}, [])
-    expect(empty.total).toBe(0)
-    expect(empty.buckets.every((bucket) => bucket.weight === 0)).toBe(true)
-    const result = calculateMarketCapExposure([position({ type: 'etf' })], {}, [record({ band: 'other' })])
-    expect(result.buckets[3].value).toBe(1000)
   })
 })

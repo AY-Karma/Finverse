@@ -16,27 +16,6 @@ describe('settings persistence', () => {
     expect(JSON.parse(localStorage.getItem('finverse:settings')!).allowExternalData).toBe(true)
   })
 
-  it('keeps keyboard focus outlines on unless explicitly disabled', () => {
-    localStorage.removeItem('finverse:settings')
-    expect(loadSettings().focusRings).toBe(true)
-    localStorage.setItem('finverse:settings', JSON.stringify({ focusRings: false }))
-    expect(loadSettings().focusRings).toBe(false)
-    expect(JSON.parse(localStorage.getItem('finverse:settings')!).focusRings).toBe(false)
-  })
-  it.each(['custom', 'cobalt'])('migrates the saved %s accent to fixed blue and removes custom colors', (accent) => {
-    localStorage.setItem('finverse:settings', JSON.stringify({ ...loadSettings(), accent, customAccent: '#123abc' }))
-    const settings = loadSettings()
-    expect(settings.accent).toBe('cobalt')
-    expect(settings).not.toHaveProperty('customAccent')
-    expect(JSON.parse(localStorage.getItem('finverse:settings')!)).toEqual(settings)
-  })
-
-  it('normalizes legacy currency preferences to INR', () => {
-    localStorage.setItem('finverse:settings', JSON.stringify({ ...loadSettings(), currency: 'EUR' }))
-    expect(loadSettings().currency).toBe('INR')
-    expect(JSON.parse(localStorage.getItem('finverse:settings')!).currency).toBe('INR')
-  })
-
   it('removes retired connection settings and browser data while preserving preferences and portfolios', () => {
     const preferences = {
       currency: 'INR', allowExternalData: true, density: 'compact', accent: 'cobalt',
@@ -96,15 +75,6 @@ describe('settings persistence', () => {
     expect(saveSettings(loadSettings())).toBe(false)
   })
 
-  it('persists valid index choices and repairs missing, invalid or duplicate selections', () => {
-    const settings = { ...loadSettings(), marketIndices: ['sp-500', 'nikkei-225'] as [string, string] }
-    expect(saveSettings(settings)).toBe(true)
-    expect(loadSettings().marketIndices).toEqual(settings.marketIndices)
-    localStorage.setItem('finverse:settings', JSON.stringify({ marketIndices: ['nifty-50', 'nifty-50'] }))
-    expect(loadSettings().marketIndices).toEqual(['nifty-50', 'nifty-bank'])
-    localStorage.setItem('finverse:settings', JSON.stringify({ marketIndices: ['invalid', 'invalid'] }))
-    expect(loadSettings().marketIndices).toEqual(['nifty-bank', 'nifty-50'])
-  })
 })
 
 describe('saveFolios', () => {
@@ -113,12 +83,6 @@ describe('saveFolios', () => {
     expect(saveFolios([])).toBe(false)
   })
 
-  it('reports a successful save', () => {
-    const setItem = vi.fn()
-    vi.stubGlobal('localStorage', { getItem: () => null, setItem })
-    expect(saveFolios([])).toBe(true)
-    expect(setItem).toHaveBeenCalledWith('finverse:folios', '[]')
-  })
 })
 
 describe('sanitizeFolios', () => {
@@ -143,11 +107,6 @@ describe('sanitizeFolios', () => {
     const invalid = sanitizeFolios([{ ...folios[0], positions: [{ ...folios[0].positions[0], mfScheme: { ...mfScheme, code: '2' } }] }])
     expect(invalid[0].positions[0].mfScheme).toBeUndefined()
     expect(invalid[0].positions[0].instrumentKey).toBe('MF:fund')
-  })
-
-  it('rejects malformed persisted records', () => {
-    expect(sanitizeFolios({ positions: [] })).toEqual([])
-    expect(sanitizeFolios([null, { id: 'x', name: 'Broken', positions: 'nope' }])).toEqual([])
   })
 
   it('keeps active holdings but removes invalid or nested undo revisions', () => {

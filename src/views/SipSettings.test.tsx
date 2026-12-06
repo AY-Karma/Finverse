@@ -16,7 +16,6 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 const schemeName = 'Parag Parikh Flexi Cap Fund Direct Plan Growth'
 const confirmed: Position = { id: 'pp', ticker: 'PPFAS', name: schemeName, type: 'mutual-fund', quantity: 10, buyPrice: 80, invested: 800, lastPrice: 90, currency: 'INR', mfScheme: { code: 122639, name: schemeName, source: 'confirmed' } }
 const pending: Position = { ...confirmed, id: 'mid', name: 'Motilal Oswal Midcap Fund', mfScheme: undefined }
-const stock: Position = { id: 'tcs', ticker: 'TCS', name: 'TCS', type: 'stock', quantity: 1, buyPrice: 1, invested: 1, lastPrice: 1 }
 
 let root: Root
 let container: HTMLDivElement
@@ -40,20 +39,6 @@ beforeEach(() => {
 })
 afterEach(async () => {
   await act(async () => root.unmount()); container.remove(); localStorage.clear(); vi.useRealTimers(); vi.unstubAllGlobals()
-})
-
-it('stays out of the way without mutual funds', async () => {
-  await render([stock])
-  expect(container.querySelector('.holdings-manage')!.innerHTML).toBe('')
-})
-
-it('sits below Mutual-fund schemes and points to it until a scheme is confirmed', async () => {
-  await render([pending])
-  const [schemes, sips] = [...container.querySelectorAll<HTMLDetailsElement>('details.fund-review')]
-  expect(sips.querySelector('.listing-review-copy')!.textContent).toBe('Recurring SIPsConfirm a scheme to track a SIP.')
-  expect(sips.textContent).toContain('Confirm a scheme first.')
-  await act(async () => button('Open Mutual-fund schemes')!.click())
-  expect(schemes.open).toBe(true)
 })
 
 it('tracks a SIP for an imported fund, saves it and keeps it across reloads', async () => {

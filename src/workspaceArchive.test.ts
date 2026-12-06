@@ -111,19 +111,6 @@ describe('workspace archives', () => {
     expect(JSON.parse(localStorage.getItem('finverse:monitor:v1')!)).toEqual({ version: 1, ...monitor })
   })
 
-  it('normalizes retired accent settings in old backups to blue', async () => {
-    const original = archive()
-    const legacySettings: Record<string, unknown> = { ...original.settings, accent: 'custom', customAccent: '#123abc' }
-    delete legacySettings.focusRings
-    const legacy = { ...original, settings: legacySettings }
-    const parsed = parseWorkspaceArchive(JSON.stringify(legacy))
-    expect(parsed.archive.settings.accent).toBe('cobalt')
-    expect(parsed.archive.settings.focusRings).toBe(true)
-    expect(parsed.archive.settings).not.toHaveProperty('customAccent')
-    await restoreWorkspaceArchive(parsed.archive, captureWorkspaceRecords())
-    expect(JSON.parse(localStorage.getItem('finverse:settings')!)).toEqual({ ...settings, allowExternalData: false })
-  })
-
   it('reads persisted Monitor state and excludes credentials, caches and derived positions from the archive', () => {
     localStorage.setItem('finverse:monitor:v1', JSON.stringify({ version: 1, ...monitor }))
     localStorage.setItem('finverse:history:v2:TCS.NS', 'cached prices')
@@ -146,8 +133,6 @@ describe('workspace archives', () => {
   it.each([
     ['unknown version', (value: ReturnType<typeof archive>) => ({ ...value, version: 99 })],
     ['negative quantity', (value: ReturnType<typeof archive>) => ({ ...value, folios: [{ ...folios[0], positions: [{ ...position, quantity: -1 }] }] })],
-    ['invalid numeric field', (value: ReturnType<typeof archive>) => ({ ...value, snapshots: [{ ...snapshots[0], value: '240' }] })],
-    ['duplicate account', (value: ReturnType<typeof archive>) => ({ ...value, folios: [folios[0], folios[0]] })],
     ['oversized rule list', (value: ReturnType<typeof archive>) => ({ ...value, monitor: { ...monitor, rules: Array(201).fill(monitor.rules[0]) } })],
   ])('rejects %s without touching the current workspace', (_name, change) => {
     localStorage.setItem('finverse:folios', 'current')

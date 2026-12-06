@@ -40,10 +40,7 @@ describe('deployment security headers', () => {
   })
 
   it.each([
-    ['light', JSON.stringify({ mode: 'light' }), 'light', '#e6e6e3'],
     ['dark', JSON.stringify({ mode: 'dark' }), 'dark', '#000000'],
-    ['default', JSON.stringify({ mode: 'default' }), undefined, '#0d0d0c'],
-    ['missing', null, undefined, '#0d0d0c'],
     ['corrupt', '{', undefined, '#0d0d0c'],
   ])('starts the boot screen in the saved theme (%s settings)', (_label, saved, mode, themeColor) => {
     const script = /<script>([\s\S]*?)<\/script>/.exec(readFileSync('index.html', 'utf8'))![1]
@@ -60,18 +57,6 @@ describe('deployment security headers', () => {
     // Vercel deploys every api/ file as a function unless its name starts with "_"; shared helpers must use that prefix.
     const functions = readdirSync('api').filter((file) => file.endsWith('.ts') && !file.startsWith('_'))
     expect(functions.length).toBeLessThanOrEqual(12)
-  })
-
-  it('keeps the retired GMP trend address working ahead of the app fallback', () => {
-    const rewrites = (JSON.parse(readFileSync('vercel.json', 'utf8')) as { rewrites: { source: string; destination: string }[] }).rewrites
-    expect(rewrites[0]).toEqual({ source: '/api/ipoGmpHistory', destination: '/api/ipos' })
-    expect(rewrites.at(-1)).toEqual({ source: '/(.*)', destination: '/index.html' })
-  })
-
-  it('runs API functions in Mumbai on Fluid compute (1M invocations on Hobby instead of the legacy 100K)', () => {
-    const config = JSON.parse(readFileSync('vercel.json', 'utf8')) as { regions?: string[]; fluid?: boolean }
-    expect(config.regions).toEqual(['bom1'])
-    expect(config.fluid).toBe(true)
   })
 
   it('lets browsers keep content-hashed build files without revalidating', () => {

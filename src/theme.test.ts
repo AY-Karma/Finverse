@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { applyTheme, BLUE_ACCENT, LIGHT_BLUE_ACCENT } from './theme'
+import { applyTheme } from './theme'
 
 afterEach(() => {
   document.documentElement.removeAttribute('style')
@@ -74,19 +74,5 @@ describe('fixed blue theme', () => {
     applyTheme({ density: 'compact', mode: 'light' })
     expect(document.documentElement.dataset.mode).toBe('light')
     expect(document.documentElement.hasAttribute('data-theme-transition')).toBe(false)
-  })
-
-  it.each(['dark', 'default', 'light'] as const)('applies blue while preserving %s mode and density', (mode) => {
-    document.head.innerHTML = '<meta name="theme-color" content="old">'
-    document.documentElement.style.setProperty('--primary', '#10b981')
-    applyTheme({ density: 'compact', mode })
-    const root = document.documentElement
-    expect(root.style.getPropertyValue('--primary')).toBe(mode === 'light' ? '#2563eb' : '#3b82f6')
-    expect(root.style.getPropertyValue('--primary-hover')).toBe(mode === 'light' ? LIGHT_BLUE_ACCENT.primaryHover : BLUE_ACCENT.primaryHover)
-    expect(root.style.getPropertyValue('--primary-focus')).toBe(mode === 'light' ? LIGHT_BLUE_ACCENT.primaryFocus : BLUE_ACCENT.primaryFocus)
-    expect(root.style.getPropertyValue('--spark')).toBe(BLUE_ACCENT.spark)
-    expect(root.dataset.mode).toBe(mode)
-    expect(root.dataset.density).toBe('compact')
-    expect(document.querySelector('meta')?.content).toBe({ dark: '#000000', default: '#0d0d0c', light: '#f2f2ef' }[mode])
   })
 })

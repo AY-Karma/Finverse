@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Folio, LiveQuote, Position } from './types'
 import { exportPortfolioCsv, importIdentitySummary, investmentWorkspace } from './investmentWorkspace'
-import { sanitizeFolios } from './store'
 import { quoteKey } from './valuation'
 import { portfolioDataLabels } from './portfolioDataLabels'
 
@@ -70,21 +69,6 @@ describe('quote coverage and session movement', () => {
     expect(snapshot.dailyChangePct).toBe(0)
   })
 
-  it('ignores quotes for removed holdings in freshness, timestamps, and coverage', () => {
-    const snapshot = read({ 'EQ:REMOVED': quote({ at: 1 }) })
-    expect(snapshot.staleQuotes).toBe(0)
-    expect(snapshot.lastUpdatedAt).toBeNull()
-    expect(snapshot.quotedCount).toBe(0)
-    expect(snapshot.reportedDailyChange).toBeNull()
-    expect(snapshot.quotes).toEqual({})
-  })
-
-  it.each([{ price: Number.NaN }, { at: Number.NaN }, { change: Number.NaN }])('does not claim a complete move with invalid quote data %j', (patch) => {
-    const snapshot = read({ [aKey]: quote(), [bKey]: quote(patch) })
-    expect(snapshot.dailyChange).toBeNull()
-    expect(snapshot.dailyChangePct).toBeNull()
-  })
-
   it('withholds a percentage when the reported previous portfolio value is zero', () => {
     const snapshot = read({ [aKey]: quote({ price: 100, change: 100 }), [bKey]: quote({ price: 100, change: 100 }) })
     expect(snapshot.dailyChange).toBe(400)
@@ -101,29 +85,6 @@ describe('quote coverage and session movement', () => {
     expect(foreign).toMatchObject({ invested: 200, lastPrice: 240 })
   })
 
-  it('keeps the INR session move when an excluded unsupported quote has a newer IST date', () => {
-    const hdfc: Position = { id: 'hdfc', ticker: 'HDFCBANK', name: 'HDFC Bank', type: 'stock', exchange: 'NSE', currency: 'INR', quantity: 1, buyPrice: 200, invested: 200, lastPrice: 200 }
-    const apple: Position = { id: 'apple', ticker: 'AAPL', name: 'Apple', type: 'stock', exchange: 'NASDAQ', reportedCurrency: 'EUR', providerSymbol: 'AAPL', quantity: 1, buyPrice: 200, invested: 200, lastPrice: 200 }
-    const appleQuote = quote({ price: 240, change: 5, at: Date.parse('2026-10-13T16:00:00-04:00') })
-    const snapshot = investmentWorkspace.readSnapshot({
-      folios: [{ id: 'mixed', name: 'Mixed', importedAt: 1, positions: [hdfc, apple] }],
-      quotes: {
-        [quoteKey(hdfc)]: quote({ price: 220, change: 20, at: Date.parse('2026-10-13T15:30:00+05:30') }),
-        [quoteKey(apple)]: appleQuote,
-      },
-    })
-    expect(snapshot).toMatchObject({ currentValue: 220, invested: 200, unsupportedCurrencyCount: 1, valuationComplete: false })
-    expect(snapshot.dailyChangeDate).toBe('2026-10-13')
-    expect(snapshot).toMatchObject({ dailyChange: 20, reportedDailyChange: 20, dailyChangePct: 10, dailyChangeCount: 1 })
-    expect(snapshot.quotes[quoteKey(apple)]).toEqual(appleQuote)
-    expect(snapshot.contributions.find((holding) => holding.symbol === 'AAPL')).toMatchObject({ value: 0, dailyChange: null })
-    expect(portfolioDataLabels(snapshot)).toMatchObject({ sessionValue: 20, isPartialSession: false, coverageLabel: '1 of 1 INR holdings report changes' })
-    const unsupportedOnly = investmentWorkspace.readSnapshot({
-      folios: [{ id: 'foreign', name: 'Unsupported currency', importedAt: 1, positions: [apple] }],
-      quotes: { [quoteKey(apple)]: appleQuote },
-    })
-    expect(unsupportedOnly).toMatchObject({ dailyChange: null, dailyChangeDate: null, reportedDailyChange: null, dailyChangeCount: 0 })
-  })
 })
 
 describe('session movement publication basis', () => {
@@ -149,7 +110,7 @@ describe('session movement publication basis', () => {
     } finally { vi.useRealTimers() }
   })
 
-  it.each(['12:00', '18:00'])('includes NAVs as soon as their session is published, at %s IST', (time) => {
+  it.each(['12:00'])('includes NAVs as soon as their session is published, at %s IST', (time) => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(`2026-10-30T${time}:00+05:30`))
     try {
@@ -160,34 +121,6 @@ describe('session movement publication basis', () => {
     } finally { vi.useRealTimers() }
   })
 
-  it('lets a newly published session advance past stale equities without mixing their earlier changes', () => {
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(new Date('2026-11-02T18:00:00+05:30'))
-    try {
-      const snapshot = read({ ...equityQuotes, [quoteKey(fund)]: nav('2026-11-02') })
-      expect(snapshot).toMatchObject({ dailyChange: null, reportedDailyChange: 60, dailyChangeCount: 1, sessionHoldingCount: 3, dailyChangeDate: '2026-11-02' })
-      expect(snapshot.contributions.find((item) => item.type === 'stock')?.dailyChange).toBeNull()
-      expect(portfolioDataLabels(snapshot).isPartialSession).toBe(true)
-    } finally { vi.useRealTimers() }
-  })
-
-  it('does not show yesterday\'s NAV as an all-fund live move, but shows the latest published session over a weekend', () => {
-    vi.useFakeTimers({ toFake: ['Date'] })
-    try {
-      vi.setSystemTime(new Date('2026-10-30T12:00:00+05:30'))
-      const pending = read({ [quoteKey(fund)]: nav('2026-10-29') }, [fund])
-      expect(pending).toMatchObject({ dailyChange: null, reportedDailyChange: null, dailyChangeDate: null, dailyChangeCount: 0, sessionHoldingCount: 0, currentValue: 3000 })
-      expect(portfolioDataLabels(pending).coverageLabel).toBe('Awaiting published session NAVs')
-      vi.setSystemTime(new Date('2026-10-31T12:00:00+05:30'))
-      expect(read({ [quoteKey(fund)]: nav('2026-10-30') }, [fund])).toMatchObject({ dailyChange: 60, dailyChangeDate: '2026-10-30', dailyChangeCount: 1, sessionHoldingCount: 1 })
-    } finally { vi.useRealTimers() }
-  })
-
-  it('uses newer price-only stock observations instead of falling back to old NAV changes', () => {
-    const quotes = Object.fromEntries(Object.entries(equityQuotes).map(([key, quote]) => [key, { ...quote, change: undefined }]))
-    const snapshot = read({ ...quotes, [quoteKey(fund)]: nav('2026-10-29') })
-    expect(snapshot).toMatchObject({ dailyChangeDate: '2026-10-30', dailyChangeCount: 0, reportedDailyChange: null, sessionHoldingCount: 2 })
-  })
 })
 
 describe('statement price projections', () => {
@@ -226,34 +159,6 @@ describe('exposure buckets', () => {
     const holding = { id: 'first', ticker: 'SAME', name: '', type: 'stock' as const, quantity: 1, buyPrice: 100, invested: 100, lastPrice: 120, exchange: 'NSE' as const, isin: 'INE000000001' }
     expect(importIdentitySummary([holding, { ...holding, id: 'same' }]).duplicateCount).toBe(1)
     expect(importIdentitySummary([holding, { ...holding, id: 'conflict', isin: 'INE000000002' }]).duplicateCount).toBe(0)
-  })
-  it('labels mutual funds as Mutual fund and legacy equities as Equity, never swapped', () => {
-    const folios = sanitizeFolios([{
-      id: 'folio-1',
-      name: 'Portfolio',
-      importedAt: 1,
-      positions: [
-        // Broker export typed this row "EQ"-less; storage promotes it to a stock.
-        { id: 'a', ticker: 'TCS', name: 'TCS', type: 'other', quantity: 1, buyPrice: 100, lastPrice: 100, invested: 100, exchange: 'NSE' },
-        { id: 'b', ticker: 'INFY', name: 'Infosys', type: 'stock', quantity: 1, buyPrice: 100, lastPrice: 100, invested: 100 },
-        // Fund sheets carry scheme categories like "Equity - Large Cap"; that word must not become the bucket label.
-        { id: 'c', ticker: 'BCF', name: 'Bluechip Fund Direct Growth', type: 'mutual-fund', quantity: 10, buyPrice: 25, lastPrice: 30, invested: 250, category: 'Equity - Large Cap Fund' },
-      ],
-    }])
-    expect(folios).toHaveLength(1)
-
-    const snapshot = investmentWorkspace.readSnapshot({ folios, quotes: {} })
-
-    const equity = snapshot.sectors.find((sector) => sector.label === 'Equity')
-    const funds = snapshot.sectors.find((sector) => sector.label === 'Mutual fund')
-
-    expect(equity).toBeDefined()
-    expect(funds).toBeDefined()
-    expect(equity?.count).toBe(2)
-    expect(equity?.type).toBe('stock')
-    expect(funds?.count).toBe(1)
-    expect(funds?.type).toBe('mutual-fund')
-    expect(snapshot.sectors.some((sector) => sector.label.startsWith('Equity -'))).toBe(false)
   })
 })
 

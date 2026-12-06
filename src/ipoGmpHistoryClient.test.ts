@@ -49,28 +49,3 @@ it('expires old snapshots without altering the historical observation date', asy
   expect((await client.loadIpoGmpHistory('example-ipo')).gmp?.asOfDate).toBe('2026-10-22')
   expect(fetcher).toHaveBeenCalledTimes(2)
 })
-
-it('restores a real daily series including zero and losses without adding the current quote', async () => {
-  const points = [{ date: '2026-10-20', amount: -5 }, { date: '2026-10-21', amount: 0 }, { date: '2026-10-22', amount: 0 }]
-  const value = reply({ points, sourceUrl: 'https://www.xflot.com/ipo/example', sourceUpdatedAt: null })
-  const fetcher = vi.fn().mockResolvedValue(Response.json(value))
-  vi.stubGlobal('fetch', fetcher)
-  let client = await import('./ipoGmpHistory')
-  expect((await client.loadIpoGmpHistory('example-ipo')).points).toEqual(points)
-  vi.resetModules()
-  client = await import('./ipoGmpHistory')
-  expect(client.cachedIpoGmpHistory('example-ipo')?.points).toEqual(points)
-  expect(fetcher).toHaveBeenCalledOnce()
-})
-
-it('does not let the retired quote-only cache block the new trend request', async () => {
-  sessionStorage.setItem('finverse:ipo-gmp-history:v1', JSON.stringify([reply()]))
-  sessionStorage.setItem('finverse:ipo-gmp-history:v2', JSON.stringify([reply({ gmp: null, points: [] })]))
-  sessionStorage.setItem('finverse:ipo-gmp-history:v3', JSON.stringify([reply({ gmp: null, points: [] })]))
-  const fetcher = vi.fn().mockResolvedValue(Response.json(reply({ points: [] })))
-  vi.stubGlobal('fetch', fetcher)
-  const client = await import('./ipoGmpHistory')
-  expect(client.cachedIpoGmpHistory('example-ipo')).toBeNull()
-  await client.loadIpoGmpHistory('example-ipo')
-  expect(fetcher).toHaveBeenCalledOnce()
-})

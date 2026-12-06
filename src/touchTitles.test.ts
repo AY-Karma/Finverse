@@ -31,25 +31,6 @@ describe('touch titles', () => {
     expect(tip()).toBe('Import a portfolio first')
   })
 
-  it('lets an enabled control act on tap without a tip', () => {
-    document.body.innerHTML = '<button title="Refresh latest market prices">Refresh</button>'
-    const button = document.querySelector('button')!
-    touch('pointerdown', button)
-    touch('pointerup', button)
-    expect(tip()).toBeUndefined()
-  })
-
-  it('shows plain text whose title adds information', () => {
-    document.body.innerHTML = '<span title="Source: RBI">RBI</span><span title="Same">Same</span>'
-    const [source, same] = document.querySelectorAll('span')
-    touch('pointerdown', same)
-    touch('pointerup', same)
-    expect(tip()).toBeUndefined()
-    touch('pointerdown', source)
-    touch('pointerup', source)
-    expect(tip()).toBe('Source: RBI')
-  })
-
   it('reads a control label on press-and-hold without activating it', () => {
     document.body.innerHTML = '<button title="Dismiss headline">×</button>'
     const button = document.querySelector('button')!

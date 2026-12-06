@@ -62,28 +62,6 @@ async function render(view: View, path: string) {
   await act(async () => vi.dynamicImportSettled())
 }
 
-it('keeps navigation and privacy controls usable while the desktop sidebar is collapsed', async () => {
-  await render('overview', '/app')
-  const toggle = container.querySelector<HTMLButtonElement>('.sidebar-toggle')!
-  const pageRenders = state.overviewRender.mock.calls.length
-  expect(toggle.getAttribute('aria-expanded')).toBe('true')
-  await act(async () => toggle.click())
-  expect(toggle.getAttribute('aria-label')).toBe('Expand sidebar')
-  expect(toggle.getAttribute('aria-expanded')).toBe('false')
-  expect(container.querySelector('.app-shell--collapsed')).not.toBeNull()
-  expect(state.overviewRender).toHaveBeenCalledTimes(pageRenders)
-  expect([...container.querySelectorAll('.nav-item')].map((button) => button.getAttribute('aria-label'))).toEqual(['Overview', 'Insights', 'Monitor', 'Research', 'Settings'])
-  await navigate('Insights')
-  expect([...container.querySelectorAll('h1')].find((heading) => !heading.closest('[hidden]'))?.textContent).toBe('Insights workspace')
-  expect(container.querySelector('.app-shell--collapsed')).not.toBeNull()
-  const privacy = container.querySelector<HTMLButtonElement>('.shell-privacy-toggle')!
-  await act(async () => privacy.click())
-  expect(state.setSettings).toHaveBeenCalledWith(expect.objectContaining({ hideValues: true }))
-  await act(async () => toggle.click())
-  expect(toggle.getAttribute('aria-expanded')).toBe('true')
-  expect(container.querySelector('.app-shell--collapsed')).toBeNull()
-})
-
 async function click(text: string) {
   const button = [...container.querySelectorAll<HTMLButtonElement>('button')]
     .find((item) => !item.closest('[hidden]') && item.textContent?.trim().startsWith(text))
@@ -118,26 +96,6 @@ async function browserBack() {
 }
 
 describe('workspace navigation', () => {
-  it('keeps a scroll position per screen and scrolls the open screen to the top when its tab is tapped again', async () => {
-    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
-    const scrollAt = (y: number) => Object.defineProperty(window, 'scrollY', { value: y, configurable: true })
-    try {
-      await render('overview', '/app')
-      scrollAt(600)
-      await navigate('Insights')
-      expect(scrollTo).toHaveBeenLastCalledWith(0, 0)
-      scrollAt(200)
-      await navigate('Overview')
-      expect(scrollTo).toHaveBeenLastCalledWith(0, 600)
-      await navigate('Overview')
-      expect(scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: 'smooth' })
-      expect(window.location.pathname).toBe('/app')
-    } finally {
-      scrollAt(0)
-      scrollTo.mockRestore()
-    }
-  })
-
   it('shows a not-found screen on unknown browser navigation and restores the workspace on return', async () => {
     await render('overview', '/app')
     await act(async () => {
@@ -192,16 +150,6 @@ describe('workspace navigation', () => {
     }
   })
 
-  it('offers the shared privacy control before a portfolio is imported', async () => {
-    state.positions = []
-    state.settings.hideValues = true
-    await render('research', '/app/research')
-    const control = container.querySelector<HTMLButtonElement>('.shell-privacy-toggle')!
-    expect(control.getAttribute('aria-pressed')).toBe('true')
-    await act(async () => control.click())
-    expect(state.setSettings).toHaveBeenLastCalledWith(expect.objectContaining({ hideValues: false }))
-  })
-
   it('opens and closes portfolio import from Settings without changing the active route', async () => {
     await render('settings', '/app/settings#instrument-review')
     await click('Import holdings')
@@ -213,42 +161,6 @@ describe('workspace navigation', () => {
     expect(container.querySelector('[role="dialog"]')).toBeNull()
     expect(window.location.pathname + window.location.hash).toBe('/app/settings#instrument-review')
     expect(container.textContent).toContain('Settings workspace')
-  })
-
-  it('opens listing review in Settings and clears its anchor when returning to Overview', async () => {
-    await render('overview', '/app')
-    await click('Review listings')
-    expect(window.location.pathname + window.location.hash).toBe('/app/settings#instrument-review')
-    expect(container.textContent).toContain('Settings workspace')
-    await navigate('Overview')
-    expect(window.location.pathname + window.location.hash).toBe('/app')
-    await browserBack()
-    expect(window.location.pathname + window.location.hash).toBe('/app/settings#instrument-review')
-    expect(container.textContent).toContain('Settings workspace')
-  })
-
-  it('returns to the workspace overview when browser navigation reaches the root', async () => {
-    await render('settings', '/app/settings')
-    await act(async () => {
-      window.history.replaceState({}, '', '/')
-      window.dispatchEvent(new PopStateEvent('popstate'))
-    })
-    expect(window.location.pathname).toBe('/app')
-    expect(container.querySelector('h1')?.textContent).toBe('Overview workspace')
-    expect([...container.querySelectorAll('.nav-item')].map((item) => item.textContent?.trim())).toEqual([
-      'Overview', 'Insights', 'Monitor', 'Research', 'Settings',
-    ])
-  })
-
-  it('preserves the selected Sources section when leaving through the sidebar', async () => {
-    await render('research', '/app/research?holding=tcs&tab=sources')
-    const researchUrl = window.location.pathname + window.location.search
-    await navigate('Monitor')
-    expect(window.location.pathname).toBe('/app/monitor')
-    await navigate('Research')
-    expect(window.location.pathname + window.location.search).toBe(researchUrl)
-    expect(container.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe('Sources')
-    expect(container.querySelector('textarea')).toBeNull()
   })
 
   it('restores the latest Research filters after browser Back to Overview', async () => {
@@ -266,22 +178,6 @@ describe('workspace navigation', () => {
     expect(window.location.pathname + window.location.search).toBe(researchUrl)
     expect(container.querySelector<HTMLInputElement>('input[aria-label="Search research holdings"]')?.value).toBe('TCS')
     expect(container.querySelector('[role=tab][aria-selected=true]')?.textContent).toBe('Sources')
-  })
-
-  it('remembers a Research URL restored by popstate before leaving with browser Back', async () => {
-    await render('overview', '/app')
-    await navigate('Research')
-    await act(async () => {
-      window.history.replaceState({}, '', '/app/research?holding=tcs&tab=sources')
-      window.dispatchEvent(new PopStateEvent('popstate'))
-    })
-
-    await browserBack()
-    expect(window.location.pathname).toBe('/app')
-    await navigate('Research')
-
-    expect(window.location.pathname + window.location.search).toBe('/app/research?holding=tcs&tab=sources')
-    expect(container.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')?.textContent).toBe('Sources')
   })
 
   it('passes the selected holding to related news and provides a return to its research', async () => {

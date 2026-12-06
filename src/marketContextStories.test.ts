@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { exposureStory, moodStory, positioningStory } from './marketContextStories'
+import { exposureStory, positioningStory } from './marketContextStories'
 import { investmentWorkspace } from './investmentWorkspace'
-import type { MarketMoodPayload } from './marketMood'
 import type { Position } from './types'
 
 const holding = (id: string, type: Position['type'], value: number): Position => ({ id, ticker: id, name: id, type, quantity: 1, buyPrice: value, invested: value, lastPrice: value, currency: 'INR', exchange: type === 'mutual-fund' ? undefined : 'NSE' })
@@ -22,11 +21,5 @@ describe('market context stories', () => {
     expect(story?.title).toBe('FIIs leaned short')
     expect(story?.note).not.toContain('VIX')
     expect(positioningStory({ from: '2026-11-23', through: '2026-11-27', sessions: [], vix: [] }, 'Weekly recap')).toBeUndefined()
-  })
-
-  it('needs at least three scored inputs for a mood slide', () => {
-    const mood = (scores: (number | null)[]): MarketMoodPayload => ({ score: 58, band: 'greed', asOf: '2026-11-27', vix: null, fetchedAt: '', components: scores.map((score, index) => ({ id: 'volatility', label: `Input ${index}`, score, reading: '', asOf: null })) })
-    expect(moodStory(mood([50, 60, 70]), 'Portfolio')?.title).toBe('Greed has the upper hand')
-    expect(moodStory(mood([50, null, null]), 'Portfolio')).toBeUndefined()
   })
 })

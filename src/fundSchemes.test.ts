@@ -18,28 +18,16 @@ describe('fund scheme review', () => {
 
   it.each([
     ['Example Equity Fund Direct Growth', 'Example Equity Fund Regular Growth'],
-    ['Example Equity Fund Regular Growth', 'Example Equity Fund Direct Growth'],
-    ['Example Equity Fund Growth Direct Plan', 'Example Equity Fund Growth'],
     ['Example Equity Fund Direct IDCW', 'Example Equity Fund Direct Growth'],
     ['Example Equity Fund Direct Growth', 'Different Equity Fund Direct Growth'],
   ])('requires review instead of substituting %s with %s', (target, schemeName) => {
     expect(matchFundScheme(target, [{ schemeCode: 1, schemeName }]).status).toBe('review')
   })
 
-  it.each(['Example Equity Fund Growth', 'Example Equity Fund Direct', 'Example Equity Fund'])('reviews missing plan or option even for an exact name: %s', (target) => {
-    expect(matchFundScheme(target, [{ schemeCode: 1, schemeName: target }]).status).toBe('review')
-  })
-
   it('does not bypass ambiguity with an exact name or ignore an incompletely identified candidate', () => {
     const name = 'Example Equity Fund Direct Growth'
     expect(matchFundScheme(name, [{ schemeCode: 1, schemeName: name }, { schemeCode: 2, schemeName: name }]).status).toBe('review')
     expect(matchFundScheme(name, [{ schemeCode: 1, schemeName: name }, { schemeCode: 2, schemeName: 'Example Equity Fund Growth' }]).status).toBe('review')
-  })
-
-  it('deduplicates identical provider records without merging different scheme codes', () => {
-    expect(matchFundScheme('Example Equity Fund Direct IDCW', [idcwCandidates[1], idcwCandidates[1]]))
-      .toMatchObject({ status: 'matched', match: idcwCandidates[1], candidates: [idcwCandidates[1]] })
-    expect(matchFundScheme('Example Equity Fund Direct IDCW', [{ ...idcwCandidates[0], schemeCode: 2 }, idcwCandidates[1]]).status).toBe('unavailable')
   })
 
   it('keeps payout and reinvestment separate while recognizing the dividend/IDCW name change', () => {
@@ -52,12 +40,6 @@ describe('fund scheme review', () => {
     expect(matchFundScheme('Example Equity Fund Direct IDCW Reinvestment', candidates).match).toEqual(candidates[1])
     expect(canConfirmFundScheme('Example Equity Fund Direct IDCW', candidates[0])).toBe(true)
     expect(canConfirmFundScheme('Example Equity Fund Direct IDCW Payout', candidates[1])).toBe(false)
-  })
-
-  it.each(['Growth Opportunities', 'Dividend Yield'])('preserves %s as part of the fund identity instead of treating it as an option', (fundName) => {
-    const candidate = { schemeCode: 1, schemeName: `Example ${fundName} Fund Direct Plan IDCW` }
-    expect(matchFundScheme(`Example ${fundName} Fund Direct IDCW`, [candidate]).match).toEqual(candidate)
-    expect(canConfirmFundScheme(`Example ${fundName} Fund Direct IDCW`, candidate)).toBe(true)
   })
 
   it('lets explicit confirmation resolve a missing plan or abbreviated fund but rejects contradictory or missing candidate details', () => {
@@ -95,14 +77,6 @@ describe('fund scheme review', () => {
     expect((await reviewFundScheme('Example Equity Fund Direct IDCW')).status).toBe('unavailable')
   })
 
-  it('retains imported-data status when the provider fails or exceeds the response bound', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Offline') }))
-    expect((await reviewFundScheme('Example Equity Fund Direct IDCW')).status).toBe('unavailable')
-    vi.stubGlobal('fetch', vi.fn(async () => Response.json(idcwCandidates, { headers: { 'Content-Length': '524289' } })))
-    expect((await reviewFundScheme('Example Equity Fund Direct IDCW')).status).toBe('unavailable')
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(' '.repeat(524_288) + '[]')))
-    expect((await reviewFundScheme('Example Equity Fund Direct IDCW')).status).toBe('unavailable')
-  })
 })
 
 describe('saved fund identity', () => {

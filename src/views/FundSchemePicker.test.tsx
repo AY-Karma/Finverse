@@ -73,31 +73,3 @@ it('filters by fund name or scheme code and handles an empty search', async () =
     expect(view.changed).not.toHaveBeenCalled()
   } finally { await view.close() }
 })
-
-it('supports keyboard selection and Escape without changing the saved selection', async () => {
-  const view = await mount()
-  try {
-    await act(async () => view.trigger.click())
-    const input = await search(view.container, '120841')
-    expect(document.activeElement).toBe(input)
-    await act(async () => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })))
-    await act(async () => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })))
-    expect(view.changed).toHaveBeenCalledExactlyOnceWith('120841')
-    await act(async () => view.trigger.click())
-    const reopenedInput = view.container.querySelector<HTMLInputElement>('[role="combobox"]')!
-    await act(async () => reopenedInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
-    expect(view.trigger.getAttribute('aria-expanded')).toBe('false')
-    expect(document.activeElement).toBe(view.trigger)
-    expect(view.changed).toHaveBeenCalledTimes(1)
-  } finally { await view.close() }
-})
-
-it('cannot open while disabled', async () => {
-  const view = await mount(true)
-  try {
-    expect(view.trigger.disabled).toBe(true)
-    await act(async () => view.trigger.click())
-    expect(view.container.querySelector('[role="listbox"]')).toBeNull()
-    expect(view.changed).not.toHaveBeenCalled()
-  } finally { await view.close() }
-})

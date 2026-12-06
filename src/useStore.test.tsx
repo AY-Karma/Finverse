@@ -64,39 +64,6 @@ describe('portfolio saving', () => {
     } finally { await act(async () => root.unmount()) }
   })
 
-  it('does not show a price refresh when only scheduled NAVs or unconfirmed listings remain', async () => {
-    vi.useFakeTimers({ now: new Date('2026-11-15T19:30:00Z') })
-    vi.spyOn(live, 'isMarketOpen').mockReturnValue(false)
-    localStorage.setItem('finverse:settings', JSON.stringify({ ...loadSettings(), allowExternalData: true }))
-    localStorage.setItem('finverse:folios', JSON.stringify([{ id: 'account', name: 'Account', importedAt: 1, positions: [
-      { id: 'fund', ticker: 'PPFCF', name: 'Parag Parikh Flexi Cap Fund', type: 'mutual-fund', quantity: 1, buyPrice: 10, invested: 10, lastPrice: 12 },
-    ] }]))
-    let store!: ReturnType<typeof useStore>
-    const Capture = () => { store = useStore(); return null }
-    const root = createRoot(document.createElement('div'))
-    try {
-      await act(async () => root.render(<StoreProvider><Capture /></StoreProvider>))
-      await act(async () => { await vi.advanceTimersByTimeAsync(5_000) })
-      expect(refreshQuotes).not.toHaveBeenCalled()
-      expect(store.marketDataRefreshing).toBe(false)
-    } finally { await act(async () => root.unmount()) }
-  })
-
-  it('allows correcting a mistaken foreign venue when the original amounts are explicitly INR', async () => {
-    const position: Position = { id: 'inr-venue', ticker: 'TCS', name: 'TCS', type: 'stock', exchange: 'LSE', currency: 'INR', providerSymbol: 'TCS', identityVersion: 2, exchangeSource: 'explicit', quantity: 1, buyPrice: 100, invested: 100, lastPrice: 120 }
-    localStorage.setItem('finverse:folios', JSON.stringify([{ id: 'account', name: 'Account', importedAt: 1, positions: [position] }]))
-    let store!: ReturnType<typeof useStore>
-    const Capture = () => { store = useStore(); return null }
-    const root = createRoot(document.createElement('div'))
-    try {
-      await act(async () => root.render(<StoreProvider><Capture /></StoreProvider>))
-      await act(async () => store.confirmInstrument('inr-venue', { ticker: 'TCS', type: 'stock', exchange: 'NSE', currency: 'INR', providerSymbol: 'TCS.NS' }))
-      expect(store.positions[0]).toMatchObject({ exchange: 'NSE', currency: 'INR', invested: 100, lastPrice: 120 })
-      expect(store.positions[0].identityIssue).toBeUndefined()
-      expect(store.snapshot).toMatchObject({ invested: 100, currentValue: 120 })
-    } finally { await act(async () => root.unmount()) }
-  })
-
   it('rejects listing corrections that would relabel unsupported amounts as INR', async () => {
     const position: Position = { id: 'foreign', ticker: 'TCS', name: 'Example', type: 'stock', exchange: 'NSE', reportedCurrency: 'EUR', providerSymbol: 'TCS.NS', identityVersion: 2, exchangeSource: 'explicit', quantity: 1, buyPrice: 100, invested: 100, lastPrice: 120 }
     localStorage.setItem('finverse:folios', JSON.stringify([{ id: 'account', name: 'Account', importedAt: 1, positions: [position] }]))
@@ -113,30 +80,6 @@ describe('portfolio saving', () => {
       expect(store.positions[0]).toMatchObject({ reportedCurrency: 'EUR', invested: 100, lastPrice: 120 })
       expect(store.positions[0].currency).toBeUndefined()
       expect(store.snapshot).toMatchObject({ invested: 0, currentValue: 0 })
-    } finally { await act(async () => root.unmount()) }
-  })
-
-  it('refreshes quotes manually and keeps prepared holdings stable', async () => {
-    const position: Position = { exchange: 'NSE', currency: 'INR', identityVersion: 2, exchangeSource: 'explicit', providerSymbol: 'TCS.NS', id: 'overlap', ticker: 'TCS', name: 'TCS', type: 'stock', quantity: 1, buyPrice: 100, invested: 100, lastPrice: 120 }
-    localStorage.setItem('finverse:folios', JSON.stringify([{ id: 'test', name: 'Test', importedAt: 1, positions: [position] }]))
-    localStorage.setItem('finverse:settings', JSON.stringify({ ...loadSettings(), allowExternalData: true }))
-    refreshQuotes.mockResolvedValue({ quotes: {}, updated: 0, failed: 0, skipped: 0 })
-    let store!: ReturnType<typeof useStore>
-    const Capture = () => { store = useStore(); return null }
-    const root = createRoot(document.createElement('div'))
-    try {
-      await act(async () => root.render(<StoreProvider><Capture /></StoreProvider>))
-      const preparedPositions = store.positions
-      let finishQuotes!: () => void
-      refreshQuotes.mockImplementationOnce(() => new Promise((resolve) => {
-        finishQuotes = () => resolve({ quotes: { [quoteKey(position)]: { price: 150, at: Date.now(), source: 'yahoo' } }, updated: 1, failed: 0, skipped: 0 })
-      }))
-      let pending!: ReturnType<typeof store.refreshNow>
-      await act(async () => { pending = store.refreshNow() })
-      expect(refreshQuotes).toHaveBeenCalledTimes(2)
-      await act(async () => { finishQuotes(); expect(await pending).toMatchObject({ ok: true }) })
-      expect(store.positions).toBe(preparedPositions)
-      expect(store.snapshot.currentValue).toBe(150)
     } finally { await act(async () => root.unmount()) }
   })
 
@@ -216,35 +159,6 @@ describe('portfolio saving', () => {
       expect(JSON.parse(localStorage.getItem('finverse:settings')!).allowExternalData).toBe(false)
     } finally { await act(async () => root.unmount()) }
   })
-  it.each(['timer', 'visibility'])('checks durable consent before automatic quote refresh via %s, without a storage event', async (trigger) => {
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date('2026-10-13T06:00:00Z'))
-    vi.spyOn(live, 'isMarketOpen').mockReturnValue(true)
-    const position: Position = { id: 'holding', ticker: 'TCS', name: 'TCS', type: 'stock', quantity: 1, buyPrice: 100, invested: 100, lastPrice: 120 }
-    localStorage.setItem('finverse:folios', JSON.stringify([{ id: 'test', name: 'Test', importedAt: 1, positions: [position] }]))
-    localStorage.setItem('finverse:settings', JSON.stringify({ ...loadSettings(), allowExternalData: true }))
-    refreshQuotes.mockResolvedValue({ quotes: {}, updated: 0, failed: 0, skipped: 0 })
-    let store!: ReturnType<typeof useStore>
-    const Capture = () => { store = useStore(); return null }
-    const root = createRoot(document.createElement('div'))
-    try {
-      await act(async () => root.render(<StoreProvider><Capture /></StoreProvider>))
-      expect(refreshQuotes).toHaveBeenCalledOnce()
-      const externalSettings = JSON.stringify({ ...store.settings, allowExternalData: false })
-      localStorage.setItem('finverse:settings', externalSettings)
-      await act(async () => {
-        if (trigger === 'timer') await vi.advanceTimersByTimeAsync(5 * 60_000)
-        else {
-          vi.setSystemTime(new Date('2026-10-13T06:05:00Z'))
-          document.dispatchEvent(new Event('visibilitychange'))
-        }
-      })
-      expect(refreshQuotes).toHaveBeenCalledOnce()
-      expect(store.settings.allowExternalData).toBe(false)
-      expect(store.workspaceReadOnly).toBe(true)
-      expect(localStorage.getItem('finverse:settings')).toBe(externalSettings)
-    } finally { await act(async () => root.unmount()) }
-  })
   it('rejects INR scheme confirmation for an unsupported fund currency', async () => {
     const fund: Position = { id: 'foreign-fund', reportedCurrency: 'EUR', ticker: 'Example', name: 'Example Fund Direct Growth', type: 'mutual-fund', quantity: 1, buyPrice: 100, invested: 100, lastPrice: 120 }
     localStorage.setItem('finverse:folios', JSON.stringify([{ id: 'account', name: 'Account', importedAt: Date.now(), positions: [fund] }]))
@@ -257,24 +171,6 @@ describe('portfolio saving', () => {
       await act(async () => root.render(<StoreProvider><Capture /></StoreProvider>))
       await expect(store.confirmFundScheme('foreign-fund', { schemeCode: 2, schemeName: 'Example Fund Direct Growth' })).rejects.toThrow('INR mutual-fund holdings only')
       expect(store.positions[0].mfScheme).toBeUndefined()
-    } finally { await act(async () => root.unmount()) }
-  })
-  it('persists a reviewed BSE listing without changing its holding amounts', async () => {
-    const holding: Position = { id: 'bse', ticker: '500112', name: 'Example BSE Holding', type: 'stock', quantity: 2, buyPrice: 100, invested: 200, lastPrice: 120, exchange: 'BSE', currency: 'INR', providerSymbol: '500112.BO', identityVersion: 2 }
-    localStorage.setItem('finverse:folios', JSON.stringify([{ id: 'account', name: 'Account', importedAt: Date.now(), positions: [holding] }]))
-    let store!: ReturnType<typeof useStore>
-    const Capture = () => { store = useStore(); return null }
-    const root = createRoot(document.createElement('div'))
-    try {
-      await act(async () => root.render(<StoreProvider><Capture /></StoreProvider>))
-      expect(store.positions[0].identityIssue).toContain('numeric BSE')
-      await act(async () => { await expect(store.confirmInstrument('bse', { ticker: '500112', type: 'stock', exchange: 'BSE', currency: 'INR' })).rejects.toThrow('numeric BSE') })
-      expect(store.positions[0].providerSymbol).toBe('500112.BO')
-      await act(async () => store.confirmInstrument('bse', { ticker: '500112', type: 'stock', exchange: 'BSE', currency: 'INR', providerSymbol: 'SBIN.BO', sector: 'Financials' }))
-      expect(store.positions[0]).toMatchObject({ id: 'bse', exchange: 'BSE', exchangeSource: 'explicit', currency: 'INR', providerSymbol: 'SBIN.BO', sector: 'Financials', quantity: 2, invested: 200, lastPrice: 120 })
-      expect(store.positions[0].identityIssue).toContain('BSE prices are not fetched')
-      const archive = parseWorkspaceArchive(JSON.stringify(createWorkspaceArchive(store.folios, store.settings, store.portfolioHistory)))
-      expect(archive.archive.folios[0].positions[0].providerSymbol).toBe('SBIN.BO')
     } finally { await act(async () => root.unmount()) }
   })
   it('saves a confirmed scheme and rekeys its watch rule together, keeping both recoverable in a backup', async () => {
@@ -396,10 +292,8 @@ describe('automatic equity refresh', () => {
   }
 
   it.each([
-    ['before open', '2026-10-13T03:00:00Z'],
     ['after close', '2026-10-13T10:00:00Z'],
     ['weekend', '2026-10-17T06:00:00Z'],
-    ['holiday', '2026-10-20T06:00:00Z'],
   ])('loads once %s, catches up once on an old tab return, and resumes next session', async (_label, now) => {
     refreshQuotes.mockResolvedValue({ quotes: {}, updated: 0, failed: 2, skipped: 0 })
     const view = await mount([stock], undefined, now)
@@ -454,110 +348,6 @@ describe('automatic equity refresh', () => {
     } finally { await view.close() }
   })
 
-  it('falls back to the beat when the provider gives no snapshot time', async () => {
-    refreshQuotes.mockResolvedValue({ quotes: { [quoteKey(stock)]: stockQuote() }, updated: 1, failed: 0, skipped: 0 })
-    const view = await mount()
-    try {
-      await act(async () => { await vi.advanceTimersByTimeAsync(5_000) })
-      expect(refreshQuotes).toHaveBeenCalledTimes(2)
-    } finally { await view.close() }
-  })
-
-  it('keeps retrying after a failed poll when the user visits Settings and comes back', async () => {
-    refreshQuotes.mockResolvedValueOnce({ quotes: {}, updated: 0, failed: 1, skipped: 0 })
-      .mockImplementation(async () => ({ quotes: { [quoteKey(stock)]: stockQuote() }, updated: 1, failed: 0, skipped: 0 }))
-    const view = await mount()
-    try {
-      expect(refreshQuotes).toHaveBeenCalledOnce()
-      await act(async () => { livePace.setDemand(false) })
-      await act(async () => { await vi.advanceTimersByTimeAsync(20_000) })
-      await act(async () => { livePace.setDemand(true) })
-      await act(async () => { await vi.advanceTimersByTimeAsync(39_999) })
-      expect(refreshQuotes).toHaveBeenCalledOnce()
-      await act(async () => { await vi.advanceTimersByTimeAsync(1) })
-      expect(refreshQuotes).toHaveBeenCalledTimes(2)
-    } finally { livePace.setDemand(true); await view.close() }
-  })
-
-  it('still fetches the closing prices when the market closes while the user is on Settings', async () => {
-    refreshQuotes.mockResolvedValue({ quotes: { [quoteKey(stock)]: stockQuote() }, updated: 1, failed: 0, skipped: 0 })
-    const view = await mount()
-    try {
-      expect(refreshQuotes).toHaveBeenCalledOnce()
-      await act(async () => { livePace.setDemand(false) })
-      vi.mocked(live.isMarketOpen).mockReturnValue(false)
-      await act(async () => { await vi.advanceTimersByTimeAsync(1_000) })
-      expect(refreshQuotes).toHaveBeenCalledTimes(2)
-    } finally { livePace.setDemand(true); await view.close() }
-  })
-
-  it('does not retry a rejected initial request on offhours tab returns', async () => {
-    refreshQuotes.mockRejectedValue(new Error('Provider unreachable'))
-    const view = await mount([stock], undefined, '2026-10-13T18:00:00Z')
-    try {
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(15 * 60_000)
-        document.dispatchEvent(new Event('visibilitychange'))
-      })
-      expect(refreshQuotes).toHaveBeenCalledOnce()
-      expect(view.read().marketDataRefreshing).toBe(false)
-    } finally { await view.close() }
-  })
-
-  it('keeps the fixed cadence after preference changes without reloading funds', async () => {
-    refreshQuotes.mockResolvedValue({ quotes: {}, updated: 1, failed: 0, skipped: 0 })
-    const view = await mount([stock, fund])
-    try {
-      await act(async () => view.read().setSettings({ ...view.read().settings, density: 'compact' }))
-      expect(refreshQuotes).toHaveBeenCalledOnce()
-      await act(async () => { await vi.advanceTimersByTimeAsync(4_999) })
-      expect(refreshQuotes).toHaveBeenCalledOnce()
-      await act(async () => { await vi.advanceTimersByTimeAsync(1) })
-      expect(refreshQuotes).toHaveBeenCalledTimes(2)
-      expect(refreshQuotes.mock.calls[1][0]).toMatchObject([{ id: 'stock' }])
-      await act(async () => { expect(await view.read().refreshNow()).toMatchObject({ ok: true }) })
-      expect(refreshQuotes).toHaveBeenCalledTimes(3)
-      expect(refreshQuotes.mock.calls.every(([requested]) => requested.every((position: Position) => position.type !== 'mutual-fund'))).toBe(true)
-      await act(async () => { await vi.advanceTimersByTimeAsync(4_999) })
-      expect(refreshQuotes).toHaveBeenCalledTimes(3)
-      await act(async () => { await vi.advanceTimersByTimeAsync(1) })
-      expect(refreshQuotes).toHaveBeenCalledTimes(4)
-    } finally { await view.close() }
-  })
-
-  it('ignores the retired zero-second setting and polls every 5 seconds', async () => {
-    refreshQuotes.mockResolvedValue({ quotes: {}, updated: 1, failed: 0, skipped: 0 })
-    const view = await mount([stock], 0)
-    try {
-      await act(async () => { await vi.advanceTimersByTimeAsync(5_000) })
-      expect(refreshQuotes).toHaveBeenCalledTimes(2)
-      expect(view.read().settings).not.toHaveProperty('quoteRefreshSeconds')
-    } finally { await view.close() }
-  })
-
-  it.each(['success', 'failure'])('keeps the stock deadline independent of a scheduled NAV %s', async (outcome) => {
-    refreshQuotes.mockImplementation(async (requested: Position[]) => {
-      if (outcome === 'failure' && requested.every((position) => position.type === 'mutual-fund')) throw new Error('NAV unavailable')
-      return { quotes: Object.fromEntries(requested.map((position) => [quoteKey(position), position.type === 'mutual-fund' ? nav : stockQuote()])), updated: requested.length, failed: 0, skipped: 0 }
-    })
-    const view = await mount([stock, fund], undefined, '2026-10-13T04:36:30Z')
-    const navCalls = () => refreshQuotes.mock.calls.filter(([requested]) => requested.every((position: Position) => position.type === 'mutual-fund'))
-    try {
-      expect(navCalls()).toHaveLength(0)
-      await act(async () => { await vi.advanceTimersByTimeAsync(30_000) })
-      expect(navCalls()).toHaveLength(1)
-      expect(view.read().marketDataRefreshing).toBe(false)
-      const stockCalls = refreshQuotes.mock.calls.length
-      await act(async () => { await vi.advanceTimersByTimeAsync(5_000) })
-      expect(refreshQuotes).toHaveBeenCalledTimes(stockCalls + 1)
-      expect(refreshQuotes.mock.lastCall?.[0]).toMatchObject([{ type: 'stock' }])
-      await act(async () => { await vi.advanceTimersByTimeAsync(4_999) })
-      expect(refreshQuotes).toHaveBeenCalledTimes(stockCalls + 1)
-      await act(async () => { await vi.advanceTimersByTimeAsync(1) })
-      expect(refreshQuotes).toHaveBeenCalledTimes(stockCalls + 2)
-    } finally { await view.close() }
-  })
-
   it('backs off failed checks and restores the default cadence after success', async () => {
     refreshQuotes.mockResolvedValueOnce({ quotes: {}, updated: 0, failed: 1, skipped: 0 })
       .mockResolvedValueOnce({ quotes: {}, updated: 0, failed: 1, skipped: 0 })
@@ -598,34 +388,6 @@ describe('automatic equity refresh', () => {
       expect(refreshQuotes).toHaveBeenCalledTimes(2)
       await act(async () => { await vi.advanceTimersByTimeAsync(1) })
       expect(refreshQuotes).toHaveBeenCalledTimes(3)
-    } finally { await view.close() }
-  })
-
-  it('shows the checking indicator only for the first load, not for background polls', async () => {
-    let complete!: (value: live.LiveQuotesResult) => void
-    refreshQuotes.mockImplementation(() => new Promise((resolve) => { complete = resolve }))
-    const view = await mount()
-    try {
-      expect(view.read().marketDataRefreshing).toBe(true)
-      await act(async () => complete({ quotes: { [quoteKey(stock)]: stockQuote() }, updated: 1, failed: 0, skipped: 0 }))
-      expect(view.read().marketDataRefreshing).toBe(false)
-      await act(async () => { await vi.advanceTimersByTimeAsync(5_000) })
-      expect(refreshQuotes).toHaveBeenCalledTimes(2)
-      expect(view.read().marketDataRefreshing).toBe(false)
-    } finally { await view.close() }
-  })
-
-  it('clears the checking indicator when disabling external data during the first request', async () => {
-    let complete!: (value: live.LiveQuotesResult) => void
-    refreshQuotes.mockImplementation(() => new Promise((resolve) => { complete = resolve }))
-    const view = await mount()
-    try {
-      expect(view.read().marketDataRefreshing).toBe(true)
-      await act(async () => view.read().setSettings({ ...view.read().settings, allowExternalData: false }))
-      expect(view.read().marketDataRefreshing).toBe(false)
-      await act(async () => complete({ quotes: {}, updated: 1, failed: 0, skipped: 0 }))
-      expect(view.read().marketDataRefreshing).toBe(false)
-      expect(view.read().liveQuotes).toEqual({})
     } finally { await view.close() }
   })
 

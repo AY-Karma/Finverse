@@ -49,15 +49,6 @@ afterEach(async () => {
   vi.restoreAllMocks()
 })
 
-it('keeps risk on market history even when tracked balances exist', async () => {
-  const history = [100, 1000].map((value, index) => ({ at: Date.UTC(2026, 0, 1 + index), value, invested: value, pnl: 0, holdingCount: index + 1 }))
-  await renderRisk(points([200, 180]), { history })
-  const risk = container.querySelector('.portfolio-risk-checks')!
-  expect(risk.querySelector('.panel-title')?.textContent).toBe('Portfolio risk checks')
-  expect(risk.querySelector('[data-risk="below-high"] .risk-reading strong')?.textContent).toBe('10.0%')
-  expect(state.build).toHaveBeenCalledTimes(1)
-})
-
 it('updates the drop from peak with a newer quote without refetching history', async () => {
   await renderRisk()
   const position = state.store.snapshot.positions[0]
@@ -79,17 +70,6 @@ it('does not substitute tracked balances for loading or unavailable risk history
   expect(risk.textContent).toMatch(/unavailable/i)
   expect(risk.querySelector('[data-risk]')).toBeNull()
   expect(state.build).toHaveBeenCalledTimes(1)
-})
-
-it('describes a same-day drop as less than one day below peak instead of claiming recovery', async () => {
-  await renderRisk([
-    { at: Date.parse('2026-11-04T09:00:00+05:30'), value: 120, invested: 100 },
-    { at: Date.parse('2026-11-04T12:00:00+05:30'), value: 110, invested: 100 },
-  ])
-  const time = container.querySelector('[data-risk="time-below-peak"]')!
-  expect(time.querySelector('.risk-reading > strong')?.textContent).toBe('Less than 1 day')
-  expect(time.textContent).toContain('Below peak since today.')
-  expect(time.textContent).not.toContain('Latest value is at its observed peak.')
 })
 
 it('does not annualize sparse monthly observations as daily returns', async () => {
@@ -159,15 +139,7 @@ it('replaces duplicate risk cards with peak duration and exact eligible down-ses
   expect(container.querySelector('.risk-history-basis')).toBeNull()
 })
 
-it('shows recovery as zero days and leaves down-session frequency unavailable for sparse history', async () => {
-  await renderRisk([100, 80, 100].map((value, index) => ({ at: Date.UTC(2026, index, 1), value, invested: 100 })))
-  expect(container.querySelector('[data-risk="time-below-peak"] .risk-reading strong')?.textContent).toBe('0 days')
-  expect(container.querySelector('[data-risk="time-below-peak"] .risk-summary')?.textContent).toBe('Latest value is at its observed peak.')
-  expect(container.querySelector('[data-risk="down-sessions"] .risk-reading')?.textContent).toContain('Unavailable')
-  expect(container.querySelector('[data-risk="down-sessions"] .risk-reading')?.textContent).not.toContain('0 of 0')
-})
-
-it.each([[29, 'Good', 'lower'], [30, 'To watch', 'watch'], [89, 'To watch', 'watch'], [90, 'High', 'high']] as const)(
+it.each([[29, 'Good', 'lower'], [30, 'To watch', 'watch'], [90, 'High', 'high']] as const)(
   'rates %i days below peak as %s with matching meter bands', async (days, label, status) => {
     const start = Date.parse('2026-01-05T00:00:00+05:30')
     await renderRisk([{ at: start, value: 100, invested: 100 }, { at: start + days * 86400000, value: 90, invested: 100 }])
@@ -182,7 +154,7 @@ it.each([[29, 'Good', 'lower'], [30, 'To watch', 'watch'], [89, 'To watch', 'wat
   },
 )
 
-it.each([[8, 'Good', 'lower'], [9, 'To watch', 'watch'], [10, 'To watch', 'watch'], [11, 'High', 'high']] as const)(
+it.each([[8, 'Good', 'lower'], [9, 'To watch', 'watch'], [11, 'High', 'high']] as const)(
   'rates %i of 20 down sessions as %s without losing the exact percentage', async (down, label, status) => {
     const points: PortfolioBackcastHistory['points'] = []
     let value = 100

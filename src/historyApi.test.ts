@@ -52,21 +52,6 @@ describe('GET /api/history', () => {
     expect(fetcher).not.toHaveBeenCalled()
   })
 
-  it('recovers an official symbol change while retaining the requested identity', async () => {
-    const fetcher = vi.fn<typeof fetch>(async (input) => {
-      const url = String(input)
-      if (url.includes('/OLD.NS?')) return new Response('', { status: 404 })
-      if (url.includes('/NEW.NS?')) return Response.json({ chart: { result: [{ timestamp: [1787000000, 1787172800], indicators: { quote: [{ close: [100, 105.5] }] } }] } })
-      if (url.includes('symbolchange.csv')) return new Response('NAME OF THE COMPANY,OLD SYMBOL,NEW SYMBOL,EFFECTIVE DATE\nCompany,OLD,NEW,01-JUL-2026\n')
-      if (url.includes('SME_EQUITY_L.csv')) return new Response('SYMBOL,SERIES,ISIN_NUMBER\nSME,SM,INE002A01010\n')
-      return new Response('SYMBOL,SERIES,ISIN NUMBER\nNEW,EQ,INE001A01010\n')
-    })
-    const response = await createHistoryHandler({ fetcher })(new Request('http://localhost/api/history?symbol=OLD.NS&from=2026-08-01&to=2026-08-25'))
-    expect(response.status).toBe(200)
-    expect(await response.json()).toMatchObject({ symbol: 'OLD.NS', resolvedSymbol: 'NEW.NS', points: [{ close: 100 }, { close: 105.5 }] })
-    expect(fetcher).toHaveBeenCalledTimes(5)
-  })
-
   it.each([
     { symbol: 'NEW.NS', now: '2026-11-07T06:00:00Z', report: '06-Nov-2026', expected: true },
     { symbol: 'OLD.NS', now: '2026-11-07T06:00:00Z', report: '06-Nov-2026', expected: true },

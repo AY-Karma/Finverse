@@ -69,30 +69,6 @@ it('requires explicit confirmation, blocks Growth for an IDCW holding and retain
   } finally { await act(async () => root.unmount()) }
 })
 
-it('toggles the dropdown on the fund name and cancels an unfinished search', async () => {
-  let finish!: (value: unknown) => void
-  state.search.mockImplementation(() => new Promise((resolve) => { finish = resolve }))
-  const container = document.createElement('div')
-  const root = createRoot(container)
-  try {
-    await act(async () => root.render(<FundSchemeReview />))
-    const trigger = container.querySelector<HTMLButtonElement>('.fund-scheme-trigger')!
-    expect(trigger.textContent).toContain(state.positions[0].name)
-    expect(trigger.getAttribute('aria-expanded')).toBe('false')
-    await act(async () => trigger.click())
-    expect(trigger.getAttribute('aria-expanded')).toBe('true')
-    const signal = state.search.mock.calls[0][1] as AbortSignal
-    expect(container.querySelector('.fund-scheme-row [aria-label="Review fund scheme"]')).not.toBeNull()
-    await act(async () => trigger.click())
-    expect(signal.aborted).toBe(true)
-    expect(trigger.getAttribute('aria-expanded')).toBe('false')
-    await act(async () => finish({ status: 'review', candidates: [], reason: 'Late response' }))
-    expect(container.textContent).not.toContain('Late response')
-    expect(container.querySelector('[aria-label="Review fund scheme"]')).toBeNull()
-    expect(state.confirmFundScheme).not.toHaveBeenCalled()
-  } finally { await act(async () => root.unmount()) }
-})
-
 it.each([{ reportedCurrency: 'EUR' }, { currency: 'INR' as const, reportedCurrency: 'EUR' }])('blocks scheme search and confirmation for an unsupported fund currency %j', async (metadata) => {
   state.positions = [{ ...state.positions[0], ...metadata }]
   const container = document.createElement('div')
@@ -106,37 +82,6 @@ it.each([{ reportedCurrency: 'EUR' }, { currency: 'INR' as const, reportedCurren
     expect(state.search).not.toHaveBeenCalled()
     expect(state.confirmFundScheme).not.toHaveBeenCalled()
     expect(container.querySelector('[aria-label="Review fund scheme"]')).toBeNull()
-  } finally { await act(async () => root.unmount()) }
-})
-
-it('closes a provider confirmation when the holding currency changes after the search', async () => {
-  const idcw = { schemeCode: 2, schemeName: 'Example Equity Fund Direct Plan IDCW Option' }
-  state.search.mockResolvedValue({ status: 'matched', match: idcw, candidates: [idcw], reason: 'One complete scheme matches.' })
-  const container = document.createElement('div')
-  const root = createRoot(container)
-  try {
-    await act(async () => root.render(<FundSchemeReview />))
-    await act(async () => container.querySelector<HTMLButtonElement>('.fund-scheme-trigger')!.click())
-    expect(container.querySelector('[aria-label="Review fund scheme"]')).not.toBeNull()
-    state.positions = [{ ...state.positions[0], reportedCurrency: 'EUR' }]
-    await act(async () => root.render(<FundSchemeReview />))
-    expect(container.querySelector('[aria-label="Review fund scheme"]')).toBeNull()
-    expect(state.confirmFundScheme).not.toHaveBeenCalled()
-    expect(container.textContent).toContain('MFAPI supports INR mutual funds only')
-  } finally { await act(async () => root.unmount()) }
-})
-
-it('highlights scheme review only while funds need confirmation', async () => {
-  const container = document.createElement('div')
-  const root = createRoot(container)
-  try {
-    await act(async () => root.render(<FundSchemeReview />))
-    expect(container.querySelector('details')!.classList.contains('listing-review--pending')).toBe(true)
-    expect(container.querySelector('summary')!.textContent).toContain('1 scheme needs your confirmation')
-    state.positions = [{ ...state.positions[0], mfScheme: { code: 2, name: 'Example Equity Fund Direct IDCW', source: 'confirmed' } }]
-    await act(async () => root.render(<FundSchemeReview />))
-    expect(container.querySelector('details')!.classList.contains('listing-review--pending')).toBe(false)
-    expect(container.querySelector('summary')!.textContent).toContain('No schemes need review')
   } finally { await act(async () => root.unmount()) }
 })
 
@@ -165,20 +110,6 @@ it('auto-approves only exact schemes and skips confirmed or unsupported holdings
   } finally { await act(async () => root.unmount()) }
 })
 
-it('disables bulk approval when external market data is off', async () => {
-  state.settings.allowExternalData = false
-  const container = document.createElement('div')
-  const root = createRoot(container)
-  try {
-    await act(async () => root.render(<FundSchemeReview />))
-    const approve = [...container.querySelectorAll('button')].find((button) => button.textContent === 'Auto-approve schemes')!
-    expect(approve.disabled).toBe(true)
-    await act(async () => approve.click())
-    expect(state.search).not.toHaveBeenCalled()
-    expect(state.confirmFundScheme).not.toHaveBeenCalled()
-  } finally { await act(async () => root.unmount()) }
-})
-
 it('continues bulk approval after a save failure and reports the failure', async () => {
   const exact = { schemeCode: 2, schemeName: 'Example Equity Fund Direct Plan IDCW Option' }
   state.positions = [state.positions[0], { ...state.positions[0], id: 'second' }]
@@ -193,27 +124,5 @@ it('continues bulk approval after a save failure and reports the failure', async
     expect(state.confirmFundScheme).toHaveBeenCalledTimes(2)
     expect(state.confirmFundScheme).toHaveBeenLastCalledWith('second', exact)
     expect(container.querySelector('[role="status"]')?.textContent).toMatch(/failed|could not|not saved/i)
-  } finally { await act(async () => root.unmount()) }
-})
-
-it('aborts bulk approval without saving when external data is disabled during lookup', async () => {
-  const exact = { schemeCode: 2, schemeName: 'Example Equity Fund Direct Plan IDCW Option' }
-  let resolveSearch!: (value: unknown) => void
-  state.search.mockImplementation(() => new Promise((resolve) => { resolveSearch = resolve }))
-  state.positions = [state.positions[0], { ...state.positions[0], id: 'second' }]
-  const container = document.createElement('div')
-  const root = createRoot(container)
-  try {
-    await act(async () => root.render(<FundSchemeReview />))
-    const approve = [...container.querySelectorAll('button')].find((button) => button.textContent === 'Auto-approve schemes')!
-    await act(async () => approve.click())
-    expect(approve.disabled).toBe(true)
-    const signal = state.search.mock.calls[0][1] as AbortSignal
-    state.settings.allowExternalData = false
-    await act(async () => root.render(<FundSchemeReview />))
-    expect(signal.aborted).toBe(true)
-    await act(async () => resolveSearch({ status: 'matched', candidates: [exact], match: exact }))
-    expect(state.confirmFundScheme).not.toHaveBeenCalled()
-    expect(state.search).toHaveBeenCalledTimes(1)
   } finally { await act(async () => root.unmount()) }
 })

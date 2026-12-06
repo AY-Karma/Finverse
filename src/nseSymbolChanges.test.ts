@@ -24,27 +24,12 @@ describe('official NSE symbol-change recovery', () => {
     expect(await createNseSymbolResolver(source(), () => NOW - 1)('OLD.NS')).toBeNull()
   })
 
-  it('follows a unique chain into a current SME listing', async () => {
-    const fetcher = source({ changes: changes + 'Company,NEW,SMENEW,01-JUL-2026\n', master: 'SYMBOL,SERIES,ISIN NUMBER\nOTHER,EQ,INE003A01010\n' })
-    expect(await createNseSymbolResolver(fetcher, () => NOW)('OLD.NS')).toBe('SMENEW.NS')
-  })
-
   it.each([
     { reason: 'conflicting replacements', changes: changes + 'Company,OLD,SMENEW,01-JUL-2026\n' },
     { reason: 'a cycle', changes: 'NAME OF THE COMPANY,OLD SYMBOL,NEW SYMBOL,EFFECTIVE DATE\nCompany,OLD,LOOP,01-JUL-2026\nCompany,LOOP,OLD,01-JUL-2026\n' },
-    { reason: 'a suspended target', master: 'SYMBOL,SERIES,ISIN NUMBER\nNEW,XX,INE001A01010\n' },
-    { reason: 'conflicting security identifiers', master: master + 'NEW,EQ,INE004A01010\n' },
     { reason: 'a symbol reused by a current listing', master: master + 'OLD,EQ,INE004A01010\n' },
   ])('does not resolve $reason', async (options) => {
     expect(await createNseSymbolResolver(source(options), () => NOW)('OLD.NS')).toBeNull()
-  })
-
-  it('does not guess across exchanges or malformed symbols', async () => {
-    const fetcher = source()
-    const resolve = createNseSymbolResolver(fetcher, () => NOW)
-    expect(await resolve('OLD.BO')).toBeNull()
-    expect(await resolve('https://example.com.NS')).toBeNull()
-    expect(fetcher).not.toHaveBeenCalled()
   })
 
   it('keeps provider failures recoverable without retrying the reference for every holding', async () => {

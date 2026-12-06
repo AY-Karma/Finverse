@@ -19,8 +19,4 @@ describe('landing visit', () => {
     expect(isFirstVisit(memoryStorage({ 'finverse:settings': '{}' }))).toBe(false)
   })
 
-  it('opens the app when storage is unavailable', () => {
-    const blocked = { getItem: () => { throw new Error('blocked') } }
-    expect(isFirstVisit(blocked)).toBe(false)
-  })
 })

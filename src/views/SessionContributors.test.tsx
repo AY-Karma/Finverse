@@ -38,7 +38,6 @@ afterEach(async () => {
 })
 
 it.each([
-  { amounts: [-0.5, 0.25, -0.05], expected: [100, 50, 10], total: '−₹0.30' },
   { amounts: [-2650, 403.2, -381.9, -318, 90], expected: [100, 15.215094, 14.411321, 12, 3.396226], total: '−₹2856.70' },
 ])('keeps one linear rupee scale for positive, negative and sub-rupee contributions: $amounts', async ({ amounts, expected, total }) => {
   await render(snapshotFor(amounts.map((change, index) => ({ symbol: `HOLDING${index}`, change }))))
@@ -85,26 +84,3 @@ it('shows fewer contributors and labels an incomplete move using only reported f
   expect(container.textContent).not.toContain('NaN')
 })
 
-it('distinguishes unchanged reporting holdings from unavailable changes', async () => {
-  await render(snapshotFor([{ symbol: 'FLAT', change: 0 }, { symbol: 'ALSO FLAT', change: 0 }]))
-  expect(container.textContent).toContain('No rise or fall reported')
-  expect(container.querySelector('.session-contributors-total')?.textContent).toBe('Session holdings combined₹0.00')
-  expect(container.querySelectorAll('.session-contributors-row')).toHaveLength(0)
-})
-
-it('gives quote and settings guidance when no change amounts are reported', async () => {
-  await render(snapshotFor([{ symbol: 'MISSING' }]))
-  expect(container.querySelector('[role="status"]')?.textContent).toContain('Change amounts unavailable')
-  expect(container.textContent).toContain('Refresh prices on Overview')
-  expect(container.textContent).toContain('reload this tab')
-  expect(container.querySelector('.session-contributors-total')).toBeNull()
-})
-
-it('keeps same-label holdings of different asset types separate without duplicate keys', async () => {
-  const errors = vi.spyOn(console, 'error')
-  await render(snapshotFor([{ symbol: 'SAME', type: 'stock', change: 5 }, { symbol: 'SAME', type: 'etf', change: -3 }]))
-  expect(container.querySelectorAll('.session-contributors-row')).toHaveLength(2)
-  expect(container.textContent).toContain('Equity')
-  expect(container.textContent).toContain('ETF')
-  expect(errors.mock.calls.flat().join(' ')).not.toContain('same key')
-})

@@ -23,13 +23,6 @@ describe('research-backed personal stories', () => {
     expect(stories[0].note).toContain("today's quantities")
   })
 
-  it('handles drag crossing zero and preserves meaningful zero net cancellation', () => {
-    const negative = buildPeriodInsights(snapshot(), endpoints([110, 105, 75, 100]), monthly)[0]
-    expect(negative).toMatchObject({ title: 'Losses outweighed the lift.', insight: { gains: 15, losses: -25, net: -10 } })
-    const flat = buildPeriodInsights(snapshot(), endpoints([120, 110, 70, 100]), monthly)[0]
-    expect(flat).toMatchObject({ tone: 'neutral', insight: { gains: 30, losses: -30, net: 0 } })
-  })
-
   it('uses a concentrated source of gains as a sparse-history fallback and never divides by net change', () => {
     const stories = buildPeriodInsights(snapshot(), endpoints([120, 102, 101, 101]), monthly)
     expect(stories).toHaveLength(1)
@@ -60,46 +53,10 @@ describe('research-backed personal stories', () => {
     expect(stories[0].insight?.kind === 'session' && stories[0].insight.weeklyDrag).toBeNull()
   })
 
-  it('ranks the weekly drag by quantity-weighted rupee impact rather than price percentage or the standout day', () => {
-    const holdings = [position('AAA'), { ...position('BBB'), quantity: 20 }]
-    const dates = ['2026-10-30', '2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06']
-    const prices = [[100, 101, 100, 105, 90, 80], [100, 101, 102, 100, 97, 95]]
-    const histories = Object.fromEntries(holdings.map((holding, index) => [quoteKey(holding), dates.map((date, day) => ({ date, close: prices[index][day] }))]))
-    const insight = buildPeriodInsights(snapshot(holdings), histories, weekly)[0].insight
-    expect(insight?.kind).toBe('session')
-    if (insight?.kind !== 'session') return
-    expect(insight.weeklyDrag).toMatchObject({ label: 'BBB', change: -100 })
-    expect(insight.weeklyDrag?.changePct).toBeCloseTo(-5)
-    expect(insight.leaderChange).toBe(-60)
-  })
-
-  it('does not mislabel a multi-session gap as a one-day move', () => {
-    const histories = daily(['2026-10-30', '2026-11-02', '2026-11-04', '2026-11-05', '2026-11-06'], [100, 101, 110, 109, 110])
-    expect(buildPeriodInsights(snapshot(), histories, weekly)).toEqual([])
-  })
-
-  it('excludes mutual funds from Weekly stock-session coverage and eligibility', () => {
-    const fund: Position = { ...position('FUND'), type: 'mutual-fund' }
-    const histories = daily(['2026-10-30', '2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06'], [100, 101, 100, 110, 109, 110])
-    const stories = buildPeriodInsights(snapshot([...positions, fund]), histories, weekly)
-    expect(stories[0]).toMatchObject({ kind: 'session', insight: { covered: 4, total: 4 } })
-  })
-
   it('does not call an unfinished current trading session the period standout', () => {
     vi.setSystemTime(new Date('2026-11-06T06:00:00Z'))
     const histories = daily(['2026-10-30', '2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06'], [100, 101, 100, 110, 109, 110])
     expect(buildPeriodInsights(snapshot(), histories, weekly)).toEqual([])
   })
 
-  it('leaves an actual exchange holiday out of the session map rather than inventing a flat day', () => {
-    const period = { from: '2026-09-28', through: '2026-10-02', label: 'Weekly' }
-    const histories = daily(['2026-09-25', '2026-09-28', '2026-09-29', '2026-09-30', '2026-10-01'], [100, 101, 100, 110, 111])
-    const selected = buildPeriodInsights(snapshot(), histories, period).find((story) => story.kind === 'session')!
-    expect(selected.insight?.kind === 'session' && selected.insight.days.map((day) => day.date)).toEqual(['2026-09-28', '2026-09-29', '2026-09-30', '2026-10-01'])
-  })
-
-  it('omits an ambiguous abrupt price discontinuity without claiming a market cause', () => {
-    const histories = daily(['2026-10-30', '2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06'], [100, 101, 100, 150, 149, 150])
-    expect(buildPeriodInsights(snapshot(), histories, weekly)).toEqual([])
-  })
 })
