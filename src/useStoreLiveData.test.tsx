@@ -113,6 +113,21 @@ describe('independent live stock and NAV updates', () => {
     expect(requests).toBe(2)
   })
 
+  it.each([
+    ['fails', () => Promise.resolve({ quotes: {}, updated: 0, failed: 1, skipped: 0 })],
+    ['is interrupted', () => Promise.reject(new Error('interrupted'))],
+  ])('retries slowly until it succeeds when the market-close fetch %s', async (_label, respond) => {
+    vi.setSystemTime(new Date('2026-11-09T09:59:58Z')) // 2 seconds before the close.
+    refreshQuotes.mockResolvedValueOnce(result({ [quoteKey(stock)]: equityQuote(150) })).mockImplementation(respond)
+    await mount([stock])
+    await act(async () => { await vi.advanceTimersByTimeAsync(10 * 60_000) })
+    expect(refreshQuotes).toHaveBeenCalledTimes(2)
+    refreshQuotes.mockImplementation(async () => result({ [quoteKey(stock)]: equityQuote(160) }))
+    await act(async () => { await vi.advanceTimersByTimeAsync(2 * 60 * 60_000) })
+    expect(refreshQuotes).toHaveBeenCalledTimes(3)
+    expect(store.snapshot.currentValue).toBe(160)
+  })
+
   it('applies stocks and continues 5-second polling while the first NAV request is pending', async () => {
     vi.setSystemTime(new Date('2026-11-09T04:36:59.999Z'))
     const pendingNav = deferred<LiveQuotesResult>()

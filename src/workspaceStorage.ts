@@ -57,11 +57,18 @@ export function workspaceWritesBlocked(): boolean {
   try { return localStorage.getItem(JOURNAL_KEY) !== null } catch { return true }
 }
 
+function writeRecord(key: string, raw: string | null): void {
+  if (raw === null) localStorage.removeItem(key)
+  else localStorage.setItem(key, raw)
+}
+
+/** Writes shrinking records first, so storage never needs more room than the larger of the old and new sets. */
 function applyRecords(records: StoredRecords, assertOwner?: () => void): void {
-  for (const [key, raw] of Object.entries(records)) {
+  const growth = ([key, raw]: [string, string | null]) => (raw?.length ?? -key.length) - (localStorage.getItem(key)?.length ?? -key.length)
+  const ordered = Object.entries(records).map((entry) => ({ entry, growth: growth(entry) })).sort((a, b) => a.growth - b.growth)
+  for (const { entry: [key, raw] } of ordered) {
     assertOwner?.()
-    if (raw === null) localStorage.removeItem(key)
-    else localStorage.setItem(key, raw)
+    writeRecord(key, raw)
   }
 }
 
@@ -99,17 +106,23 @@ function writeRecords(next: WorkspaceRecords, expected: WorkspaceRecords, option
   }
   let started = false
   let replacing = false
+  let undoReplaced = false
+  let previousUndo: string | null = null
   let committed = false
   try {
     localStorage.setItem(JOURNAL_KEY, JSON.stringify(journal))
     started = true
     ownsJournal()
     assertUnchanged(expected)
-    // Keep undo durable before replacing any canonical record.
-    if (options.keepRecoveryCopy !== false) localStorage.setItem(PREVIOUS_KEY, JSON.stringify({ version: 1, records: before }))
+    previousUndo = localStorage.getItem(PREVIOUS_KEY)
     replacing = true
     applyRecords(target, ownsJournal)
     ownsJournal()
+    // Until the commit the journal holds the old records, so a failed write keeps the earlier undo copy.
+    if (options.keepRecoveryCopy !== false) {
+      localStorage.setItem(PREVIOUS_KEY, JSON.stringify({ version: 1, records: before }))
+      undoReplaced = true
+    }
     localStorage.setItem(JOURNAL_KEY, JSON.stringify({ ...journal, phase: 'committed' }))
     committed = true
     try { localStorage.removeItem(JOURNAL_KEY) } catch { /* Startup can finish a committed transaction. */ }
@@ -118,7 +131,9 @@ function writeRecords(next: WorkspaceRecords, expected: WorkspaceRecords, option
     if (started) {
       try {
         ownsJournal()
+        if (undoReplaced) localStorage.removeItem(PREVIOUS_KEY)
         if (replacing) applyRecords(before, ownsJournal)
+        if (undoReplaced) writeRecord(PREVIOUS_KEY, previousUndo)
         localStorage.removeItem(JOURNAL_KEY)
       } catch {
         throw new Error('The workspace could not be saved. Its original data remains in the recovery journal. Reload to recover it; do not clear browser data.')

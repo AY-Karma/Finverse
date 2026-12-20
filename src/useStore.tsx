@@ -52,6 +52,7 @@ const MARKET_CLOCK_MS = 1_000
 const FAILED_QUOTE_REFRESH_MS = 30_000
 const MAX_SNAPSHOT_WAIT_MS = 10 * 60_000
 const MAX_REFRESH_BACKOFF_MS = 5 * 60_000
+const CLOSED_QUOTE_RETRY_MS = 15 * 60_000
 const NAV_SLOT_WINDOW_MS = 60_000
 const EMPTY_QUOTES: Record<string, LiveQuote> = {}
 
@@ -601,21 +602,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     let closeRefreshPending = false
     let active = true
     let firstLoadPending = false
+    // A closed market has no next poll, so a failed or cancelled load retries on a slow timer.
+    let retryWhileClosed = false
     let nextAt = 0
     let refreshTimer: ReturnType<typeof setTimeout> | undefined
     const queue = () => {
       clearTimeout(refreshTimer)
-      if (open && !document.hidden && livePace.interval() != null) refreshTimer = setTimeout(() => {
+      if ((open || retryWhileClosed) && !document.hidden && livePace.interval() != null) refreshTimer = setTimeout(() => {
         updateMarket()
-        if (open) void refresh()
+        if (open || retryWhileClosed) void refresh()
       }, Math.max(0, nextAt - Date.now()))
     }
     const schedule = (failed: boolean, checked = true, nextUpdateAt?: number) => {
       if (!active) return
-      if (checked) lastQuoteCheck.current = Date.now()
+      if (checked) {
+        lastQuoteCheck.current = Date.now()
+        retryWhileClosed = failed
+      }
       failedQuoteChecks.current = failed ? Math.min(failedQuoteChecks.current + 1, 4) : 0
       providerNextUpdateAt.current = !failed && nextUpdateAt ? Math.min(nextUpdateAt, Date.now() + MAX_SNAPSHOT_WAIT_MS) : 0
-      nextAt = failed ? Date.now() + Math.min(FAILED_QUOTE_REFRESH_MS * 2 ** failedQuoteChecks.current, MAX_REFRESH_BACKOFF_MS)
+      nextAt = failed ? Date.now() + (open ? Math.min(FAILED_QUOTE_REFRESH_MS * 2 ** failedQuoteChecks.current, MAX_REFRESH_BACKOFF_MS) : CLOSED_QUOTE_RETRY_MS)
         : Math.max(livePace.nextBeatAt() ?? Date.now() + PACE_STEPS[0], providerNextUpdateAt.current)
       queue()
     }
@@ -641,7 +647,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           void refresh()
           return
         }
-        schedule(false, false)
+        retryWhileClosed = true
+        schedule(!open, false)
       }
     }
     if (loadedQuoteKey.current !== folioRefreshKey) void refresh()

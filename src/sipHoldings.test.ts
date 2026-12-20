@@ -52,6 +52,15 @@ describe('SIP import reconciliation', () => {
     expect(reconcileSipImports([reconciled], [folio('2026-11-10', 230.33, { statementDate: '2026-10-31', quantity: 176.4 })])[0]).toBe(reconciled)
   })
 
+  it('releases an instalment when the import that covered it is undone', () => {
+    const before = folio('2026-10-31')
+    const [reconciled] = reconcileSipImports([plan], [folio('2026-11-10', 173.93, { statementDate: '2026-10-31', quantity: 120 })])
+    const [undone] = reconcileSipImports([reconciled], [before])
+    expect(undone.instalments![1]).toEqual(plan.instalments![1])
+    expect(applySipEstimates(investmentWorkspace.prepareHoldings([before]), [undone]).positions[0].quantity).toBe(173.932)
+    expect(reconcileSipImports([undone], [before])[0]).toBe(undone)
+  })
+
   it('trusts the import but keeps the estimate when the change does not match (for example a lump-sum buy)', () => {
     const [reconciled] = reconcileSipImports([plan], [folio('2026-11-10', 300, { statementDate: '2026-10-31', quantity: 176.4 })])
     expect(reconciled.instalments![1]).toMatchObject({ units: 53.932, imported: { statementDate: '2026-11-10' } })

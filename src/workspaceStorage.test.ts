@@ -11,6 +11,18 @@ function originalWorkspace() {
   localStorage.setItem('finverse:live-quotes:v1', 'cached observations')
   return captureWorkspaceRecords()
 }
+function limitStorage(limit: number) {
+  const setItem = Storage.prototype.setItem
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+    let used = key.length + value.length
+    for (let index = 0; index < this.length; index += 1) {
+      const other = this.key(index)!
+      if (other !== key) used += other.length + this.getItem(other)!.length
+    }
+    if (used > limit) throw new DOMException('Full', 'QuotaExceededError')
+    setItem.call(this, key, value)
+  })
+}
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); localStorage.clear() })
 
 describe('workspace restore storage', () => {
@@ -51,6 +63,27 @@ describe('workspace restore storage', () => {
     expect(captureWorkspaceRecords()).toEqual(expected)
     expect(localStorage.getItem(JOURNAL)).toBeNull()
     expect(localStorage.getItem('finverse:history:v2:TCS.NS')).toBe('cached history')
+  })
+
+  it('rolls back within the original space when a larger restore runs out of room', async () => {
+    const before = { ...originalWorkspace(), 'finverse:folios': 'x'.repeat(15_000), 'finverse:monitor:v1': 'x'.repeat(500) }
+    for (const [key, raw] of Object.entries(before)) if (raw !== null) localStorage.setItem(key, raw)
+    limitStorage(52_000)
+    const larger = { ...before, 'finverse:folios': 'y'.repeat(2_000), 'finverse:monitor:v1': 'y'.repeat(12_000), 'finverse:investment-ledger:v1': 'y'.repeat(25_000) }
+    await expect(writeWorkspaceRecords(larger, before)).rejects.toThrow('original workspace has been retained')
+    expect(captureWorkspaceRecords()).toEqual(before)
+    expect(workspaceWritesBlocked()).toBe(false)
+  })
+
+  it('keeps the earlier undo copy when a later restore fails', async () => {
+    const expected = originalWorkspace()
+    await writeWorkspaceRecords({ ...expected, 'finverse:folios': 'first restore' }, expected)
+    const current = captureWorkspaceRecords()
+    limitStorage(3_000)
+    await expect(writeWorkspaceRecords({ ...current, 'finverse:investment-ledger:v1': 'x'.repeat(5_000) }, current)).rejects.toThrow('original workspace has been retained')
+    expect(localStorage.getItem('finverse:folios')).toBe('first restore')
+    await restorePreviousWorkspace(captureWorkspaceRecords())
+    expect(localStorage.getItem('finverse:folios')).toBe('old holdings')
   })
 
   it('recovers the originals on startup even when the immediate rollback also failed', async () => {

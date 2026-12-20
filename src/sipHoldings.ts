@@ -62,24 +62,31 @@ export function applySipEstimates(holdings: PreparedHoldings, plans: SipPlan[]):
 /**
  * Marks instalments contained in a later import. When the latest import of the scheme has a previous revision and
  * exactly one recorded instalment falls between the two statements, the change in units within 1% of the estimate
- * is taken as that instalment's actual allotment.
+ * is taken as that instalment's actual allotment. Undoing or removing an import releases the instalments it claimed.
  */
 export function reconcileSipImports(plans: SipPlan[], folios: Folio[]): SipPlan[] {
   let changed = false
   const next = plans.map((plan) => {
     const coverage = sipImportCoverage(folios, plan.schemeCode)
-    if (!coverage || !plan.instalments?.some((item) => item.status === 'recorded' && !item.imported && item.navDate <= coverage)) return plan
+    if (!coverage || !plan.instalments) return plan
+    const instalments = plan.instalments.map((item): SipInstalment => {
+      if (item.status !== 'recorded' || !item.imported || item.imported.statementDate <= coverage) return item
+      const { imported: _undone, ...estimate } = item
+      return estimate
+    })
+    const released = instalments.some((item, index) => item !== plan.instalments![index])
+    if (!released && !instalments.some((item) => item.status === 'recorded' && !item.imported && item.navDate <= coverage)) return plan
     const latest = folios.filter((folio) => holdsScheme(folio.positions, plan.schemeCode) && statementDay(folio.statement?.statementDate, folio.importedAt) === coverage)
     const previous = latest.length === 1 ? latest[0].previousRevision : undefined
     const from = previous ? statementDay(previous.statement.statementDate, previous.importedAt) : null
     const dayOf = (item: SipInstalment) => item.status === 'recorded' ? item.navDate : item.date
-    const between = from ? plan.instalments.filter((item) => dayOf(item) > from && dayOf(item) <= coverage) : []
+    const between = from ? instalments.filter((item) => dayOf(item) > from && dayOf(item) <= coverage) : []
     const delta = previous ? Math.round((unitsOf(latest[0].positions, plan.schemeCode) - unitsOf(previous.positions, plan.schemeCode)) * 1000) / 1000 : 0
     const exact = between.length === 1 && between[0].status === 'recorded' && delta > 0 && Math.abs(delta - between[0].units) / between[0].units <= 0.01 ? between[0] : undefined
     changed = true
     return {
       ...plan,
-      instalments: plan.instalments.map((item) => item.status !== 'recorded' || item.imported || item.navDate > coverage ? item
+      instalments: instalments.map((item) => item.status !== 'recorded' || item.imported || item.navDate > coverage ? item
         : { ...item, imported: { statementDate: coverage, ...(item === exact ? { units: delta, nav: Math.round(item.amount * (1 - SIP_STAMP_DUTY_RATE) / delta * 10000) / 10000 } : {}) } }),
     }
   })
