@@ -108,9 +108,12 @@ export function SipSettings() {
     const scheme = schemeFor(draft.schemeCode)
     if (!scheme && !existing) { setError('Confirm this scheme before tracking a SIP.'); return }
     if (!isSipDate(draft.start) || draft.start < today) { setError('Choose today or a later date for the next instalment.'); return }
+    // The form shows the next date from today, so an unchanged schedule keeps the saved one: it may have a due or skipped instalment.
+    const sameSchedule = existing && draft.day === existing.day && draft.start === sipDateOnOrAfter(existing, today)
     const plan: SipPlan = {
       id: existing?.id ?? randomId(), schemeCode: draft.schemeCode, schemeName: scheme?.name ?? existing!.schemeName,
-      amount, day: draft.day, start: draft.start, provider: draft.provider, method: draft.method, paused: existing?.paused ?? false,
+      amount, day: draft.day, start: sameSchedule ? existing.start : draft.start, provider: draft.provider, method: draft.method, paused: existing?.paused ?? false,
+      ...(sameSchedule && existing.skipDate ? { skipDate: existing.skipDate } : {}),
       ...(existing?.instalments ? { instalments: existing.instalments } : {}),
     }
     if (!controller.saveSipPlan(plan)) { setError(controller.statusMessage || 'SIP tracking could not be saved.'); return }

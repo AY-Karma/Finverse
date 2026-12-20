@@ -28,6 +28,13 @@ describe('portfolio snapshots', () => {
     expect(loadPortfolioSnapshots()).toEqual([later])
   })
 
+  it('keeps days another tab recorded after this tab loaded its history', () => {
+    const day = (date: number) => ({ at: Date.UTC(2026, 0, date, 4), value: 100, invested: 90, pnl: 10, holdingCount: 1 })
+    values.set('finverse:portfolio-snapshots', JSON.stringify([day(1), day(2)]))
+    expect(appendPortfolioSnapshot(day(5), [day(1)])).toEqual([day(1), day(2), day(5)])
+    expect(loadPortfolioSnapshots()).toEqual([day(1), day(2), day(5)])
+  })
+
   it('ignores malformed stored data', () => {
     values.set('finverse:portfolio-snapshots', '{bad json')
     expect(loadPortfolioSnapshots()).toEqual([])

@@ -81,6 +81,18 @@ it('skips one instalment, pauses, resumes and removes tracking', async () => {
   expect(container.textContent).toContain('SIP tracking removed.')
 })
 
+it.each([
+  ['an instalment still waiting for its NAV', { start: '2026-11-20', day: 20 }],
+  ['a skipped instalment', { start: '2026-12-05', day: 5, skipDate: '2026-12-05' }],
+])('keeps %s when the SIP is saved without a date change', async (_label, schedule) => {
+  const plan = { id: 'p1', schemeCode: 122639, schemeName, amount: 5000, provider: 'zerodha', method: 'Provider AutoPay', paused: false, ...schedule }
+  localStorage.setItem(MONITOR_STORAGE_KEY, JSON.stringify({ version: 1, rules: [], events: [], alerts: [], sipPlans: [plan] }))
+  await render([confirmed])
+  await act(async () => button('Edit')!.click())
+  await act(async () => container.querySelector('form')!.requestSubmit())
+  expect(saved()[0]).toMatchObject(schedule)
+})
+
 it('labels a tracked SIP whose fund is no longer held, and hides everything when values are hidden', async () => {
   localStorage.setItem(MONITOR_STORAGE_KEY, JSON.stringify({ version: 1, rules: [], events: [], alerts: [], sipPlans: [
     { id: 'p1', schemeCode: 999, schemeName: 'Sold Fund Direct Growth', amount: 1000, day: 10, start: '2026-12-10', provider: 'amc', method: 'Manual payment', paused: false },

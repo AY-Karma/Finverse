@@ -46,7 +46,9 @@ export function updatePortfolioSnapshots(snapshot: PortfolioSnapshot, existing: 
 }
 
 export function appendPortfolioSnapshot(snapshot: PortfolioSnapshot, existing?: PortfolioSnapshot[]): PortfolioSnapshot[] {
-  const current = existing ?? loadPortfolioSnapshots()
+  const stored = loadPortfolioSnapshots()
+  // Another tab may have recorded days this tab has not seen.
+  const current = existing ? compactDailySnapshots([...existing, ...stored]) : stored
   const next = updatePortfolioSnapshots(snapshot, current)
   if (JSON.stringify(next) === JSON.stringify(current)) return current
   if (workspaceWritesBlocked()) return current
