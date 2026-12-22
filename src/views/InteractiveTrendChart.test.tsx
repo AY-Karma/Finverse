@@ -62,4 +62,12 @@ describe('interactive trend chart', () => {
     expect(tags.map(([, , color, text]) => [color, text])).toEqual([['blue', '7.2%'], ['gold', '7%']])
     expect(Number(tags[1][1]) - Number(tags[0][1])).toBeCloseTo(24)
   })
+  it('tags both lines on the last day they share when one runs on longer', () => {
+    const markup = renderToStaticMarkup(<InteractiveTrendChart
+      rows={[{ at: 1, mine: 0, index: 0 }, { at: 2, mine: -15.9, index: -2.3 }, { at: 3, mine: -15.8 }]}
+      lines={[{ key: 'mine', label: 'Mine', color: 'blue' }, { key: 'index', label: 'Index', color: 'gold' }]}
+      valueFormatter={(value) => `${value}%`} yAxisLabel="Return (%)" appearance="insight" endTags
+    />)
+    expect([...markup.matchAll(/interactive-trend-tag"[\s\S]*?<text[^>]*>([^<]+)</g)].map(([, text]) => text)).toEqual(['-2.3%', '-15.9%'])
+  })
 })

@@ -61,7 +61,7 @@ interface InteractiveTrendChartProps {
   showArea?: boolean
   /** Shade between the first two lines: gain colour where the first is higher, loss colour where it is lower. */
   shadeGap?: boolean
-  /** Print each line's latest value on the scale, in the line's colour. */
+  /** Print each line's closing value on the scale, in the line's colour. */
   endTags?: boolean
   appearance: 'price' | 'insight'
 }
@@ -345,8 +345,10 @@ export function InteractiveTrendChart({
   const latestDifference = primaryLine && secondaryLine && typeof latest?.[primaryLine.key] === 'number' && typeof latest?.[secondaryLine.key] === 'number'
     ? (latest[primaryLine.key] as number) - (latest[secondaryLine.key] as number)
     : null
+  // Tags compare like with like: the last day every line has a value, or each line's own latest when they never meet.
+  const closing = endTags ? [...chartRows].reverse().find((row) => lines.every((line) => Number.isFinite(row[line.key]))) : undefined
   const tags = endTags && viewStart >= maxViewportStart - 0.01 ? lines.flatMap((line) => {
-    const value = [...chartRows].reverse().find((row) => Number.isFinite(row[line.key]))?.[line.key]
+    const value = (closing ?? [...chartRows].reverse().find((row) => Number.isFinite(row[line.key])))?.[line.key]
     return value == null ? [] : [{ line, value, y: yAt(value) }]
   }).sort((a, b) => a.y - b.y) : []
   if (tags.length === 2) {

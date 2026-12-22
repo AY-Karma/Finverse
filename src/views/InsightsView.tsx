@@ -385,7 +385,7 @@ const formatReturn = (amount: number) => signedPercent(amount, 1)
 const BenchmarkChart = memo(function BenchmarkChart({ series, benchmarkLabel }: { series: BenchmarkPoint[]; benchmarkLabel: string }) {
   const rows = useMemo(() => series.map((item) => ({ at: item.ts, portfolio: item.portfolio, benchmark: item.benchmark })), [series])
   const lines = useMemo(() => [
-    { key: 'portfolio', label: 'Portfolio', color: 'var(--chart-portfolio)' },
+    { key: 'portfolio', label: 'Your holdings', color: 'var(--chart-portfolio)' },
     { key: 'benchmark', label: benchmarkLabel, color: 'var(--chart-benchmark)', connectGaps: true },
   ], [benchmarkLabel])
   return <InteractiveTrendChart
