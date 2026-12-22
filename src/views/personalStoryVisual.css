@@ -75,6 +75,12 @@
   .personal-session-date > strong { font-size: 44px; }
   .personal-session-result > strong { font-size: 26px; }
 }
+@container (max-height: 660px) {
+  .personal-session-chart { flex: 1 1 0; gap: 14px; min-height: 0; margin-block: 0 6px; }
+  .personal-session-chart svg { flex: 0 1 auto; min-height: 0; }
+}
+/* The smallest phones keep the chart readable and leave out the week's largest drag. */
+@container (max-height: 600px) { .personal-session-week-drag, .personal-session-no-drag { display: none; } }
 @media (prefers-reduced-motion: reduce) { .personal-story * { animation: none !important; } }
 
 @media (max-height: 680px) {

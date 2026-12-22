@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { MarketStory } from '../marketStories'
 import { selectRecapNews, type MarketBriefingStory } from '../marketBriefing'
 import { storyEditions, type StoryEdition } from '../recapSchedule'
+import { storyDateRange } from '../holdingStories'
 import { buildPortfolioStories, buildRecapStories } from '../recapStories'
 import { rotateStories } from '../storyRotation'
 import { useMarketMood } from '../useMarketMood'
@@ -17,6 +18,7 @@ import { useMarketBriefing } from './useMarketBriefing'
 import { NewsArtwork } from './NewsArtwork'
 import { RecapArtwork } from './RecapArtwork'
 import { ExposureVisual, MoodStoryVisual, PositioningVisual } from './MarketContextVisuals'
+import { HoldingStoryVisual } from './HoldingStoryVisual'
 import { PersonalStoryVisual } from './PersonalStoryVisual'
 import { WeeklyStoryVisual } from './WeeklyStoryVisual'
 import { MarketStoryChart } from './MarketStoryChart'
@@ -25,14 +27,14 @@ import { useMarketEvents } from '../useMarketEvents'
 import type { PreparedHighlights } from './usePreparedHighlights'
 
 const STORY_DURATION = 12_000
-const MAX_STORIES = 8
+const MAX_STORIES = 10
 const MAX_NEWS_STORIES = 3
 /** Slides that always lead or close an edition; the rest rotate daily. */
-const ANCHORS = new Set<ViewerStory['kind']>(['bridge', 'driver', 'session', 'updates', 'winners', 'laggards', 'positioning'])
+const ANCHORS = new Set<ViewerStory['kind']>(['bridge', 'driver', 'session', 'versus', 'updates', 'winners', 'laggards', 'positioning'])
 const MARKET_KINDS = new Set<ViewerStory['kind']>(['market', 'positioning', 'mood'])
 const NO_POSITIONS: ReturnType<typeof useStore>['positions'] = []
 const TOPIC_LABELS = { policy: 'Policy', china: 'Stocks', global: 'Markets', india: 'Markets', commodities: 'Commodities', earnings: 'Earnings', economy: 'Economy' }
-type ViewerStory = Omit<Pick<MarketStory, 'id' | 'kind' | 'eyebrow' | 'title' | 'metric' | 'metricLabel' | 'metricAmount' | 'tone' | 'rows' | 'chart' | 'marketChart' | 'insight' | 'weekly' | 'from' | 'through' | 'positioning' | 'mood'>, 'kind'> & { kind: MarketStory['kind'] | 'news'; article?: MarketBriefingStory }
+type ViewerStory = Omit<Pick<MarketStory, 'id' | 'kind' | 'eyebrow' | 'title' | 'metric' | 'metricLabel' | 'metricAmount' | 'tone' | 'rows' | 'marketChart' | 'insight' | 'weekly' | 'holding' | 'from' | 'through' | 'positioning' | 'mood'>, 'kind'> & { kind: MarketStory['kind'] | 'news'; article?: MarketBriefingStory }
 
 function newsStory(article: MarketBriefingStory, edition: StoryEdition): ViewerStory {
   const day = Number(dateFormatter({ day: 'numeric', timeZone: 'Asia/Kolkata' }).format(article.publishedAt))
@@ -79,14 +81,15 @@ export function MarketStories({ today = holdingMoveToday(), editions: availableE
   const stories = useMemo<ViewerStory[]>(() => {
     if (!ready) return []
     const extras = { positioning: positioning.data, mood: mood.mood, benchmarks: history.benchmarks }
-    const seed = `${edition.key}:${today}`
-    if (!recap) return settings.hideValues ? [] : rotateStories(buildPortfolioStories(snapshot, history.histories, edition, today, extras), (story) => ANCHORS.has(story.kind), seed, MAX_STORIES)
+    // News stories rotate one by one; every other kind appears at most once.
+    const name = (story: ViewerStory) => story.article ? story.id : story.kind
+    if (!recap) return settings.hideValues ? [] : rotateStories<ViewerStory>(buildPortfolioStories(snapshot, history.histories, edition, today, extras), (story) => ANCHORS.has(story.kind), name, today, MAX_STORIES)
     const recapData = buildRecapStories(snapshot, history.histories, edition, today, settings.hideValues, events.feed.events, extras)
     if (!recapData.length && !news.items.length && (news.loading || news.failed)) return []
     const articles = selectRecapNews(news.items, { ...edition, cadence: edition.id === 'weekly' ? 'weekly' : 'monthly' }, MAX_NEWS_STORIES).map((article) => newsStory(article, edition))
     // The first insight and the closing positioning slide stay; two news slides lead when available; the rest rotate.
     const leadingNews = new Set(articles.slice(0, 2).map((story) => story.id))
-    return rotateStories<ViewerStory>([...articles, ...recapData], (story) => leadingNews.has(story.id) || ANCHORS.has(story.kind), seed, MAX_STORIES)
+    return rotateStories<ViewerStory>([...articles, ...recapData], (story) => leadingNews.has(story.id) || ANCHORS.has(story.kind), name, today, MAX_STORIES)
   }, [ready, snapshot, history.histories, history.benchmarks, settings.hideValues, today, edition, recap, news.items, news.loading, news.failed, events.feed.events, positioning.data, mood.mood])
   const [selectedIds, setSelectedIds] = useState<Record<string, string>>({})
   const [restarts, setRestarts] = useState(0)
@@ -155,7 +158,8 @@ export function MarketStories({ today = holdingMoveToday(), editions: availableE
           : failed ? 'Try loading this edition again.' : 'Stories appear when relevant coverage is available.'
   const headerDate = edition.from
   const featuredMetric = story?.kind === 'winners' || story?.kind === 'laggards' || story?.kind === 'market'
-  const metric = story && !story.article && !story.insight && !story.weekly && story.kind !== 'sectors'
+  const largestRow = story ? Math.max(...story.rows.map((item) => Math.abs(item.amount)), Math.abs(story.metricAmount ?? 0), Number.MIN_VALUE) : 1
+  const metric = story && !story.article && !story.insight && !story.weekly && !story.holding && story.kind !== 'sectors'
     ? <div className="story-metric">{story.metricLabel && <span title={story.metricLabel}>{story.metricLabel}</span>}{story.metric && <strong className={`story-tone--${story.tone}`}>{story.metric}</strong>}</div> : null
   return <dialog ref={dialogRef} className="market-stories" aria-label="Your portfolio and market highlights"
     onCancel={(event) => { event.preventDefault(); onClose() }}
@@ -178,7 +182,7 @@ export function MarketStories({ today = holdingMoveToday(), editions: availableE
       </div>
       <header className="story-header">
         <img src="/favicon.svg?v=2" width="27" height="27" alt="" />
-        <div><strong>{recap ? `${personalStory ? 'Portfolio' : 'Markets'} · ${edition.label}` : 'Portfolio'}</strong><span>{edition.id === 'weekly' ? 'The completed trading week' : dateFormatter({ month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(new Date(`${headerDate}T00:00:00Z`))}</span></div>
+        <div><strong>{recap ? `${personalStory ? 'Portfolio' : 'Markets'} · ${edition.label}` : 'Portfolio'}</strong><span>{edition.id === 'weekly' ? storyDateRange(edition.from, edition.through) : dateFormatter({ month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(new Date(`${headerDate}T00:00:00Z`))}</span></div>
         {failed && story && <button className="story-icon" type="button" aria-label="Retry highlights" title="Some stories or period prices are unavailable. Retry." onClick={retry}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6" /></svg></button>}
         {story && <button className="story-icon" type="button" aria-label={paused ? 'Play highlights' : 'Pause highlights'} onClick={() => setPaused((value) => !value)}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">{paused ? <path d="m9 5 11 7-11 7V5Z" /> : <path d="M8 5v14M16 5v14" />}</svg>
@@ -217,8 +221,8 @@ export function MarketStories({ today = holdingMoveToday(), editions: availableE
               select(index + (event.clientX < bounds.left + bounds.width * .35 ? -1 : 1))
             }
           }} onPointerCancel={() => { gesture.current = null; setHeld(false) }}>
-            {story.kind === 'market' ? <MarketStoryChart points={story.marketChart} label={story.metricLabel} /> : story.kind === 'sectors' ? <SectorStoryVisual story={story} /> : story.weekly ? <WeeklyStoryVisual content={story.weekly} /> : story.insight ? <PersonalStoryVisual insight={story.insight} from={story.from} through={story.through} /> : story.article ? <NewsArtwork topic={story.article.topic} /> : story.positioning ? <PositioningVisual data={story.positioning} /> : story.mood ? <MoodStoryVisual mood={story.mood} /> : story.kind === 'exposure' ? <ExposureVisual story={story} /> : story.kind === 'winners' || story.kind === 'laggards' || story.kind === 'updates'
-              ? <RecapArtwork kind={story.kind} points={story.chart} /> : <StoryArtwork />}
+            {story.holding ? <HoldingStoryVisual content={story.holding} /> : story.kind === 'market' ? <MarketStoryChart points={story.marketChart} label={story.metricLabel} /> : (story.kind === 'winners' || story.kind === 'laggards') && story.metric ? <MarketStoryChart points={story.marketChart} label={story.metricLabel} prices /> : story.kind === 'sectors' ? <SectorStoryVisual story={story} /> : story.weekly ? <WeeklyStoryVisual content={story.weekly} /> : story.insight ? <PersonalStoryVisual insight={story.insight} from={story.from} through={story.through} /> : story.article ? <NewsArtwork topic={story.article.topic} /> : story.positioning ? <PositioningVisual data={story.positioning} /> : story.mood ? <MoodStoryVisual mood={story.mood} /> : story.kind === 'exposure' ? <ExposureVisual story={story} /> : story.kind === 'winners' || story.kind === 'laggards' || story.kind === 'updates'
+              ? <RecapArtwork kind={story.kind} /> : <StoryArtwork />}
           </div>
           {!featuredMetric && metric}
           {!story.insight && !story.weekly && story.kind !== 'sectors' && story.kind !== 'exposure' && !!story.rows.length && <ul className="story-rows">
@@ -227,7 +231,7 @@ export function MarketStories({ today = holdingMoveToday(), editions: availableE
                 <div className="story-update-identity"><span title={row.label}>{row.label}</span><span className={`story-update-action story-tone--${row.tone}`}>{row.value === 'Quantity updated' ? 'Qty updated' : row.value}</span></div>
                 {row.detail && <strong className={`story-tone--${row.tone}`}>{row.detail}</strong>}
               </> : <><span title={row.label}>{row.label}</span><strong className={`story-tone--${row.tone}`}>{row.value}{row.detail && <small>{row.detail}</small>}</strong></>}
-              {story.kind !== 'updates' && <span className={`story-row-bar story-tone--${row.tone}`} aria-hidden="true"><i style={{ width: `${Math.max(1, Math.abs(row.amount) / Math.max(...story.rows.map((item) => Math.abs(item.amount)), 1) * 100)}%` }} /></span>}
+              {story.kind !== 'updates' && <span className={`story-row-bar story-tone--${row.tone}`} aria-hidden="true"><i style={{ width: `${Math.max(1, Math.abs(row.amount) / largestRow * 100)}%` }} /></span>}
             </li>)}
           </ul>}
         </section> : <section id="story-panel" role="tabpanel" aria-labelledby={`story-tab-${edition.id}`} className="story-empty" aria-busy={loading}>

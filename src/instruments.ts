@@ -181,6 +181,11 @@ export function instrumentLabel(position: Pick<Position, 'ticker' | 'name' | 'ty
   return position.type === 'mutual-fund' ? clean(position.name || position.ticker) : clean(position.ticker || position.name)
 }
 
+/** A fund name without its plan and option, e.g. "Parag Parikh Flexi Cap Fund"; other names are unchanged. */
+export function shortHoldingName(name: string): string {
+  return name.replace(/\s*-\s*(?:(?:direct|regular)\b|growth\b|idcw\b).*$/i, '').trim() || name
+}
+
 export function assetTypeLabel(type: AssetType): string {
   if (type === 'mutual-fund') return 'Mutual fund'
   if (type === 'etf') return 'ETF'

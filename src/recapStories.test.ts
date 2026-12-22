@@ -19,13 +19,13 @@ describe('recap story sequence', () => {
     const closes = dates.map((_, index) => index < dates.length - 3 ? [100, 100, 100] : index === dates.length - 3 ? [110, 120, 90] : index === dates.length - 2 ? [110, 120, 89] : [111, 121, 89])
     const histories = Object.fromEntries(positions.map((holding, index) => [quoteKey(holding), dates.map((date, day) => ({ date, close: closes[day][index] }))]))
     const current = snapshot([folio(positions)])
-    expect(buildRecapStories(current, histories, monthly, '2026-11-07').map((story) => story.kind)).toEqual(['bridge', 'winners', 'laggards'])
+    expect(buildRecapStories(current, histories, monthly, '2026-11-07').map((story) => story.kind)).toEqual(['bridge', 'calendar', 'winners', 'laggards'])
     const changed = snapshot([folio(positions, {
       statement: { id: 'current', fileName: 'current.csv', statementDate: '2026-10-31', completeness: 'complete' },
       previousRevision: { importedAt: 1, statement: { id: 'previous', fileName: 'previous.csv', statementDate: '2026-09-30', completeness: 'complete' }, positions: [{ ...positions[0], quantity: .5, invested: 50 }, ...positions.slice(1)] },
     })])
     const stories = buildRecapStories(changed, histories, monthly, '2026-11-07')
-    expect(stories.map((story) => story.kind)).toEqual(['bridge', 'updates', 'winners', 'laggards'])
+    expect(stories.map((story) => story.kind)).toEqual(['bridge', 'updates', 'calendar', 'winners', 'laggards'])
     expect(stories[0].insight).toMatchObject({ kind: 'bridge', gains: 32, losses: -11, net: 21, covered: 3, total: 3 })
     expect(stories[1].rows[0]).toMatchObject({ label: 'AAA', value: 'Quantity updated', detail: '0.5 → 1 units' })
   })
@@ -36,9 +36,9 @@ describe('recap story sequence', () => {
     const closes = [[100, 100, 100], [100, 100, 100], [100, 100, 100], [110, 120, 90], [110, 120, 89], [111, 121, 89]]
     const histories = Object.fromEntries(positions.map((holding, index) => [quoteKey(holding), dates.map((date, day) => ({ date, close: closes[day][index] }))]))
     const stories = buildRecapStories(snapshot([folio(positions)]), histories, weekly, '2026-11-07')
-    expect(stories.map((story) => story.kind)).toEqual(['session', 'weekly-sectors'])
+    expect(stories.map((story) => story.kind)).toEqual(['session', 'map', 'weekly-sectors'])
     expect(stories[0].insight).toMatchObject({ kind: 'session', date: '2026-11-04', change: 20, covered: 3, total: 3 })
-    expect(stories[1].weekly).toMatchObject({ kind: 'sectors', net: 21, sectors: [{ label: 'Technology', change: 32 }, { label: 'Consumer goods', change: -11 }] })
+    expect(stories[2].weekly).toMatchObject({ kind: 'sectors', net: 21, sectors: [{ label: 'Technology', change: 32 }, { label: 'Consumer goods', change: -11 }] })
   })
 
   it('ranks period price percentages rather than money or current profit and charts actual period closes', () => {
@@ -47,8 +47,9 @@ describe('recap story sequence', () => {
       { date: '2026-09-30', close: 100 }, { date: '2026-10-30', close: [105, 120, 90][index] }, { date: '2026-11-06', close: 900 },
     ]]))
     const stories = buildRecapStories(snapshot([folio(positions)]), histories, monthly, '2026-11-07')
-    expect(stories.find((story) => story.kind === 'winners')).toMatchObject({ metricLabel: 'FAST', metric: '+20.00%', chart: [100, 120], rows: [{ label: 'LARGE', value: '+5.00%' }] })
-    expect(stories.find((story) => story.kind === 'laggards')).toMatchObject({ metricLabel: 'DOWN', metric: '−10.00%', chart: [100, 90] })
+    expect(stories.find((story) => story.kind === 'winners')).toMatchObject({ metricLabel: 'FAST', metric: '+20.00%', title: 'FAST rose the most.', rows: [{ label: 'LARGE', value: '+5.00%' }] })
+    expect(stories.find((story) => story.kind === 'laggards')).toMatchObject({ metricLabel: 'DOWN', metric: '−10.00%', title: 'DOWN fell the most.' })
+    expect(stories.find((story) => story.kind === 'winners')?.marketChart?.map((point) => point.close)).toEqual([100, 120])
   })
 
   it('keeps only public market slides under privacy and closes on FII/DII positioning with India VIX', () => {

@@ -1,0 +1,99 @@
+/* Slides about the whole set of holdings. Figures use text inks; colour marks direction, or which line is yours. */
+.holding-story { display: flex; flex: 1 1 0; flex-direction: column; gap: clamp(12px, 2.4cqh, 22px); width: 100%; height: 100%; min-height: 0; padding: 0 14px; font-variant-numeric: tabular-nums; }
+.holding-story-method { display: grid; gap: 3px; flex-shrink: 0; margin: 0; color: var(--ink-muted); font-size: 14px; line-height: 1.35; }
+.holding-story-method > span { color: var(--story-accent); }
+.holding-story-method > .is-plain { color: var(--ink-subtle); }
+.holding-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; flex-shrink: 0; margin: 0; padding-top: clamp(10px, 1.9cqh, 16px); border-top: 1px solid var(--hairline-strong); }
+.holding-facts > div { display: grid; align-content: start; gap: 5px; min-width: 0; }
+.holding-facts dt { color: var(--ink-muted); font-size: 14px; line-height: 1.35; }
+.holding-facts dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 0; }
+.holding-facts strong { font: 550 20px/1.25 var(--font-display); letter-spacing: -.02em; }
+.holding-facts span { color: var(--ink-subtle); font-size: 14px; }
+
+.holding-line { display: flex; flex: 1 1 0; flex-direction: column; justify-content: center; gap: 8px; min-height: 0; margin: 0; }
+.holding-line > svg { display: block; flex: 0 1 auto; width: 100%; min-height: 0; overflow: visible; }
+.holding-line figcaption { display: flex; flex-shrink: 0; justify-content: space-between; color: var(--ink-subtle); font-size: 14px; }
+.holding-line-zero { stroke: var(--ink-faint); stroke-dasharray: 4 6; }
+
+.versus-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; flex-shrink: 0; margin: 0; }
+.versus-legend > div { display: grid; gap: 4px; padding-left: 12px; border-left: 3px solid var(--line); border-radius: 1px; }
+.versus-legend dt { color: var(--ink-muted); font-size: 14px; }
+.versus-legend dd { margin: 0; color: var(--ink); font: 550 clamp(22px, 3.8cqh, 30px)/1.15 var(--font-display); letter-spacing: -.035em; }
+.versus-you { --line: var(--story-accent); }
+.versus-index { --line: var(--ink-subtle); }
+.versus-line-you, .versus-line-index { stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: holding-draw 1.1s cubic-bezier(.2,.7,.3,1) both; }
+.versus-line-you { stroke: var(--story-accent); stroke-width: 3.5; }
+.versus-line-index { stroke: var(--ink-subtle); stroke-width: 2; }
+.versus-gap { fill: var(--story-accent); opacity: .1; animation: holding-fade .5s .7s both; }
+.versus-dot-you { fill: var(--story-accent); stroke: var(--surface-1); stroke-width: 2; }
+.versus-dot-index { fill: var(--ink-subtle); stroke: var(--surface-1); stroke-width: 2; }
+
+.story-map { position: relative; flex: 1 1 0; min-height: 0; margin: 0 -14px; padding: 0; list-style: none; }
+.story-map li { position: absolute; container-type: size; padding: 1.5px; animation: holding-tile .4s cubic-bezier(.2,.7,.3,1) both; animation-delay: calc(var(--i) * 35ms); }
+.story-map li > div { display: flex; flex-direction: column; justify-content: space-between; gap: 2px 6px; height: 100%; padding: 8px; border-radius: 8px; background: color-mix(in srgb, var(--heat) var(--heat-mix), var(--surface-2)); color: var(--ink); overflow: hidden; }
+.story-map span { display: -webkit-box; min-width: 0; overflow: hidden; font-size: 14px; font-weight: 550; line-height: 1.25; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.story-map .is-ticker { display: block; white-space: nowrap; text-overflow: ellipsis; }
+.story-map b { font-size: 16px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+@container (min-width: 146px) and (min-height: 126px) { .story-map span { font-size: 16px; } .story-map b { font-size: 24px; letter-spacing: -.03em; } }
+@container (max-width: 76px) { .story-map li > div { padding: 5px; border-radius: 6px; } .story-map :is(span, b) { font-size: 13px; letter-spacing: -.03em; } }
+@container (max-height: 78px) { .story-map span { -webkit-line-clamp: 1; } }
+/* A flat tile reads across. One too small for both keeps its name; the move is still in its colour and title. */
+@container (max-height: 58px) and (min-width: 110px) { .story-map li > div { flex-direction: row; align-items: center; } }
+@container (max-width: 60px) { .story-map li > div { padding: 4px; } .story-map :is(span, b) { font-size: 12px; } }
+@container (max-height: 57px) and (max-width: 110px) { .story-map b { display: none; } }
+
+.story-calendar { display: flex; flex: 1 1 0; flex-direction: column; gap: 6px; min-height: 0; }
+.story-calendar-head { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; flex-shrink: 0; color: var(--ink-subtle); font-size: 13px; text-align: center; }
+.story-calendar ol { display: grid; flex: 0 1 380px; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 5px; min-height: 0; margin: 0; padding: 0; list-style: none; }
+.story-calendar li { display: flex; flex-direction: column; justify-content: space-between; gap: 0; min-height: 0; padding: clamp(3px, .8cqh, 7px) 7px; border-radius: 8px; background: color-mix(in srgb, var(--heat) var(--heat-mix), var(--surface-2)); color: var(--ink); line-height: 1.2; animation: holding-tile .32s cubic-bezier(.2,.7,.3,1) both; animation-delay: calc(var(--i) * 14ms); }
+.story-calendar li > span { font-size: 13px; color: var(--ink-muted); }
+.story-calendar li > b { font-size: 14px; font-weight: 600; text-align: right; }
+.story-calendar li.is-run { box-shadow: inset 0 0 0 1.5px var(--ink-muted); }
+.story-calendar li.is-closed { border: 1px dashed var(--hairline-strong); background: transparent; animation: none; }
+.story-calendar li.is-closed > * { color: var(--ink-subtle); font-weight: 400; }
+.story-calendar li.is-outside { background: transparent; animation: none; }
+
+.turnaround-name { margin: 0; color: var(--ink-muted); font-size: 16px; line-height: 1.35; }
+.turnaround-above { color: var(--semantic-success); }
+.turnaround-below { color: var(--semantic-danger); }
+.turnaround-area { fill: currentColor; opacity: .14; animation: holding-fade .5s .6s both; }
+.turnaround-line { stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: holding-draw 1.1s cubic-bezier(.2,.7,.3,1) both; }
+.holding-story--turnaround circle { fill: currentColor; stroke: var(--surface-1); stroke-width: 2; }
+.holding-story--turnaround text { fill: currentColor; font: 600 20px var(--font-body); }
+
+.holding-story--breakeven, .holding-story--weight { justify-content: space-between; }
+.breakeven-list { display: flex; flex: 1 1 0; flex-direction: column; justify-content: space-evenly; gap: 10px; min-height: 0; margin: 0; padding: 0; list-style: none; }
+.breakeven-list li { display: grid; gap: clamp(6px, 1.2cqh, 10px); animation: holding-tile .4s cubic-bezier(.2,.7,.3,1) both; animation-delay: calc(var(--i) * 60ms); }
+.breakeven-head, .breakeven-foot { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.breakeven-head > span { min-width: 0; color: var(--ink); font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
+.breakeven-head > strong { flex-shrink: 0; font: 550 clamp(20px, 3.4cqh, 26px)/1.2 var(--font-display); letter-spacing: -.03em; }
+.breakeven-foot { color: var(--ink-subtle); font-size: 14px; }
+/* The rail ends at cost, marked by a tick; the empty part is what is still to recover. */
+.breakeven-rail { position: relative; height: 10px; border-radius: 3px; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--semantic-danger) 55%, transparent) 0 2px, transparent 2px 6px), var(--surface-3); }
+.breakeven-rail::after { content: ''; position: absolute; top: -4px; right: 0; bottom: -4px; width: 2px; background: var(--ink); }
+.breakeven-rail i { display: block; width: var(--reached); height: 100%; border-radius: 3px 0 0 3px; background: var(--story-accent); transform-origin: left; animation: holding-grow .7s cubic-bezier(.2,.7,.3,1) both; }
+
+.weight-circles { display: block; flex: 0 1 auto; width: 100%; min-height: 0; margin: auto 0; overflow: visible; }
+.weight-circles g { transform-box: fill-box; transform-origin: center bottom; animation: holding-tile .45s cubic-bezier(.2,.7,.3,1) both; animation-delay: calc(var(--i) * 80ms); }
+.weight-circles circle { fill: color-mix(in srgb, var(--story-accent) 24%, var(--surface-2)); }
+.weight-circles circle.is-lead { fill: var(--story-accent); }
+.weight-circles text { fill: var(--ink); font-family: var(--font-display); font-weight: 600; letter-spacing: -.03em; }
+.weight-circles text.is-lead { fill: var(--surface-1); }
+.weight-effect { display: grid; gap: 12px; flex-shrink: 0; padding-top: clamp(10px, 1.9cqh, 16px); border-top: 1px solid var(--hairline-strong); }
+.weight-effect p { margin: 0; color: var(--ink-muted); font-size: 14px; }
+.weight-effect ol { display: grid; gap: clamp(8px, 1.5cqh, 13px); margin: 0; padding: 0; list-style: none; }
+.weight-effect li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; font-size: 16px; line-height: 1.35; }
+.weight-effect li > span { min-width: 0; overflow-wrap: anywhere; }
+.weight-effect li > strong { flex-shrink: 0; font-weight: 600; }
+
+/* Short screens show the three closest holdings instead of squeezing four. */
+@container (max-height: 660px) {
+  .breakeven-list li:nth-child(4) { display: none; }
+  .holding-story { gap: 10px; }
+}
+
+@keyframes holding-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes holding-fade { from { opacity: 0; } }
+@keyframes holding-tile { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes holding-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .holding-story * { animation: none !important; } }

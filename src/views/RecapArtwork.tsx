@@ -1,35 +1,11 @@
-import { useId } from 'react'
 import './recapArtwork.css'
 
-type RecapArtworkKind = 'winners' | 'laggards' | 'updates'
-
-export function RecapArtwork({ kind, points }: { kind: RecapArtworkKind; points?: number[] }) {
-  const gradientId = useId()
-  if (kind === 'winners' || kind === 'laggards') {
-    if (!points || points.length < 2 || !points.every((point) => Number.isFinite(point) && point >= 0)) {
-      return <svg className="recap-artwork recap-artwork--empty" viewBox="0 0 400 220" fill="none" aria-hidden="true" focusable="false">
-        <path d="M40 72h320M40 110h320M40 148h320" stroke="currentColor" strokeDasharray="2 7" />
-        <circle cx="200" cy="110" r="24" fill="var(--surface-1)" stroke="currentColor" strokeDasharray="3 5" />
-      </svg>
-    }
-    const low = Math.min(...points)
-    const high = Math.max(...points)
-    const range = high - low
-    const coordinates = points.map((point, index) => ({
-      x: 32 + index / (points.length - 1) * 336,
-      y: range === 0 ? 110 : 176 - (point - low) / range * 132,
-    }))
-    const line = coordinates.map(({ x, y }, index) => `${index === 0 ? 'M' : 'L'}${x.toFixed(2)} ${y.toFixed(2)}`).join(' ')
-    const end = coordinates[coordinates.length - 1]
-    return <svg className={`recap-artwork recap-artwork--${kind}`} viewBox="0 0 400 220" fill="none" aria-hidden="true" focusable="false">
-      <defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1"><stop stopColor="currentColor" stopOpacity=".17" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></linearGradient></defs>
-      <path className="recap-chart-grid" d="M32 44h336M32 88h336M32 132h336M32 176h336M88 28v164M200 28v164M312 28v164" />
-      <path className="recap-chart-area" d={`${line} L368 196 L32 196 Z`} fill={`url(#${gradientId})`} />
-      <path className="recap-chart-glow" d={line} pathLength="1" />
-      <path className="recap-chart-line" d={line} pathLength="1" />
-      <g className="recap-chart-tip"><circle className="recap-chart-tip-ring" cx={end.x} cy={end.y} r="10" /><circle cx={end.x} cy={end.y} r="3.5" fill="currentColor" /></g>
-    </svg>
-  }
+/** Illustration for statement updates, and the placeholder for a performer page with nothing to rank. */
+export function RecapArtwork({ kind }: { kind: 'winners' | 'laggards' | 'updates' }) {
+  if (kind !== 'updates') return <svg className="recap-artwork recap-artwork--empty" viewBox="0 0 400 220" fill="none" aria-hidden="true" focusable="false">
+    <path d="M40 72h320M40 110h320M40 148h320" stroke="currentColor" strokeDasharray="2 7" />
+    <circle cx="200" cy="110" r="24" fill="var(--surface-1)" stroke="currentColor" strokeDasharray="3 5" />
+  </svg>
 
   return <svg className="recap-artwork recap-artwork--updates" viewBox="0 0 400 220" fill="none" aria-hidden="true" focusable="false">
     <ellipse cx="200" cy="196" rx="112" ry="9" fill="currentColor" opacity=".05" />

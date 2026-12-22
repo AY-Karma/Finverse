@@ -2,13 +2,6 @@
 .recap-artwork--winners { color: var(--semantic-success); }
 .recap-artwork--laggards { color: var(--semantic-danger); }
 .recap-artwork--empty { color: var(--ink-faint); }
-.recap-chart-grid { stroke: var(--hairline); stroke-dasharray: 2 7; }
-.recap-chart-line, .recap-chart-glow { stroke: currentColor; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; animation: recap-line-draw 1.6s .1s cubic-bezier(.2,.7,.3,1) both; }
-.recap-chart-line { stroke-width: 2.5; }
-.recap-chart-glow { stroke-width: 9; opacity: .23; filter: blur(5px); }
-.recap-chart-area { animation: recap-art-arrive .9s .5s ease-out both; }
-.recap-chart-tip { animation: recap-art-arrive .4s 1.35s ease-out both; }
-.recap-chart-tip-ring { fill: currentColor; fill-opacity: .08; stroke: currentColor; stroke-opacity: .3; }
 .recap-document { animation: recap-document-arrive .7s cubic-bezier(.2,.7,.3,1) both; }
 .recap-document--back { animation-delay: .05s; }
 .recap-document--middle { animation-delay: .15s; }

@@ -6,6 +6,7 @@ import type { InvestmentSnapshot } from './investmentWorkspace'
 import type { Position } from './types'
 import { buildPeriodInsights } from './periodStoryInsights'
 import { formatPercent, quoteKey, signedCurrency } from './valuation'
+import type { HoldingStoryContent } from './holdingStories'
 import type { WeeklyStoryContent } from './weeklyStories'
 
 export type MarketStoryTone = 'neutral' | 'positive' | 'negative'
@@ -54,7 +55,7 @@ export interface MarketStoryRow {
 
 export interface MarketStory {
   id: string
-  kind: 'bridge' | 'driver' | 'session' | 'weekly-sectors' | 'weekly-events' | 'month' | 'sectors' | 'market' | 'updates' | 'winners' | 'laggards' | 'positioning' | 'mood' | 'exposure'
+  kind: 'bridge' | 'driver' | 'session' | 'weekly-sectors' | 'weekly-events' | 'month' | 'sectors' | 'market' | 'updates' | 'winners' | 'laggards' | 'positioning' | 'mood' | 'exposure' | HoldingStoryContent['kind']
   eyebrow: string
   title: string
   metric: string
@@ -67,10 +68,10 @@ export interface MarketStory {
   target: 'overview' | 'insights' | 'holdings'
   from?: string
   through?: string
-  chart?: number[]
   marketChart?: { date: string; close: number }[]
   insight?: StoryInsight
   weekly?: WeeklyStoryContent
+  holding?: HoldingStoryContent
   positioning?: PeriodPositioning
   mood?: MarketMoodPayload
 }
@@ -103,6 +104,13 @@ function benchmarkPeriodPoints(points: MarketStoryBenchmark['points'], from: str
   return available.length >= 2 && available[0].date === from && available[available.length - 1].date === through ? available : undefined
 }
 
+/** `changes` are sorted best first. One index alone cannot lead anything. */
+function marketTitle(changes: number[], leader: string, when: string): string {
+  if (changes.length < 2) return `The market ${when}.`
+  if (changes[0] < 0) return `Every index fell ${when}.`
+  return changes[changes.length - 1] > 0 ? `Every index rose ${when}.` : `${leader} led ${when}.`
+}
+
 export function buildMarketStories(snapshot: InvestmentSnapshot, histories: HoldingPriceHistories, today = holdingMoveToday(), benchmarks: MarketStoryBenchmark[] = [], recap?: MarketStoryRecap): MarketStory[] {
   if (!snapshot.positions.length && !recap) return []
   const period = recap ? holdingMovePeriod('custom', recap.from, recap.through) : holdingMovePeriod('month', '', today)
@@ -123,8 +131,8 @@ export function buildMarketStories(snapshot: InvestmentSnapshot, histories: Hold
       .filter((row) => row.through >= period.from)
       .sort((a, b) => b.changePct - a.changePct)
     if (benchmarkMoves.length) stories.push({
-      id: `market:${periodKey}`, kind: 'market', eyebrow: `${editionLabel} · Indian markets`, title: recap ? weekly ? 'The market this week.' : `The market in ${month}.` : 'The market this month.',
-      metric: formatPercent(benchmarkMoves[0].changePct), metricLabel: benchmarkMoves[0].label, tone: tone(benchmarkMoves[0].changePct),
+      id: `market:${periodKey}`, kind: 'market', eyebrow: `${editionLabel} · Indian markets`, title: marketTitle(benchmarkMoves.map((row) => row.changePct), benchmarkMoves[0].label, weekly ? 'this week' : recap ? `in ${month}` : 'this month'),
+      metric: formatPercent(benchmarkMoves[0].changePct), metricLabel: benchmarkMoves[0].label, metricAmount: benchmarkMoves[0].changePct, tone: tone(benchmarkMoves[0].changePct),
       marketChart: benchmarkPeriodPoints(benchmarks.find((benchmark) => benchmark.label === benchmarkMoves[0].label)?.points ?? [], benchmarkMoves[0].from, benchmarkMoves[0].through),
       rows: benchmarkMoves.slice(1, 5).map((row) => ({ label: row.label, value: formatPercent(row.changePct), amount: row.changePct, tone: tone(row.changePct) })),
       note: `${benchmarkMoves.length} of ${benchmarks.length} indices covered. ${recap ? `${editionLabel} index` : 'Month-to-date index'} price changes at available closes.`,

@@ -22,7 +22,7 @@ vi.mock('../usePeriodPositioning', () => ({ usePeriodPositioning: () => ({ data:
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
 const positions: Position[] = [{ id: 'tcs', ticker: 'TCS', name: 'Tata Consultancy Services', type: 'stock', exchange: 'NSE', currency: 'INR', sector: 'Technology', quantity: 10, invested: 1000, buyPrice: 100, lastPrice: 120 }]
-const bridgeTitle = 'Losses absorbed 34% of the lift.'
+const bridgeTitle = 'Losses cancelled 34% of the gains.'
 const sessionTitle = 'Wednesday made the biggest move.'
 let container: HTMLDivElement
 let root: ReturnType<typeof createRoot>
@@ -143,7 +143,7 @@ describe('market highlights viewer', () => {
     expect(container.textContent).toContain(bridgeTitle)
     expect(container.querySelector('.personal-story--bridge')).not.toBeNull()
     expect(container.querySelector('.story-metric, .story-rows')).toBeNull()
-    expect(container.querySelectorAll('.story-progress button')).toHaveLength(6)
+    expect(container.querySelectorAll('.story-progress button')).toHaveLength(10)
     await next()
     expect(container.textContent).toContain(sessionTitle)
     expect(container.querySelector('.personal-session-day--selected')?.getAttribute('aria-label')).toContain('2026-10-28')
@@ -218,8 +218,8 @@ describe('market highlights viewer', () => {
   })
 
   it.each([
-    { edition: 'Weekly', today: '2026-11-07', closing: '2026-11-06', count: 5 },
-    { edition: 'Monthly', today: '2026-11-01', closing: '2026-10-30', count: 6 },
+    { edition: 'Weekly', today: '2026-11-07', closing: '2026-11-06', count: 6 },
+    { edition: 'Monthly', today: '2026-11-01', closing: '2026-10-30', count: 7 },
   ])('places news before portfolio data within the $edition story limit', async ({ edition, today, closing, count }) => {
     insightFixture(edition === 'Weekly' ? 'weekly' : 'monthly')
     state.briefing.mockResolvedValue({ items: Array.from({ length: 12 }, (_, index) => ({ id: `recap-${index}`, title: `Global stock markets respond to policy announcement ${index}`, source: 'Publisher', sourceUrl: `https://publisher.test/${index}`, publishedAt: Date.parse(`${closing}T10:00:00Z`), topic: 'global', region: 'Global', coverage: 1, score: 0, matches: [] })), issues: [] })
@@ -227,7 +227,7 @@ describe('market highlights viewer', () => {
     const progress = [...container.querySelectorAll<HTMLButtonElement>('.story-progress button')]
     expect(progress).toHaveLength(count)
     expect(container.querySelector('.story-content h2')?.textContent).toBe('Global stock markets respond to policy announcement 0')
-    const titles = edition === 'Weekly' ? [sessionTitle, 'Technology led the week.'] : [bridgeTitle, 'Your top performers.', 'Your worst performers.']
+    const titles = edition === 'Weekly' ? [sessionTitle, '2 of 3 holdings rose.', 'Technology led the week.'] : [bridgeTitle, 'You closed higher on 2 of 20 days.', 'INFY rose the most.', 'ITC fell the most.']
     for (const [index, title] of titles.entries()) {
       await act(async () => progress[index + 3].click())
       expect(container.querySelector('.story-content h2')?.textContent).toBe(title)

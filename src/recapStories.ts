@@ -4,6 +4,8 @@ import type { InvestmentSnapshot } from './investmentWorkspace'
 import { buildMarketStories, type MarketStory, type MarketStoryBenchmark, type MarketStoryRow } from './marketStories'
 import type { MarketMoodPayload } from './marketMood'
 import type { PeriodPositioning } from './periodPositioning'
+import { breakevenStory, buildHoldingStories, headlineName, weightStory } from './holdingStories'
+import { shortHoldingName } from './instruments'
 import { exposureStory, moodStory, positioningStory } from './marketContextStories'
 import { buildPeriodInsights } from './periodStoryInsights'
 import type { StoryEdition } from './recapSchedule'
@@ -31,7 +33,7 @@ function folioUpdates(snapshot: InvestmentSnapshot, edition: StoryEdition): Mark
       const before = change.before?.quantity ?? 0
       const after = change.after?.quantity ?? 0
       rows.push({
-        label: change.after?.label ?? change.before!.label,
+        label: shortHoldingName(change.after?.label ?? change.before!.label),
         value: change.kind === 'added' ? 'Added' : change.kind === 'removed' ? 'Removed' : change.kind === 'quantity' ? 'Quantity updated' : 'Cost updated',
         detail: change.kind === 'valuation' ? undefined : `${numberFormatter({ maximumFractionDigits: 6 }).format(before)} → ${numberFormatter({ maximumFractionDigits: 6 }).format(after)} units`,
         amount: Math.abs(after - before), tone: change.kind === 'added' ? 'positive' : change.kind === 'removed' ? 'negative' : 'neutral',
@@ -46,20 +48,22 @@ function folioUpdates(snapshot: InvestmentSnapshot, edition: StoryEdition): Mark
   }
 }
 
-function performanceStory(kind: 'winners' | 'laggards', moves: HoldingMarketMove[], histories: HoldingPriceHistories, edition: StoryEdition): MarketStory {
+function performanceStory(kind: 'winners' | 'laggards', snapshot: InvestmentSnapshot, moves: HoldingMarketMove[], histories: HoldingPriceHistories, edition: StoryEdition): MarketStory {
   const positive = kind === 'winners'
   const ranked = moves.filter((row) => positive ? row.changePct > 0 : row.changePct < 0)
     .sort((a, b) => positive ? b.changePct - a.changePct : a.changePct - b.changePct)
   const leader = ranked[0]
   const points = leader ? (histories[leader.key] ?? []).filter((point) => point.date >= leader.from && point.date <= leader.through && Number.isFinite(point.close) && point.close >= 0)
-    .sort((a, b) => a.date.localeCompare(b.date)).map((point) => point.close) : []
+    .sort((a, b) => a.date.localeCompare(b.date)) : []
+  const generic = positive ? 'Your top performers.' : 'Your worst performers.'
+  const name = leader ? headlineName(snapshot, leader.key, '') : ''
   return {
-    id: `${kind}:${edition.key}`, kind, eyebrow: `${edition.label} · Holding price moves`, title: positive ? 'Your top performers.' : 'Your worst performers.',
+    id: `${kind}:${edition.key}`, kind, eyebrow: `${edition.label} · Holding price moves`, title: name ? `${name} ${positive ? 'rose' : 'fell'} the most.` : generic,
     metric: leader ? formatPercent(leader.changePct) : '',
-    metricLabel: leader?.label ?? (moves.length ? positive ? 'No positive price moves this period.' : 'No negative price moves this period.' : 'Period prices are unavailable.'),
-    tone: leader ? positive ? 'positive' : 'negative' : 'neutral',
-    rows: ranked.slice(1, 3).map((row) => ({ label: row.label, value: formatPercent(row.changePct), amount: row.changePct, tone: tone(row.changePct) })),
-    chart: points, note: 'Ranked by price change over the recap period, not total investment return.', actionLabel: 'Explore holdings', target: 'insights',
+    metricLabel: leader ? shortHoldingName(leader.label) : (moves.length ? positive ? 'No positive price moves this period.' : 'No negative price moves this period.' : 'Period prices are unavailable.'),
+    metricAmount: leader?.changePct, tone: leader ? positive ? 'positive' : 'negative' : 'neutral',
+    rows: ranked.slice(1, 3).map((row) => ({ label: shortHoldingName(row.label), value: formatPercent(row.changePct), amount: row.changePct, tone: tone(row.changePct) })),
+    marketChart: points, note: 'Ranked by price change over the recap period, not total investment return.', actionLabel: 'Explore holdings', target: 'insights',
     from: edition.from, through: edition.through,
   }
 }
@@ -84,15 +88,21 @@ function marketStories(snapshot: InvestmentSnapshot, histories: HoldingPriceHist
 
 /** The month-to-date Portfolio edition: holding insights first, then exposure, performers and the market. */
 export function buildPortfolioStories(snapshot: InvestmentSnapshot, histories: HoldingPriceHistories, edition: StoryEdition, today: string, extras: StoryExtras = {}): MarketStory[] {
+  if (!snapshot.positions.length) return []
   const base = buildMarketStories(snapshot, histories, edition.through, extras.benchmarks ?? [])
-  if (!base.length) return []
+  // These need current values only, so an edition without period prices still has something to say.
+  const current = present([exposureStory(snapshot, edition.label), weightStory(snapshot, edition.label), breakevenStory(snapshot, edition.label)])
+  if (!base.length) return current
   const calculated = calculateHoldingMarketMoves(snapshot.positions, {}, histories, edition.from, edition.through)
   const moves = calculated.rows.filter((row) => row.through >= edition.from)
-  const market = base.filter((story) => story.kind === 'market')
+  const { versus, map, calendar, turnaround } = buildHoldingStories(snapshot, histories, edition, extras.benchmarks)
+  const only = (kind: MarketStory['kind']) => base.filter((story) => story.kind === kind)
   return [
-    ...base.filter((story) => story.kind !== 'market'),
-    ...present([exposureStory(snapshot, edition.label), withLeader(performanceStory('winners', moves, histories, edition)), withLeader(performanceStory('laggards', moves, histories, edition))]),
-    ...market,
+    ...base.filter((story) => story.kind !== 'market' && story.kind !== 'sectors'),
+    // The session page already draws each day, so the calendar only fills in when it is absent.
+    ...present([versus, map, only('session').length ? undefined : calendar]),
+    ...present([withLeader(performanceStory('winners', snapshot, moves, histories, edition)), withLeader(performanceStory('laggards', snapshot, moves, histories, edition)), turnaround]),
+    ...only('sectors'), ...current, ...only('market'),
     ...marketStories(snapshot, histories, edition, today, extras, false),
   ]
 }
@@ -105,12 +115,14 @@ export function buildRecapStories(snapshot: InvestmentSnapshot, histories: Holdi
   if (!snapshot.positions.length) return present([folioUpdates(snapshot, edition), ...market])
   const insights = buildPeriodInsights(snapshot, histories, edition)
   // Weekly keeps its own session and sector pages; Monthly owns the performer pages.
-  if (edition.id === 'weekly') return [...insights.slice(0, 1), ...buildWeeklyStories(snapshot, histories, edition, events), ...market]
+  const { versus, map, calendar, turnaround } = buildHoldingStories(snapshot, histories, edition, extras.benchmarks)
+  if (edition.id === 'weekly') return [...insights.slice(0, 1), ...present([versus, map]), ...buildWeeklyStories(snapshot, histories, edition, events), ...market]
   const calculated = calculateHoldingMarketMoves(snapshot.positions, {}, histories, edition.from, edition.through)
   const moves = calculated.rows.filter((row) => row.through >= edition.from)
   const updates = folioUpdates(snapshot, edition)
   return present([
-    ...insights.slice(0, updates ? 1 : 2), updates, performanceStory('winners', moves, histories, edition), performanceStory('laggards', moves, histories, edition),
+    ...insights.slice(0, updates ? 1 : 2), updates, versus, calendar,
+    performanceStory('winners', snapshot, moves, histories, edition), performanceStory('laggards', snapshot, moves, histories, edition), turnaround,
     ...market,
   ])
 }
