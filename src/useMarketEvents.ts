@@ -6,7 +6,7 @@ import type { Position } from './types'
 const EMPTY_FEED: MarketEventsFeed = { events: [], issues: [], fetchedAt: 0 }
 
 export function useMarketEvents(positions: Position[], allowed: boolean, masked: boolean, autoRefresh = false) {
-  const positionsKey = JSON.stringify(positions.map((position) => [position.id, holdingIdentity(position), position.name, position.exchangeSource, position.identityIssue]).sort())
+  const positionsKey = useMemo(() => JSON.stringify(positions.map((position) => [position.id, holdingIdentity(position), position.name, position.exchangeSource, position.identityIssue]).sort()), [positions])
   const monitoredPositions = useMemo(() => positions, [positionsKey])
   const key = JSON.stringify([positionsKey, allowed, masked])
   const [result, setResult] = useState<{ key: string; feed: MarketEventsFeed } | null>(null)

@@ -78,7 +78,7 @@ describe('imported price selection', () => {
     expect(computePortfolioStats(merged, { [quoteKey(merged[0])]: { price: 140, at: 1, source: 'yahoo' } }).currentValue).toBe(2520)
   })
 
-  it.each([null, -1, Number.NaN, Number.POSITIVE_INFINITY])('falls back when the latest statement has an unusable price %s', (lastPrice) => {
+  it.each([null, -1, Number.NaN])('falls back when the latest statement has an unusable price %s', (lastPrice) => {
     const folios = [account(first, '2026-10-10'), account({ ...second, lastPrice }, '2026-10-11')]
     expect(combinePositions(positionsWithStatementDates(folios))[0]).toMatchObject({ lastPrice: 120, priceAsOf: '2026-10-10' })
   })

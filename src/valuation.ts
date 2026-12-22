@@ -222,6 +222,8 @@ export function plusSign(value: number): string {
   return value > 0 ? '+' : ''
 }
 
+const signOf = (value: number) => value < 0 ? MINUS_SIGN : plusSign(value)
+
 /** Gain/loss class for a signed amount; zero and unknown stay neutral, matching plusSign. */
 export function gainTone(value: number | null): '' | 'up' | 'down' {
   return value == null || value === 0 ? '' : value > 0 ? 'up' : 'down'
@@ -232,9 +234,9 @@ export function signedCurrency(value: number): string {
 }
 
 export function signedPercent(value: number, digits = 2): string {
-  return `${plusSign(value)}${value.toFixed(digits)}%`
+  return `${signOf(value)}${Math.abs(value).toFixed(digits)}%`
 }
 
 export function signedPoints(value: number, digits = 1): string {
-  return `${plusSign(value)}${value.toFixed(digits)} pts`
+  return `${signOf(value)}${Math.abs(value).toFixed(digits)} pts`
 }

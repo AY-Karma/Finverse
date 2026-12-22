@@ -62,6 +62,7 @@ export function createNseListingsHandler(dependencies: { fetcher?: typeof fetch;
   const budget = createRequestBudget(dependencies.now)
   const reference = createRequestBudget(dependencies.now)
   const unavailable = () => Response.json({ error: 'The NSE reference could not be verified. Review listings individually.' }, { status: 502, headers: HEADERS })
+  let parsed: { text: string; listings: NseListing[] } | null = null
   const loadListings = async (): Promise<NseListing[] | null> => {
     const responses = await Promise.all(SOURCES.map((source) => reference(source.url, CACHE_MS, async (signal) => {
       try {
@@ -72,7 +73,10 @@ export function createNseListingsHandler(dependencies: { fetcher?: typeof fetch;
       } catch { return Response.json({ error: 'NSE reference unavailable.' }, { status: 502 }) }
     })))
     if (responses.some((response) => !response.ok)) return null
-    return (await Promise.all(responses.map((response) => response.json() as Promise<NseListing[]>))).flat()
+    const text = (await Promise.all(responses.map((response) => response.text()))).join('\n')
+    // Searches arrive per keystroke; the same reference files need parsing only once.
+    if (parsed?.text !== text) parsed = { text, listings: text.split('\n').flatMap((part) => JSON.parse(part) as NseListing[]) }
+    return parsed.listings
   }
   const cached = (body: unknown) => Response.json(body, { headers: { ...HEADERS, ...cdnCache(CACHE_MS / 1000, 86_400) } })
 

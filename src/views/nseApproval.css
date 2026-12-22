@@ -1,4 +1,5 @@
 .nse-approval-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; }
+.nse-approval-actions > .btn { min-height: 44px; height: auto; padding-block: 9px; font-size: 15px; }
 .nse-approval-hint { flex: 1 0 100%; margin: 0; color: var(--ink-subtle); font-size: 14px; line-height: 1.5; }
 .nse-priced-label { color: var(--primary-hover); }
 [data-mode='light'] .nse-priced-label { color: var(--primary-action); }
@@ -12,6 +13,6 @@
 .nse-approval-matches { display: grid; gap: 12px; max-height: 200px; overflow: auto; padding: 12px; margin: 0; list-style: none; background: var(--surface-2); border-radius: 8px; }
 .nse-approval-matches li { display: grid; gap: 4px; overflow-wrap: anywhere; }
 .nse-approval-matches strong { font-size: 12px; font-weight: 500; }
-.nse-approval-matches span { font-size: 11px; color: var(--ink-subtle); }
+.nse-approval-matches span { font-size: 12px; color: var(--ink-subtle); }
 .nse-approval-card .import-actions { margin: 0; gap: 8px; }
 @media (max-width: 560px) { .nse-approval-card { padding: 20px; } .nse-approval-card .import-actions > button { width: 100%; min-height: 44px; } }

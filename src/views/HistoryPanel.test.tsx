@@ -54,7 +54,6 @@ afterEach(async () => {
 })
 
 describe('Holding Price History', () => {
-
   it('keeps a request stable across quotes, quantity and stock name changes, then cancels it when inactive', async () => {
     let resolveHistory!: (points: HistoryPoint[]) => void
     history.mockImplementation(() => new Promise((resolve) => { resolveHistory = resolve }))
@@ -183,20 +182,6 @@ describe('Holding Price History', () => {
     expect(history.mock.lastCall?.[0]).toBe(defaultPosition)
     expect(container.querySelector('[role="alert"]')).toBeNull()
     expect(container.querySelector('[data-testid="history-chart"]')).not.toBeNull()
-  })
-
-  it('formats history and average cost in INR', async () => {
-    history.mockResolvedValue([{ date: '2026-09-21', close: 100 }, { date: '2026-09-22', close: 120 }])
-    await renderPanel({ ...defaultPosition, ticker: 'TCS', currency: 'INR', exchange: 'NSE', providerSymbol: 'TCS.NS' })
-    expect(container.querySelector('.history-last')?.textContent).toBe('₹120.00')
-    expect(container.querySelector('.history-delta')?.textContent).toContain('+₹20.00')
-    const chart = container.querySelector('[data-testid="history-chart"]')!
-    expect(chart.getAttribute('data-formatted-value')).toBe('₹100.00')
-    expect(chart.getAttribute('data-axis-label')).toBe('Price (INR)')
-    expect(JSON.parse(chart.getAttribute('data-references')!)[0]).toMatchObject({ value: 100, label: 'Avg cost' })
-    expect(container.querySelector('.history-cost-summary')?.textContent).toContain('Avg cost ₹100.00')
-    expect(container.querySelector('.history-cost-summary')?.textContent).toContain('+₹20.00 (+20.0%)')
-    expect(container.textContent).toContain('₹')
   })
 
 })

@@ -1,0 +1,10 @@
+.comparison-sketch { width: min(320px, 100%); margin-bottom: 12px; overflow: visible; }
+.comparison-sketch-grid { stroke: var(--hairline); }
+.comparison-sketch-line { stroke-width: 2; stroke-linecap: round; opacity: .55; }
+.comparison-sketch-line--portfolio { stroke: var(--chart-portfolio); }
+.comparison-sketch-line--benchmark { stroke: var(--chart-benchmark); }
+.comparison-sketch[data-loading='false'] .comparison-sketch-line { stroke: var(--ink-tertiary); }
+.comparison-sketch[data-loading='true'] .comparison-sketch-line { stroke-dasharray: 1; animation: comparison-draw 2.4s cubic-bezier(.65, 0, .35, 1) infinite; }
+.comparison-sketch[data-loading='true'] .comparison-sketch-line--portfolio { animation-delay: 140ms; }
+@keyframes comparison-draw { 0% { stroke-dashoffset: 1; } 60%, 80% { stroke-dashoffset: 0; opacity: .55; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .comparison-sketch[data-loading='true'] .comparison-sketch-line { animation: none; } }

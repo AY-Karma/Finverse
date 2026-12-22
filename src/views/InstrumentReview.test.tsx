@@ -157,7 +157,6 @@ it('requires acknowledgment before switching BSE pricing and leaves unmatched ho
   const view = await mountNseReview()
   try {
     expect(view.container.textContent).toContain('BSE prices are not fetched.')
-    expect(view.container.textContent).not.toContain('BSE prices are about 15 minutes delayed.')
     await act(async () => view.button('Auto-approve NSE matches').click())
     expect(state.lookupNse.mock.calls[0][0]).toEqual([bseHolding])
     expect(state.confirmNsePricing).not.toHaveBeenCalled()

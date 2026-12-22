@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
-export function RiskHelp({ id, label, open, onOpenChange, children }: {
-  id: string; label: string; open: boolean; onOpenChange: (open: boolean) => void; children: ReactNode
+export function RiskHelp({ id, label, open, onOpenChange, actionLabel, children }: {
+  id: string; label: string; actionLabel?: string; open: boolean; onOpenChange: (open: boolean) => void; children: ReactNode
 }) {
   const button = useRef<HTMLButtonElement>(null)
   const popover = useRef<HTMLSpanElement>(null)
@@ -59,9 +59,9 @@ export function RiskHelp({ id, label, open, onOpenChange, children }: {
   }, [open, onOpenChange])
 
   return <>
-    <button ref={button} type="button" className="risk-help" aria-label={`Explain how ${label} is calculated and rated`}
+    <button ref={button} type="button" className="risk-help" aria-label={actionLabel ?? `Explain how ${label} is calculated and rated`}
       aria-expanded={open} aria-describedby={open ? id : undefined} aria-controls={open ? id : undefined}
-      onMouseEnter={show} onMouseLeave={leave} onFocus={show} onBlur={close}
+      onMouseEnter={show} onMouseLeave={leave} onFocus={show} onBlur={(event) => { if (!popover.current?.contains(event.relatedTarget)) close() }}
       onClick={() => { if (pinned.current) close(); else { pinned.current = true; show() } }}>i</button>
     {open && createPortal(<span ref={popover} id={id} role="tooltip" className="risk-help-popover risk-help-popover--floating"
       style={{ left: position?.left ?? 0, top: position?.top ?? 0, visibility: position ? 'visible' : 'hidden' }}

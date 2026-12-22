@@ -47,17 +47,23 @@ interface InteractiveTrendChartProps {
   rows: TrendRow[]
   lines: TrendLine[]
   valueFormatter: (value: number) => string
-  axisFormatter?: (value: number) => string
+  /** `step` is the gap between grid lines, so labels can carry enough decimals to differ. */
+  axisFormatter?: (value: number, step: number) => string
   differenceFormatter?: (value: number) => string
   differenceLabel?: string
   yAxisLabel: string
   includeZero?: boolean
-  onReachStart?: () => void
   /** Show every row instead of the default recent window, so the view matches a headline computed over all rows. */
   fitAll?: boolean
   markers?: TrendMarker[]
   referenceLines?: TrendReference[]
   showArea?: boolean
+  /** Shade between the first two lines: gain colour where the first is higher, loss colour where it is lower. */
+  shadeGap?: boolean
+  /** Print each line's closing value on the scale, in the line's colour. */
+  endTags?: boolean
+  /** Shorter amounts for the closing tags, when the full value would crowd the scale. */
+  tagFormatter?: (value: number) => string
   appearance: 'price' | 'insight'
 }
 
@@ -93,7 +99,7 @@ function niceStep(range: number, targetTicks = 4): number {
   return step * magnitude
 }
 
-function yDomain(values: number[], includeZero: boolean): { min: number; max: number; ticks: number[] } {
+function yDomain(values: number[], includeZero: boolean): { min: number; max: number; ticks: number[]; step: number } {
   let minimum = values.length ? Math.min(...values) : 0
   let maximum = values.length ? Math.max(...values) : 1
   if (includeZero) {
@@ -110,7 +116,7 @@ function yDomain(values: number[], includeZero: boolean): { min: number; max: nu
   const niceMax = Math.ceil(maximum / step) * step
   const ticks: number[] = []
   for (let tick = niceMin; tick <= niceMax + step / 2 && ticks.length < 7; tick += step) ticks.push(Number(tick.toPrecision(12)))
-  return { min: niceMin, max: niceMax, ticks }
+  return { min: niceMin, max: niceMax, ticks, step }
 }
 
 function tickIndices(length: number, maximum = 5): number[] {
@@ -125,6 +131,50 @@ function dateLabel(at: number, span: number): string {
   return DAY_FORMATTER.format(new Date(at))
 }
 
+/** Closed shapes between two lines, split where they cross. Screen coordinates, so a smaller y is higher. */
+export function signedGapPaths(points: { x: number; first: number; second: number }[]): { gain: string; loss: string } {
+  const paths = { gain: '', loss: '' }
+  let run: typeof points = []
+  const close = () => {
+    const middle = run.find((point) => point.first !== point.second)
+    if (run.length > 1 && middle) {
+      const forward = run.map((point) => `${point.x.toFixed(1)},${point.first.toFixed(1)}`)
+      const back = [...run].reverse().map((point) => `${point.x.toFixed(1)},${point.second.toFixed(1)}`)
+      paths[middle.first < middle.second ? 'gain' : 'loss'] += `M${[...forward, ...back].join(' L')} Z`
+    }
+    run = []
+  }
+  points.forEach((point, index) => {
+    const previous = points[index - 1]
+    const before = previous ? previous.first - previous.second : 0
+    const now = point.first - point.second
+    if (previous && before * now < 0) {
+      const share = before / (before - now)
+      const y = previous.first + (point.first - previous.first) * share
+      const crossing = { x: previous.x + (point.x - previous.x) * share, first: y, second: y }
+      run.push(crossing)
+      close()
+      run.push(crossing)
+    }
+    run.push(point)
+    if (now === 0) { close(); run.push(point) }
+  })
+  close()
+  return paths
+}
+
+const TAG_HEIGHT = 22
+
+/** Tags compare like with like: the last day every line has a value, or each line's own latest when they never meet. */
+function closingValues(rows: TrendRow[], lines: TrendLine[]): { line: TrendLine; value: number }[] {
+  const latestFirst = [...rows].reverse()
+  const shared = latestFirst.find((row) => lines.every((line) => Number.isFinite(row[line.key])))
+  return lines.flatMap((line) => {
+    const value = (shared ?? latestFirst.find((row) => Number.isFinite(row[line.key])))?.[line.key]
+    return value == null ? [] : [{ line, value }]
+  })
+}
+
 export function InteractiveTrendChart({
   rows,
   lines,
@@ -134,11 +184,13 @@ export function InteractiveTrendChart({
   differenceLabel = 'Difference',
   yAxisLabel,
   includeZero = false,
-  onReachStart,
   fitAll = false,
   markers = NO_MARKERS,
   referenceLines = NO_REFERENCES,
   showArea = true,
+  shadeGap = false,
+  endTags = false,
+  tagFormatter = valueFormatter,
   appearance,
 }: InteractiveTrendChartProps) {
   const chartId = useId().replace(/:/g, '')
@@ -189,13 +241,17 @@ export function InteractiveTrendChart({
     () => yDomain([...values, ...markers.filter((marker) => Number.isFinite(marker.at) && Number.isFinite(marker.value)).map((marker) => marker.value), ...references.map((line) => line.value)], includeZero),
     [values, markers, references, includeZero],
   )
-  const labels = useMemo(() => domain.ticks.map(axisFormatter), [domain, axisFormatter])
+  const labels = useMemo(() => domain.ticks.map((tick) => axisFormatter(tick, domain.step)), [domain, axisFormatter])
   const isPriceChart = appearance === 'price'
   const isRightScaleChart = isPriceChart || appearance === 'insight'
   const axisWidth = clamp(Math.max(...labels.map((label) => label.length), yAxisLabel.length) * 6.6 + 22, 68, 132)
-  const plotLeft = isRightScaleChart ? 22 : axisWidth
-  const plotRight = isRightScaleChart ? Math.max(PLOT_RIGHT, axisWidth + 8) : PLOT_RIGHT
-  const plotWidth = chartWidth - plotLeft - plotRight
+  const lastPrice = isPriceChart && lines[0] ? chartRows.at(-1)?.[lines[0].key] : undefined
+  const priceTagLength = typeof lastPrice === 'number' ? valueFormatter(lastPrice).length : 0
+  // Right-scale charts fill their card: the line starts at the left edge and the scale ends at the right one.
+  const plotLeft = isRightScaleChart ? 0 : axisWidth
+  const closing = useMemo(() => endTags ? closingValues(chartRows, lines) : [], [endTags, chartRows, lines])
+  const plotRight = isRightScaleChart ? Math.max(...labels.map((label) => label.length), priceTagLength, ...closing.map(({ value }) => tagFormatter(value).length)) * 7 + (endTags ? 24 : 16) : PLOT_RIGHT
+  const plotWidth = Math.max(0, chartWidth - plotLeft - plotRight)
   const plotHeight = chartHeight - PLOT_TOP - PLOT_BOTTOM
   const preferredViewport = createChartViewport(chartRows.length, fitAll ? Math.max(chartRows.length, 1) : undefined)
   const visiblePointCount = preferredViewport.count
@@ -238,7 +294,7 @@ export function InteractiveTrendChart({
   const pointSpacing = plotWidth / Math.max(visiblePointCount - 1, 1)
   const primaryLine = lines[0]
   const secondaryLine = lines[1]
-  const { xAtIndex, yAt, linePaths, areaPath, differencePath } = useMemo(() => {
+  const { xAtIndex, yAt, linePaths, areaPath, differencePath, gapPaths } = useMemo(() => {
     const domainRange = Math.max(domain.max - domain.min, 1)
     const xAtIndex = (index: number) => visiblePointCount <= 1 ? plotLeft + plotWidth / 2 : plotLeft + ((index - viewStart) / (visiblePointCount - 1)) * plotWidth
     const yAt = (value: number) => PLOT_TOP + (1 - (value - domain.min) / domainRange) * plotHeight
@@ -275,8 +331,11 @@ export function InteractiveTrendChart({
     const differencePath = appearance !== 'insight' && primaryLine && secondaryLine && pairedPoints.length > 1
       ? `${pairedPoints.map((point, index) => `${index === 0 ? 'M' : 'L'}${xAtIndex(point.index).toFixed(1)},${yAt(point.row[primaryLine.key] as number).toFixed(1)}`).join(' ')} ${[...pairedPoints].reverse().map((point) => `L${xAtIndex(point.index).toFixed(1)},${yAt(point.row[secondaryLine.key] as number).toFixed(1)}`).join(' ')} Z`
       : ''
-    return { xAtIndex, yAt, linePaths, areaPath, differencePath }
-  }, [pathRows, pathStartIndex, lines, primaryLine, secondaryLine, domain, visiblePointCount, plotLeft, plotWidth, viewStart, plotHeight, showArea, appearance])
+    const gapPaths = shadeGap && primaryLine && secondaryLine
+      ? signedGapPaths(pairedPoints.map(({ row, index }) => ({ x: xAtIndex(index), first: yAt(row[primaryLine.key] as number), second: yAt(row[secondaryLine.key] as number) })))
+      : null
+    return { xAtIndex, yAt, linePaths, areaPath, differencePath, gapPaths }
+  }, [pathRows, pathStartIndex, lines, primaryLine, secondaryLine, domain, visiblePointCount, plotLeft, plotWidth, viewStart, plotHeight, showArea, shadeGap, appearance])
   const markerPositions = useMemo(
     () => markers.flatMap((marker, markerIndex) => {
       if (!Number.isFinite(marker.at) || !Number.isFinite(marker.value) || chartRows.length === 0) return []
@@ -298,6 +357,11 @@ export function InteractiveTrendChart({
   const latestDifference = primaryLine && secondaryLine && typeof latest?.[primaryLine.key] === 'number' && typeof latest?.[secondaryLine.key] === 'number'
     ? (latest[primaryLine.key] as number) - (latest[secondaryLine.key] as number)
     : null
+  const tags = viewStart >= maxViewportStart - 0.01 ? closing.map((tag) => ({ ...tag, y: yAt(tag.value) })).sort((a, b) => a.y - b.y) : []
+  if (tags.length === 2) {
+    const overlap = TAG_HEIGHT + 2 - (tags[1].y - tags[0].y)
+    if (overlap > 0) { tags[0].y -= overlap / 2; tags[1].y += overlap / 2 }
+  }
   const previous = chartRows[chartRows.length - 2]
   const latestMovementFor = (key: string): 'up' | 'down' | 'flat' => {
     const latestValue = latest?.[key]
@@ -354,13 +418,17 @@ export function InteractiveTrendChart({
       setHoveredIndex(null)
       const nextStart = shiftViewportStart(viewStart, rawDelta * scale / pointSpacing, chartRows.length, visiblePointCount)
       setViewStart(nextStart)
-      if (nextStart <= 0.01) onReachStart?.()
-    }
+      }
     svg.addEventListener('wheel', onWheel, { passive: false })
     return () => svg.removeEventListener('wheel', onWheel)
-  }, [hasHistoryToPan, pointSpacing, chartWidth, viewStart, chartRows.length, visiblePointCount, onReachStart])
+  }, [hasHistoryToPan, pointSpacing, chartWidth, viewStart, chartRows.length, visiblePointCount])
+
+  // With nothing to pan, a finger reads values as it moves, the way a mouse does.
+  const readsOnTouch = (event: PointerEvent<SVGSVGElement>) => event.pointerType === 'touch' && !hasHistoryToPan && chartRows.length > 0 && plotWidth > 0
+  const readAt = (event: PointerEvent<SVGSVGElement>) => setHoveredIndex(indexAtClientX(event.clientX, event.currentTarget.getBoundingClientRect()))
 
   const onPointerDown = (event: PointerEvent<SVGSVGElement>) => {
+    if (readsOnTouch(event)) readAt(event)
     if (!hasHistoryToPan || (event.pointerType === 'mouse' && event.button !== 0)) return
     if ((event.target as Element).closest('.interactive-trend-marker.is-comparable')) return
     event.currentTarget.setPointerCapture(event.pointerId)
@@ -371,6 +439,7 @@ export function InteractiveTrendChart({
   }
 
   const onPointerMove = (event: PointerEvent<SVGSVGElement>) => {
+    if (readsOnTouch(event)) return readAt(event)
     const pan = panRef.current
     if (!pan || pan.pointerId !== event.pointerId || pointSpacing <= 0) return
     const deltaX = event.clientX - pan.startX
@@ -385,7 +454,6 @@ export function InteractiveTrendChart({
       pan.startX = event.clientX
       pan.startViewStart = nextStart
     }
-    if (nextStart <= 0.01) onReachStart?.()
   }
 
   const finishPointerPan = (event: PointerEvent<SVGSVGElement>) => {
@@ -416,7 +484,6 @@ export function InteractiveTrendChart({
     if (event.key === 'Home') {
       event.preventDefault()
       setViewStart(0)
-      onReachStart?.()
     } else if (event.key === 'End') {
       event.preventDefault()
       setViewStart(maxViewportStart)
@@ -459,7 +526,7 @@ export function InteractiveTrendChart({
         </div> : comparisonMarker ? <span className="interactive-trend-compare-prompt">Select another point on the chart</span> : markers.some((marker) => marker.comparable) ? <span className="interactive-trend-compare-prompt">{isPriceChart ? 'Select buy point to compare' : 'Select the purchase marker to compare'}</span> : null}
       </div>
       <div className="interactive-trend-toolbar-tools">
-        {isRightScaleChart && visibleRows.length > 1 && <span className="interactive-trend-period">{DATE_FORMATTER.format(new Date(visibleFirstAt))} - {DATE_FORMATTER.format(new Date(visibleLastAt))}</span>}
+        {isRightScaleChart && visibleRows.length > 1 && <span className="interactive-trend-period">{DATE_FORMATTER.format(new Date(visibleFirstAt))} – {DATE_FORMATTER.format(new Date(visibleLastAt))}</span>}
         {hasHistoryToPan && <div className="interactive-trend-navigation">
           <span className="interactive-trend-pan-hint">Drag to explore</span>
           <button
@@ -509,12 +576,12 @@ export function InteractiveTrendChart({
         <linearGradient id={`comparison-flat-${chartId}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#b9b9b4" stopOpacity="0.18" /><stop offset="100%" stopColor="#b9b9b4" stopOpacity="0.025" /></linearGradient>
         <clipPath id={`trend-plot-${chartId}`}><rect x={plotLeft} y={PLOT_TOP} width={plotWidth} height={plotHeight} /></clipPath>
       </defs>
-      {domain.ticks.map((tick, index) => <g key={tick}><line x1={plotLeft} y1={yAt(tick)} x2={chartWidth - plotRight} y2={yAt(tick)} className={includeZero && Math.abs(tick) < Number.EPSILON ? 'interactive-trend-grid interactive-trend-grid--zero' : 'interactive-trend-grid'} /><text x={isRightScaleChart ? chartWidth - plotRight + 14 : plotLeft - 12} y={yAt(tick) + 4} textAnchor={isRightScaleChart ? 'start' : 'end'} className="interactive-trend-axis-text">{labels[index]}</text></g>)}
+      {domain.ticks.map((tick, index) => <g key={tick}><line x1={plotLeft} y1={yAt(tick)} x2={chartWidth - plotRight} y2={yAt(tick)} className={includeZero && Math.abs(tick) < Number.EPSILON ? 'interactive-trend-grid interactive-trend-grid--zero' : 'interactive-trend-grid'} /><text x={isRightScaleChart ? chartWidth : plotLeft - 12} y={yAt(tick) + 4} textAnchor="end" className="interactive-trend-axis-text">{tags.some((tag) => Math.abs(tag.y - yAt(tick)) < TAG_HEIGHT) ? null : labels[index]}</text></g>)}
       <line x1={plotLeft} y1={chartHeight - PLOT_BOTTOM} x2={chartWidth - plotRight} y2={chartHeight - PLOT_BOTTOM} className="interactive-trend-axis" />
       {visibleRows.length > 0 && tickIndices(visibleRows.length, dateTickCount).map((localIndex) => localIndex + visibleStartIndex).filter((index) => {
         const x = xAtIndex(index)
         return x >= plotLeft - 1 && x <= chartWidth - plotRight + 1
-      }).map((index) => <g key={`${chartRows[index]?.at}-${index}`}><line x1={xAtIndex(index)} y1={chartHeight - PLOT_BOTTOM} x2={xAtIndex(index)} y2={chartHeight - PLOT_BOTTOM + 5} className="interactive-trend-axis" /><text x={xAtIndex(index)} y={chartHeight - 18} textAnchor="middle" className="interactive-trend-axis-text">{dateLabel(chartRows[index]?.at ?? firstAt, visibleTimeSpan)}</text></g>)}
+      }).map((index) => <g key={`${chartRows[index]?.at}-${index}`}><line x1={xAtIndex(index)} y1={chartHeight - PLOT_BOTTOM} x2={xAtIndex(index)} y2={chartHeight - PLOT_BOTTOM + 5} className="interactive-trend-axis" /><text x={xAtIndex(index)} y={chartHeight - 18} textAnchor={xAtIndex(index) - plotLeft < 24 && isRightScaleChart ? 'start' : 'middle'} className="interactive-trend-axis-text">{dateLabel(chartRows[index]?.at ?? firstAt, visibleTimeSpan)}</text></g>)}
       <g clipPath={`url(#trend-plot-${chartId})`}>
         {areaPath && <path d={areaPath} fill={`url(#trend-area-${chartId})`} className="interactive-trend-area" />}
         {references.map((line) => <g key={`${line.label}-${line.value}`} className="interactive-trend-reference">
@@ -522,6 +589,7 @@ export function InteractiveTrendChart({
           <line x1={plotLeft} y1={yAt(line.value)} x2={chartWidth - plotRight} y2={yAt(line.value)} stroke={line.color} className="interactive-trend-reference-line" />
         </g>)}
         {isPriceChart && atLatest && latestPriceY != null && <line x1={plotLeft} y1={latestPriceY} x2={chartWidth - plotRight} y2={latestPriceY} className="interactive-trend-current-line" stroke={primaryLine.color} />}
+        {gapPaths && <><path d={gapPaths.gain} className="interactive-trend-gap interactive-trend-gap--gain" /><path d={gapPaths.loss} className="interactive-trend-gap interactive-trend-gap--loss" /></>}
         {differencePath && <path d={differencePath} className={latestDifference != null && latestDifference < 0 ? 'interactive-trend-gap interactive-trend-gap--loss' : 'interactive-trend-gap interactive-trend-gap--gain'} />}
         {comparisonAreaPath && comparisonMarker && comparison?.targetIndex != null && comparisonTone && <g className={`interactive-trend-comparison-range interactive-trend-comparison-range--${comparisonTone}`}>
           <path d={comparisonAreaPath} fill={`url(#comparison-${comparisonTone}-${chartId})`} className="interactive-trend-comparison-area" />
@@ -541,7 +609,7 @@ export function InteractiveTrendChart({
       </g>
       {references.map((line) => {
         const label = `${line.label} ${valueFormatter(line.value)}`
-        const width = Math.min(plotWidth - 8, Math.max(100, label.length * 6.4 + 22))
+        const width = clamp(label.length * 6.8 + 34, 0, Math.max(0, plotWidth - 8))
         const y = clamp(yAt(line.value) - 30, PLOT_TOP + 2, PLOT_TOP + plotHeight - 26)
         return <g key={`${line.label}-${line.value}`} className="interactive-trend-reference-label" pointerEvents="none">
           <title>{`${line.label}: ${valueFormatter(line.value)}`}</title>
@@ -557,11 +625,15 @@ export function InteractiveTrendChart({
           <circle cx={chartWidth - plotRight} cy={yAt(value)} r="4" fill={line.color} />
         </g> : null
       })}
+      {tags.map(({ line, value, y }) => <g key={line.key} className="interactive-trend-tag" aria-hidden="true">
+        <rect x={chartWidth - plotRight + 8} y={y - TAG_HEIGHT / 2} width={plotRight - 8} height={TAG_HEIGHT} rx="6" fill={line.color} />
+        <text x={chartWidth - (plotRight - 8) / 2} y={y + 4} textAnchor="middle">{tagFormatter(value)}</text>
+      </g>)}
       {isPriceChart && atLatest && primaryLine && typeof latestPrice === 'number' && latestPriceY != null && <g className="interactive-trend-current" aria-hidden="true">
         <circle cx={chartWidth - plotRight} cy={latestPriceY} r="8" fill={primaryLine.color} fillOpacity="0.2" />
         <circle cx={chartWidth - plotRight} cy={latestPriceY} r="3.5" fill={primaryLine.color} />
-        <rect x={chartWidth - plotRight + 4} y={clamp(latestPriceY - 13, PLOT_TOP, chartHeight - PLOT_BOTTOM - 26)} width={plotRight - 8} height="26" rx="5" fill={primaryLine.color} />
-        <text x={chartWidth - plotRight + (plotRight / 2)} y={clamp(latestPriceY + 4, PLOT_TOP + 17, chartHeight - PLOT_BOTTOM - 9)} textAnchor="middle">{valueFormatter(latestPrice)}</text>
+        <rect x={chartWidth - plotRight + 4} y={clamp(latestPriceY - 13, PLOT_TOP, chartHeight - PLOT_BOTTOM - 26)} width={plotRight - 4} height="26" rx="5" fill={primaryLine.color} />
+        <text x={chartWidth - plotRight / 2 + 2} y={clamp(latestPriceY + 4, PLOT_TOP + 17, chartHeight - PLOT_BOTTOM - 9)} textAnchor="middle">{valueFormatter(latestPrice)}</text>
       </g>}
       {markerPositions.filter((marker) => {
         const x = xAtIndex(marker.index)

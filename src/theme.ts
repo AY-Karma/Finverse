@@ -7,6 +7,14 @@ export const BLUE_ACCENT = {
   spark: 'rgba(59, 130, 246, 0.14)',
 }
 
+/** Pure black mode uses a brighter blue so accents do not sink into the background. */
+export const BLACK_BLUE_ACCENT = {
+  primary: '#4d94ff',
+  primaryHover: '#74afff',
+  primaryFocus: '#3b82f6',
+  spark: 'rgba(77, 148, 255, 0.2)',
+}
+
 const THEME_COLORS: Record<Mode, string> = { dark: '#000000', default: '#0d0d0c', light: '#f2f2ef' }
 
 export const LIGHT_BLUE_ACCENT = {
@@ -28,7 +36,7 @@ export function applyTheme({ density, mode }: { density: Density; mode: Mode }):
   root.dataset.density = density
   const update = () => {
     if (request !== themeRequest) return
-    const accent = mode === 'light' ? LIGHT_BLUE_ACCENT : BLUE_ACCENT
+    const accent = mode === 'light' ? LIGHT_BLUE_ACCENT : mode === 'dark' ? BLACK_BLUE_ACCENT : BLUE_ACCENT
     root.style.setProperty('--primary', accent.primary)
     root.style.setProperty('--primary-hover', accent.primaryHover)
     root.style.setProperty('--primary-focus', accent.primaryFocus)

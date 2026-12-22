@@ -3,6 +3,9 @@ import { isRegularMarketOpen } from './marketCalendar'
 const DAY_MS = 24 * 60 * 60 * 1000
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000
 
+/** One spell from a high until the value was back at it; the last one is open while the value is still below. */
+export interface BelowPeakSpell { from: number; to: number; days: number; open: boolean }
+
 interface RiskPoint {
   at: number
   value: number
@@ -31,10 +34,18 @@ export function calculatePortfolioRisk(points: readonly RiskPoint[]) {
   let worst = 0
   let worstAt: number | null = null
   let worstPeakAt: number | null = null
-  const returns: number[] = []
+  const sessions: { at: number; change: number }[] = []
+  const spells: BelowPeakSpell[] = []
+  let belowSince: number | null = null
+  const endSpell = (from: number, to: number, open: boolean) => spells.push({ from, to, days: calendarDay(to) - calendarDay(from), open })
   for (const [index, point] of points.entries()) {
     const previous = points[index - 1]
-    if (previous?.value > 0 && consecutiveCloses(previous, point)) returns.push((point.value - previous.value) / previous.value)
+    if (previous?.value > 0 && consecutiveCloses(previous, point)) sessions.push({ at: point.at, change: (point.value - previous.value) / previous.value })
+    if (point.value < peak) belowSince ??= peakAt
+    else if (belowSince != null) {
+      endSpell(belowSince, point.at, false)
+      belowSince = null
+    }
     if (point.value >= peak) {
       peak = point.value
       peakAt = point.at
@@ -46,9 +57,11 @@ export function calculatePortfolioRisk(points: readonly RiskPoint[]) {
       worstPeakAt = peakAt
     }
   }
+  const returns = sessions.map((session) => session.change)
   const average = returns.length ? returns.reduce((sum, item) => sum + item, 0) / returns.length : 0
   const variance = returns.length > 1 ? returns.reduce((sum, item) => sum + (item - average) ** 2, 0) / (returns.length - 1) : null
   const latest = points[points.length - 1]
+  if (belowSince != null && latest) endSpell(belowSince, latest.at, true)
   const currentValue = latest?.value ?? peak
   const daysBelowPeak = peak > 0 && peakAt != null && latest
     ? Math.max(0, calendarDay(latest.at) - calendarDay(peakAt))
@@ -65,6 +78,8 @@ export function calculatePortfolioRisk(points: readonly RiskPoint[]) {
     downSessions,
     observedSessions: returns.length,
     dailyReturns: returns,
+    sessions,
+    belowPeakSpells: spells,
     downSessionPct: returns.length ? downSessions / returns.length * 100 : null,
     volatility: variance == null ? null : Math.sqrt(variance) * Math.sqrt(252) * 100,
     worstAt,

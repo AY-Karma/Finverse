@@ -6,7 +6,8 @@ import { useMarketIndexQuotes } from '../useMarketIndexQuotes'
 import { TickerTape } from './TickerTape'
 
 const level = numberFormatter({ minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const move = numberFormatter({ minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero' })
+const moveNumber = numberFormatter({ minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero' })
+const move = { format: (value: number) => moveNumber.format(value).replace('-', '−') }
 const observed = dateFormatter({ day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })
 
 export function MarketIndexTicker({ allowed, indexIds }: { allowed: boolean; indexIds?: readonly string[] }) {

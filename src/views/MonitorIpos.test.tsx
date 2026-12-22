@@ -4,12 +4,10 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { IpoFeed, IpoIssue } from '../ipoProtocol'
 import { useIpos } from '../useIpos'
-import { cachedIpoGmpHistory, loadIpoGmpHistory } from '../ipoGmpHistory'
 import { MonitorIpos } from './MonitorIpos'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 vi.mock('../useIpos', () => ({ useIpos: vi.fn() }))
-vi.mock('../ipoGmpHistory', () => ({ cachedIpoGmpHistory: vi.fn(), loadIpoGmpHistory: vi.fn() }))
 
 let root: Root
 let container: HTMLDivElement
@@ -18,10 +16,9 @@ const refresh = vi.fn()
 function issue(id: string, overrides: Partial<IpoIssue> = {}): IpoIssue {
   return {
     id, name: `Company ${id}`, board: 'MAINBOARD', status: 'OPEN',
-    openDate: '2026-11-02', closeDate: '2026-11-09', listingDate: null, allotmentDate: null,
+    openDate: '2026-11-02', closeDate: '2026-11-09', listingDate: null,
     priceMin: 90, priceMax: 100, lotSize: 100,
-    sourceUrl: `https://www.xflot.com/ipo/${id}`,
-    gmp: null,
+    sourceUrl: `https://www.nseindia.com/market-data/issue-information?symbol=${id}`,
     ...overrides,
   }
 }
@@ -29,7 +26,7 @@ function issue(id: string, overrides: Partial<IpoIssue> = {}): IpoIssue {
 function setFeed(issues: IpoIssue[], overrides: Partial<IpoFeed> = {}) {
   const feed: IpoFeed = {
     issues, fetchedAt: Date.UTC(2026, 10, 7, 12), sources: [
-      { name: 'Xflot', url: 'https://www.xflot.com', updatedAt: null },
+      { name: 'NSE', url: 'https://www.nseindia.com', updatedAt: null },
     ], warnings: [], stale: false, ...overrides,
   }
   vi.mocked(useIpos).mockReturnValue({ feed, loading: false, error: null, refresh })
@@ -59,14 +56,11 @@ function rowButtons() {
 }
 
 function rowText(button: HTMLButtonElement) { return button.closest('.mi-row')!.textContent }
-function upcomingRows() { return [...container.querySelectorAll<HTMLElement>('.mi-upcoming-row')] }
 
 beforeEach(() => {
   vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-07T18:29:59Z'))
   vi.mocked(useIpos).mockReset()
   refresh.mockReset()
-  vi.mocked(cachedIpoGmpHistory).mockReset().mockReturnValue(null)
-  vi.mocked(loadIpoGmpHistory).mockReset().mockImplementation(async (slug) => ({ slug, gmp: null, checkedAt: Date.now() }))
   vi.mocked(useIpos).mockReturnValue({ feed: null, loading: false, error: null, refresh })
   container = document.createElement('div')
   document.body.append(container)
@@ -80,11 +74,11 @@ afterEach(async () => {
 })
 
 describe('Monitor IPOs', () => {
-  it('limits Recent to seven IST calendar dates and excludes older rows from history preparation', async () => {
+  it('limits Recent to seven IST calendar dates and leaves older rows out', async () => {
     const issues = [
-      issue('latest', { id: 'xflot:latest', status: 'LISTED', listingDate: '2026-11-07' }),
-      issue('boundary', { id: 'xflot:boundary', status: 'LISTED', listingDate: '2026-11-01' }),
-      issue('older', { id: 'xflot:older', status: 'LISTED', listingDate: '2026-10-31' }),
+      issue('latest', { id: 'nse:latest', status: 'LISTED', listingDate: '2026-11-07' }),
+      issue('boundary', { id: 'nse:boundary', status: 'LISTED', listingDate: '2026-11-01' }),
+      issue('older', { id: 'nse:older', status: 'LISTED', listingDate: '2026-10-31' }),
     ]
     setFeed(issues, { fetchedAt: Date.parse('2026-11-07T18:29:59Z') })
     await render()
@@ -92,7 +86,6 @@ describe('Monitor IPOs', () => {
     await click('Recent')
     expect(container.querySelector('.mi-period-scope')?.textContent).toBe('Past 7 days')
     expect(rowButtons().map((row) => row.querySelector('.mi-name')?.textContent)).toEqual(['Company latest', 'Company boundary'])
-    expect(loadIpoGmpHistory).not.toHaveBeenCalledWith('older')
     vi.mocked(Date.now).mockReturnValue(Date.parse('2026-11-07T18:30:00Z'))
     await render()
     expect(rowButtons().map((row) => row.querySelector('.mi-name')?.textContent)).toEqual(['Company latest'])
@@ -133,37 +126,33 @@ describe('Monitor IPOs', () => {
     expect(container.querySelector('.mi-watch-action')).toBeNull()
   })
 
-  it('sorts signed GMP amounts with real zero preserved and missing quotes last', async () => {
-    const premium = (amount: number) => ({ amount, percent: amount, source: 'Xflot' as const, sourceUrl: 'https://www.xflot.com/ipo/example', sourceUpdatedAt: null, observedAt: null, sources: null, rangeLow: null, rangeHigh: null })
-    setFeed([issue('missing'), issue('zero', { gmp: premium(0) }), issue('negative', { gmp: premium(-5) }), issue('positive', { gmp: premium(80) })])
+  it('sends people to GMP sites from the section and each unlisted issue, and shows no GMP itself', async () => {
+    setFeed([issue('open'), issue('listed', { status: 'LISTED', listingDate: '2026-11-06' })])
     await render()
-    const names = () => rowButtons().map((row) => row.querySelector('.mi-name')!.textContent)
-    await click('Sort IPOs'); await click('GMP: highest')
-    expect(names()).toEqual(['Company positive', 'Company zero', 'Company negative', 'Company missing'])
-    await click('Sort IPOs'); await click('GMP: lowest')
-    expect(names()).toEqual(['Company negative', 'Company zero', 'Company positive', 'Company missing'])
-    expect(rowText(rowButtons()[1])).toContain('₹0')
+    const gmpLinks = () => [...container.querySelectorAll('[aria-label="Latest GMP on other sites"]')].map((nav) => [...nav.querySelectorAll('a')])
+    expect(gmpLinks()).toHaveLength(1)
+    expect(gmpLinks()[0].map((link) => [link.textContent, new URL(link.href).hostname, link.target, link.rel])).toEqual([
+      ['InvestorGain', 'www.investorgain.com', '_blank', 'noopener noreferrer'],
+      ['IPO Guru', 'www.ipoguru.in', '_blank', 'noopener noreferrer'],
+      ['GMP IPO Watch', 'www.gmpipowatch.in', '_blank', 'noopener noreferrer'],
+    ])
+    expect(rowText(rowButtons()[0])).not.toContain('GMP')
+    expect(container.querySelector('.mi-source-line')?.textContent).toContain('NSE for issues, dates and prices')
+    await click('View Company open IPO details')
+    expect(gmpLinks()).toHaveLength(2)
+    expect(container.querySelector<HTMLAnchorElement>('.mi-issue-source')?.href).toContain('nseindia.com')
+    await click('Recent')
+    await click('View Company listed IPO details')
+    expect(gmpLinks()).toHaveLength(1)
   })
 
-  it('includes historical GMP beyond the initial four rows when ranking the full recent list', async () => {
-    vi.mocked(loadIpoGmpHistory).mockImplementation(async (slug) => ({ slug, checkedAt: Date.now(), gmp: {
-      amount: slug === 'listed-4' ? 80 : 1, percent: slug === 'listed-4' ? 80 : 1,
-      source: 'Xflot', sourceUrl: `https://www.xflot.com/ipo/${slug}`, asOfDate: '2026-11-01',
-      sourceUpdatedAt: null, observedAt: null, sources: null, rangeLow: null, rangeHigh: null,
-    } }))
-    setFeed(Array.from({ length: 5 }, (_, index) => issue(`listed-${index}`, {
-      id: `xflot:listed-${index}`, status: 'LISTED', openDate: '2026-10-15', listingDate: `2026-11-0${6 - index}`,
-    })))
+  it('shows Upcoming issues with their dates, soonest first', async () => {
+    setFeed([issue('later', { status: 'UPCOMING', openDate: '2026-11-16', closeDate: '2026-11-18' }), issue('sooner', { status: 'UPCOMING', openDate: '2026-11-10', closeDate: '2026-11-12' })])
     await render()
-    await click('Recent')
-    expect(loadIpoGmpHistory).not.toHaveBeenCalledWith('listed-4')
-    await click('Sort IPOs'); await click('GMP: highest')
-    expect(loadIpoGmpHistory).toHaveBeenCalledWith('listed-4')
-    expect(rowButtons()).toHaveLength(4)
-    expect(rowButtons()[0].querySelector('.mi-name')?.textContent).toBe('Company listed-4')
-    expect(rowText(rowButtons()[0])).toContain('As of 1 Nov')
-    await click('View Company listed-4 IPO details')
-    expect(container.querySelector('[aria-label="Company listed-4 IPO details"]')?.textContent).toContain('Historical GMP')
+    await click('Upcoming')
+    expect(rowButtons().map((row) => row.querySelector('.mi-name')?.textContent)).toEqual(['Company sooner', 'Company later'])
+    expect(rowText(rowButtons()[0])).toContain('Opens 10 Nov')
+    expect(rowText(rowButtons()[0])).toContain('₹90–₹100')
   })
 
   it('respects external-data settings and hides previously loaded rows when disabled', async () => {
@@ -200,11 +189,11 @@ describe('Monitor IPOs', () => {
     expect(rowButtons()).toHaveLength(1)
     expect(rowButtons()[0].getAttribute('aria-label')).toContain('Company sme-open')
     await click('Upcoming')
-    expect(upcomingRows()).toHaveLength(0)
+    expect(rowButtons()).toHaveLength(0)
     await click('IPO board')
     await act(async () => { options().find((option) => option.textContent === 'All boards')!.click() })
-    expect(upcomingRows()).toHaveLength(1)
-    expect(upcomingRows()[0].querySelector('.mi-name')?.textContent).toBe('Company future')
+    expect(rowButtons()).toHaveLength(1)
+    expect(rowButtons()[0].querySelector('.mi-name')?.textContent).toBe('Company future')
   })
 
   it('offers a retry when the first request fails', async () => {
@@ -212,6 +201,7 @@ describe('Monitor IPOs', () => {
     await render()
     expect(container.textContent).toContain('IPOs could not be loaded.')
     expect(rowButtons()).toHaveLength(0)
+    expect(container.querySelectorAll('[aria-label="Latest GMP on other sites"] a')).toHaveLength(3)
     await click('Try again')
     expect(refresh).toHaveBeenCalledOnce()
   })
@@ -227,32 +217,4 @@ describe('Monitor IPOs', () => {
     await click('Refresh IPOs')
     expect(refresh).toHaveBeenCalledOnce()
   })
-
-  it('offers a scoped retry for failed historical retrieval', async () => {
-    vi.mocked(loadIpoGmpHistory).mockRejectedValueOnce(new Error('Offline'))
-    setFeed([issue('listed', { id: 'xflot:listed', status: 'LISTED', listingDate: '2026-11-06' })])
-    await render()
-    await click('Recent')
-    expect(rowText(rowButtons()[0])).toContain('History unavailable')
-    await click('View Company listed IPO details')
-    expect(container.textContent).toContain('Historical GMP could not be loaded')
-    await click('Try again')
-    expect(loadIpoGmpHistory).toHaveBeenLastCalledWith('listed', true)
-  })
-
-  it.each([
-    { reason: 'another offer window', asOfDate: '2025-10-22', percent: 80 },
-    { reason: 'another issue price', asOfDate: '2026-10-22', percent: 20 },
-  ])('does not attach cached history from $reason', async ({ asOfDate, percent }) => {
-    vi.mocked(cachedIpoGmpHistory).mockReturnValue({ slug: 'listed', checkedAt: Date.now(), gmp: {
-      source: 'Xflot', sourceUrl: 'https://www.xflot.com/ipo/listed', amount: 80, percent,
-      asOfDate, observedAt: null, sourceUpdatedAt: null, sources: 2, rangeLow: 75, rangeHigh: 85,
-    } })
-    setFeed([issue('listed', { id: 'xflot:listed', status: 'LISTED', openDate: '2026-10-15', closeDate: '2026-10-19', listingDate: '2026-10-23' })], { fetchedAt: Date.UTC(2026, 9, 25, 12) })
-    await render()
-    await click('Recent')
-    expect(rowText(rowButtons()[0])).toContain('History unavailable')
-    expect(rowText(rowButtons()[0])).not.toContain('As of 22 Oct')
-  })
 })
-

@@ -2,6 +2,7 @@ import type { LiveQuote, Position } from './types'
 import { quoteKey } from './valuation'
 import { createSharedRequest } from './sharedRequest'
 import { delay } from './http'
+import { dropExpiredPriceHistory, dropOldestPriceHistory } from './priceHistoryCache'
 import { getMarketCalendarInfo, isRegularMarketOpen, isSpecialMarketOpen } from './marketCalendar'
 import { hasCompatibleFundScheme } from './fundSchemes'
 import { normalizePosition, pricingProviderSymbol } from './instruments'
@@ -446,10 +447,16 @@ function writeHistoryCache(key: string, entry: HistoryCacheEntry): void {
         const storedKey = localStorage.key(index)
         if (storedKey?.startsWith('finverse:history:') && !storedKey.startsWith('finverse:history:v2:')) localStorage.removeItem(storedKey)
       }
+      dropExpiredPriceHistory(HISTORY_TTL_MS)
       cleanedHistoryStores.add(localStorage)
     }
     const raw = JSON.stringify(entry)
-    localStorage.setItem(key, raw)
+    try {
+      localStorage.setItem(key, raw)
+    } catch (error) {
+      if (!dropOldestPriceHistory()) throw error
+      localStorage.setItem(key, raw)
+    }
     rememberHistory(key, raw, entry)
   } catch {
     /* storage unavailable or full — refetch next time */

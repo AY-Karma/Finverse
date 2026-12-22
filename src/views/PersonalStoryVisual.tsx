@@ -19,8 +19,8 @@ export function PersonalStoryVisual({ insight, from, through }: { insight: Story
     const high = insight.gains > 0 ? insight.gains : 1
     const y = (value: number) => 42 + (high - value) / (high - low) * 155
     const columns = [
-      { label: 'Lift', start: 0, end: insight.gains, amount: insight.gains, x: 35, color: 'var(--semantic-success)' },
-      { label: 'Drag', start: insight.gains, end: insight.net, amount: insight.losses, x: 169, color: 'var(--semantic-danger)' },
+      { label: 'Gains', start: 0, end: insight.gains, amount: insight.gains, x: 35, color: 'var(--semantic-success)' },
+      { label: 'Losses', start: insight.gains, end: insight.net, amount: insight.losses, x: 169, color: 'var(--semantic-danger)' },
       { label: 'Net', start: 0, end: insight.net, amount: insight.net, x: 303, color: insight.net < 0 ? 'var(--semantic-danger)' : insight.net > 0 ? 'var(--semantic-success)' : 'var(--ink)' },
     ]
     return <div className="personal-story personal-story--bridge">
@@ -39,7 +39,7 @@ export function PersonalStoryVisual({ insight, from, through }: { insight: Story
           })}
         </svg>
       </figure>
-      <div className="personal-session-driver"><span><small>Largest drag</small><strong>{insight.leader}</strong></span><b className={`story-tone--${direction(insight.leaderChange)}`}>{signedCurrency(insight.leaderChange)}</b></div>
+      <div className="personal-session-driver"><span><small>Largest loss</small><strong>{insight.leader}</strong></span><b className={`story-tone--${direction(insight.leaderChange)}`}>{signedCurrency(insight.leaderChange)}</b></div>
       <Coverage covered={insight.covered} total={insight.total} />
     </div>
   }

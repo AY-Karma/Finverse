@@ -5,12 +5,14 @@ type PositioningResponse = { sessions: PositioningSession[]; vix: VixClose[]; vi
 
 // Completed periods do not change, so one response per period serves the whole visit.
 const cache = new Map<string, Promise<PeriodPositioning>>()
+// A request that never answers must fail, or the shared entry blocks every retry.
+const REQUEST_TIMEOUT_MS = 30_000
 
 function loadPositioning(from: string, through: string): Promise<PeriodPositioning> {
   const key = `${from}:${through}`
   let request = cache.get(key)
   if (!request) {
-    request = fetch(`/api/weekPositioning?${new URLSearchParams({ from, through })}`, { headers: { Accept: 'application/json' } })
+    request = fetch(`/api/weekPositioning?${new URLSearchParams({ from, through })}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
       .then(async (response) => {
         if (!response.ok) throw new Error('FII and DII positions are unavailable.')
         const body = await response.json() as PositioningResponse

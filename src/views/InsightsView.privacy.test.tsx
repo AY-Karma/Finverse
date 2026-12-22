@@ -50,7 +50,7 @@ describe('Insights privacy', () => {
     expect(summary.textContent).toContain('Partial')
     expect(move.textContent).not.toContain('10.00%')
     expect(panel('What moved your portfolio').textContent).toContain('01 Oct 2026')
-    expect(panel('What moved your portfolio').querySelectorAll('.contribution-track')).toHaveLength(1)
+    expect(panel('What moved your portfolio').querySelectorAll('.mover')).toHaveLength(1)
     state.settings = { ...loadSettings(), allowExternalData: true, hideValues: true }
     await act(async () => { root.render(<InsightsView onRequestImport={() => {}} />) })
     expect(move.querySelector('strong')?.textContent).toBe('••••••')
@@ -76,23 +76,23 @@ describe('Insights privacy', () => {
     document.body.append(container)
     root = createRoot(container)
     await act(async () => { root.render(<InsightsView onRequestImport={() => {}} />) })
-    expect(panel('What moved your portfolio').querySelectorAll('.contribution-track')).toHaveLength(2)
+    expect(panel('What moved your portfolio').querySelectorAll('.mover')).toHaveLength(2)
 
     settings.hideValues = true
     await act(async () => { root.render(<InsightsView onRequestImport={() => {}} />) })
     const movers = panel('What moved your portfolio')
     expect(movers.textContent).toContain('Values are hidden')
-    expect(movers.innerHTML).not.toMatch(/SECRETUP|SECRETDOWN|Tailwinds|Headwinds/)
-    expect(movers.querySelector('.contribution-row, .up, .down, [style]')).toBeNull()
+    expect(movers.innerHTML).not.toMatch(/SECRETUP|SECRETDOWN|Gainers|Losers/)
+    expect(movers.querySelector('.mover, .up, .down, [style]')).toBeNull()
     await act(async () => {
-      panel('What moved your portfolio').querySelectorAll<HTMLButtonElement>('.segmented-control button')[1].click()
+      panel('What moved your portfolio').querySelectorAll<HTMLButtonElement>('.seg button')[1].click()
     })
-    expect(panel('What moved your portfolio').querySelector('.contribution-track')).toBeNull()
+    expect(panel('What moved your portfolio').querySelector('.mover')).toBeNull()
 
     settings.hideValues = false
     await act(async () => { root.render(<InsightsView onRequestImport={() => {}} />) })
-    expect(panel('What moved your portfolio').querySelectorAll('.contribution-track')).toHaveLength(2)
+    expect(panel('What moved your portfolio').querySelectorAll('.mover')).toHaveLength(2)
     expect(panel('What moved your portfolio').textContent).toContain('SECRETDOWN')
-    expect(panel('What moved your portfolio').querySelector('.is-active')?.textContent).toContain('%')
+    expect(panel('What moved your portfolio').querySelector('.seg [aria-pressed="true"]')?.textContent).toContain('%')
   })
 })

@@ -14,10 +14,8 @@ const state = vi.hoisted(() => ({ store: {} as ReturnType<typeof useStore>, buil
 vi.mock('../useStore', () => ({ useStore: () => state.store }))
 vi.mock('../portfolioBackcast', async (original) => ({ ...await original<typeof import('../portfolioBackcast')>(), buildPortfolioBackcast: state.build }))
 vi.mock('./InteractiveTrendChart', () => ({
-  InteractiveTrendChart: ({ rows, onReachStart, axisFormatter }: { rows: { value: number }[]; onReachStart?: () => void; axisFormatter: (amount: number) => string }) => (
-    <div data-chart="value,invested" data-latest={rows[rows.length - 1].value} data-axis={axisFormatter(rows[rows.length - 1].value)}>
-      {onReachStart && <button type="button" onClick={onReachStart}>Earlier history</button>}
-    </div>
+  InteractiveTrendChart: ({ rows }: { rows: { value: number }[] }) => (
+    <div data-chart="value,invested" data-count={rows.length} data-latest={rows[rows.length - 1].value} />
   ),
 }))
 
@@ -25,6 +23,8 @@ let root: Root | undefined
 let container: HTMLDivElement
 type Scope = 'all' | 'equity' | 'mutual'
 const defaultPositions: Position[] = [{ id: 'a', ticker: 'AAA', name: 'AAA', type: 'stock', quantity: 1, buyPrice: 100, invested: 100, lastPrice: 100 }]
+/** One point a day for `days`, rising by one a day to `last`. */
+const daily = (days: number, last: number) => Array.from({ length: days }, (_, index) => ({ at: Date.parse('2026-09-29T00:00:00+05:30') - (days - 1 - index) * 86_400_000, value: last - days + 1 + index, invested: 100 }))
 const points = (values = [200, 220]) => values.map((value, index) => ({ at: Date.parse(`2026-09-${28 + index}T00:00:00+05:30`), value, invested: 100 }))
 
 async function renderPerformance(backcast = points(), options: { positions?: Position[]; history?: PortfolioSnapshot[]; scope?: Scope; allowExternalData?: boolean } = {}) {
@@ -86,7 +86,7 @@ it('restores each loaded holding scope immediately without rebuilding its histor
   for (const [scope, expected] of [['all', '220'], ['equity', '160'], ['mutual', '60']] as const) {
     await rerender(scope)
     expect(container.querySelector('[data-chart]')?.getAttribute('data-latest')).toBe(expected)
-    expect(container.textContent).not.toContain('Building your historical series')
+    expect(container.textContent).not.toContain('Loading past prices')
   }
   expect(state.build).toHaveBeenCalledTimes(3)
 })
@@ -106,37 +106,39 @@ it('lets saved balances remain available offline with the cash-flow explanation'
   await renderPerformance([], { history, allowExternalData: false })
   expect(state.build).not.toHaveBeenCalled()
   expect(container.textContent).toContain('Market data paused')
-  await act(async () => button('Tracked').click())
+  await act(async () => button('Recorded').click())
   expect(container.querySelector('[data-chart]')?.getAttribute('data-latest')).toBe('200')
   expect(container.textContent).toContain('Balances include cash flows and account changes.')
-  expect(button('Earlier history')).toBeUndefined()
+  // Added money is not a return, so the change carries no percentage or gain colour.
+  expect(container.querySelector('.performance-change')?.textContent).toBe('+₹100.00balance change since 1 Jan 2026')
+  expect(container.querySelector('.performance-change .up')).toBeNull()
 })
 
-it('discloses partial backcast coverage and hides it in tracked or private views', async () => {
+it('discloses partial backcast coverage and hides it in recorded or private views', async () => {
   const positions = [...defaultPositions, { ...defaultPositions[0], id: 'b', ticker: 'BBB' }]
   const history = [100, 200].map((value, index) => ({ at: Date.UTC(2026, 0, 1 + index), value, invested: value, pnl: 0, holdingCount: 2 }))
   state.build.mockResolvedValueOnce({ points: points(), coveredPositions: positions.slice(0, 1), holdingsIncluded: 1, holdingsTotal: 2 })
   await renderPerformance(points(), { positions, history })
-  expect(container.querySelector('.performance-coverage')?.textContent).toBe('History covers 1 of 2 holdings · 50% of priced INR value.')
+  expect(container.querySelector('.performance-coverage')?.textContent).toBe('Value of 1 of 2 holdings, 50% of your portfolio')
   state.store.settings.hideValues = true
   await rerender()
   expect(container.querySelector('.performance-coverage')).toBeNull()
   state.store.settings.hideValues = false
-  await act(async () => button('Tracked').click())
+  await act(async () => button('Recorded').click())
   expect(container.querySelector('.performance-coverage')).toBeNull()
 })
 
-it('filters backcast holdings by scope and keeps full-portfolio tracked balances out of a filtered view', async () => {
+it('filters backcast holdings by scope and keeps full-portfolio recorded balances out of a filtered view', async () => {
   const positions: Position[] = [...defaultPositions, { id: 'fund', ticker: 'FUND', name: 'Fund', type: 'mutual-fund', quantity: 1, buyPrice: 100, invested: 100, lastPrice: 100 }]
   const history = [100, 200].map((value, index) => ({ at: Date.UTC(2026, 0, 1 + index), value, invested: value, pnl: 0, holdingCount: 2 }))
   await renderPerformance(points(), { positions, history })
-  await act(async () => button('Tracked').click())
-  expect(button('Tracked').getAttribute('aria-pressed')).toBe('true')
+  await act(async () => button('Recorded').click())
+  expect(button('Recorded').getAttribute('aria-pressed')).toBe('true')
   await rerender('mutual')
   expect(state.build.mock.lastCall?.[0].map((position: Position) => position.type)).toEqual(['mutual-fund'])
-  expect(button('Tracked').disabled).toBe(true)
-  expect(button('Tracked').title).toBe('Tracked balances cover all holdings')
-  expect(button('Backcast').getAttribute('aria-pressed')).toBe('true')
+  expect(button('Recorded').disabled).toBe(true)
+  expect(button('Recorded').title).toBe('Recorded balances cover all holdings')
+  expect(button('Estimated').getAttribute('aria-pressed')).toBe('true')
   await rerender('equity')
   expect(state.build.mock.lastCall?.[0].map((position: Position) => position.ticker)).toEqual(['AAA'])
 })
@@ -147,7 +149,7 @@ it('removes chart geometry, values and observation dates while masking is enable
   state.store.settings.hideValues = true
   await rerender()
   expect(container.textContent).toContain('Values are hidden')
-  expect(container.querySelector('[data-chart], .insight-chart-readout, .up, .down')).toBeNull()
+  expect(container.querySelector('[data-chart], .performance-answer, .performance-window, .performance-range, .up, .down')).toBeNull()
   expect(container.innerHTML).not.toMatch(/220|Sept|₹/)
   state.store.settings.hideValues = false
   await rerender()
@@ -156,11 +158,11 @@ it('removes chart geometry, values and observation dates while masking is enable
 })
 
 it('retains useful history after failure and cancels a retry without accepting its late result', async () => {
-  await renderPerformance()
+  await renderPerformance(daily(364, 220))
   state.build.mockRejectedValueOnce(new Error('Network unavailable'))
-  await act(async () => button('Earlier history').click())
+  await act(async () => button('All').click())
   expect(container.querySelector('[data-chart]')?.getAttribute('data-latest')).toBe('220')
-  expect(container.textContent).toContain('History update failed. Showing saved prices.')
+  expect(container.textContent).toContain('Update failed. Showing saved prices.')
   let resolve!: (history: PortfolioBackcastHistory) => void
   state.build.mockImplementationOnce(() => new Promise<PortfolioBackcastHistory>((done) => { resolve = done }))
   await act(async () => button('Retry history').click())
@@ -170,5 +172,38 @@ it('retains useful history after failure and cancels a retry without accepting i
   expect(signal.aborted).toBe(true)
   await act(async () => resolve({ points: points([800, 900]), coveredPositions: defaultPositions, holdingsIncluded: 1, holdingsTotal: 1 }))
   expect(container.querySelector('[data-chart]')?.getAttribute('data-latest')).toBe('220')
-  expect(container.textContent).not.toContain('Updating historical prices')
+  expect(container.textContent).not.toContain('Updating past prices')
+})
+
+it('leads with the value, its gain in words and the change over the chosen period', async () => {
+  await renderPerformance(daily(364, 400))
+  const text = (selector: string) => container.querySelector(selector)?.textContent
+  expect(text('.performance-value')).toBe('₹400.00+300.00%')
+  expect(text('.performance-verdict')).toBe('₹300.00 above the ₹100.00 you invested')
+  // The first close can fall a few days inside a year that is otherwise complete.
+  expect([...container.querySelectorAll('.performance-periods button')].map((item) => item.textContent)).toEqual(['1M', '3M', '6M', '1Y', 'All'])
+  expect(button('1Y').getAttribute('aria-pressed')).toBe('true')
+  await act(async () => button('1M').click())
+  expect(container.querySelector('[data-chart]')?.getAttribute('data-count')).toBe('31')
+  expect(text('.performance-change')).toBe('+₹30.00 (+8.11%)since 30 Aug 2026')
+  expect(text('.performance-range')).toBe('Low ₹370.0030 Aug 2026High ₹400.0029 Sept 2026')
+})
+
+it('says when the value is below or level with the cost', async () => {
+  await renderPerformance(points([120, 80]))
+  expect(container.querySelector('.performance-verdict')?.textContent).toBe('₹20.00 below the ₹100.00 you invested')
+  expect(container.querySelector('.performance-value .down')?.textContent).toBe('−20.00%')
+  expect(container.querySelector('.performance-periods')).toBeNull()
+  await act(async () => root!.unmount())
+  await renderPerformance(points([120, 100]))
+  expect(container.querySelector('.performance-verdict')?.textContent).toBe('Level with the ₹100.00 you invested')
+})
+
+it('asks for the full history only when All is chosen', async () => {
+  await renderPerformance(daily(364, 220))
+  expect(state.build.mock.lastCall?.[2]).toBe(366)
+  await act(async () => button('6M').click())
+  expect(state.build).toHaveBeenCalledTimes(1)
+  await act(async () => button('All').click())
+  expect(state.build.mock.lastCall?.[2]).toBe(3 * 366)
 })

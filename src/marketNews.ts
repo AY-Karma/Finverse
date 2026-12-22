@@ -64,15 +64,23 @@ interface RawNewsItem {
   publishedAt?: number
 }
 
+const NAMED_ENTITIES: Record<string, string> = {
+  quot: '"', apos: "'", lt: '<', gt: '>', amp: '&', nbsp: ' ',
+  lsquo: '\u2018', rsquo: '\u2019', ldquo: '\u201c', rdquo: '\u201d', ndash: '\u2013', mdash: '\u2014', hellip: '\u2026',
+}
+
+function decodeEntities(value: string): string {
+  return value.replace(/&(?:#(\d{1,7})|#x([\da-f]{1,6})|([a-z]+));/gi, (entity, decimal?: string, hex?: string, name?: string) => {
+    if (name) return NAMED_ENTITIES[name.toLowerCase()] ?? entity
+    const code = decimal ? Number(decimal) : Number.parseInt(hex!, 16)
+    if (code === 160) return ' '
+    return code >= 32 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : entity
+  })
+}
+
 function decodeXml(value: string): string {
-  return value
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&amp;/g, '&')
-    .trim()
+  // Publishers often escape headlines twice ("&amp;#8217;"), so a second pass finishes the job.
+  return decodeEntities(decodeEntities(value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1'))).trim()
 }
 
 function xmlTag(block: string, tag: string): string | undefined {
@@ -147,6 +155,16 @@ export function matchedTickers(title: string, holdings: { ticker: string; name: 
   return createHoldingMatcher(holdings)(title)
 }
 
+/** Finds a ticker written as separate words. Short tickers must end with a word too, so IDEA is not found in "ideas". */
+function mentionsCollapsed(titleWords: string[], ticker: string): boolean {
+  return titleWords.some((_, start) => {
+    let joined = ''
+    for (let index = start; index < titleWords.length && joined.length < ticker.length; index += 1) joined += titleWords[index]
+    return ticker.length >= 6 ? joined.startsWith(ticker) : joined === ticker
+  })
+}
+
+// Brokers shorten long names ("TATA CONSULTANCY SERV"), so longer words match from their start; short ones match whole.
 function createHoldingMatcher(holdings: { ticker: string; name: string }[]): (title: string) => string[] {
   const matchers = holdings.map((holding) => {
     const ticker = holding.ticker.trim().toUpperCase()
@@ -159,11 +177,12 @@ function createHoldingMatcher(holdings: { ticker: string; name: string }[]): (ti
   })
   return (title) => {
     const titleUpper = ` ${title.toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ')} `
-    const titleCollapsed = titleUpper.replace(/ /g, '')
+    const titleWords = titleUpper.trim().split(' ')
+    const mentionsWord = (word: string) => titleUpper.includes(word.length >= 4 ? ` ${word}` : ` ${word} `)
     return matchers.flatMap(({ ticker, expression, words, collapsedTicker }) => {
       const mentioned = expression?.test(titleUpper) ||
-        (collapsedTicker.length >= 4 && titleCollapsed.includes(collapsedTicker)) ||
-        (words.length > 0 && words.every((word) => titleUpper.includes(word)))
+        (collapsedTicker.length >= 4 && mentionsCollapsed(titleWords, collapsedTicker)) ||
+        (words.length > 0 && words.every(mentionsWord))
       return mentioned ? [ticker] : []
     })
   }

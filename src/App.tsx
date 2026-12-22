@@ -1,5 +1,6 @@
-import { Activity, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Activity, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { loadedView, loadView } from './viewModules'
+import { preloadViewsWhenIdle } from './preloadViews'
 import { NAVIGATE_ANCHOR_EVENT } from './views/MonitorCalendar'
 import type { Position } from './types'
 import type { View } from './useStore'
@@ -9,6 +10,7 @@ import { applyTheme } from './theme'
 import { entryRoute, pathForView } from './entryRoute'
 import { ActionIcon } from './views/ActionIcon'
 import { MarketStoriesEntry } from './views/MarketStoriesEntry'
+import { Sidebar } from './views/Sidebar'
 import { NotFound } from './NotFound'
 import { loadIpos } from './ipos'
 import { installSheetDismiss } from './sheetDismiss'
@@ -102,9 +104,7 @@ export default function App({ initialView }: { initialView: View }) {
   }, [view])
 
   useEffect(() => {
-    // Load the remaining screens in the background so later navigation is instant.
-    const timer = window.setTimeout(() => NAV.forEach((item) => void loadView(item.id).catch(() => {})), 1500)
-    return () => window.clearTimeout(timer)
+    return preloadViewsWhenIdle(NAV.map((item) => item.id))
   }, [])
 
   const openFromResearch = (nextView: View, position?: Position) => {
@@ -112,6 +112,18 @@ export default function App({ initialView }: { initialView: View }) {
       if (nextView === 'holdings') setMonitorQuery(position?.name || position?.ticker || '')
       setResearchReturn(true)
     })
+  }
+
+  const openHolding = (id: string) => {
+    const url = `/app/research?holding=${encodeURIComponent(id)}`
+    if (view === 'research') {
+      window.history.pushState({}, '', url)
+      window.dispatchEvent(new PopStateEvent('popstate'))
+      scrollToTop()
+      return
+    }
+    researchUrl.current = url
+    navigate('research')
   }
 
   const openPortfolioImport = (accountId?: string) => {
@@ -174,13 +186,21 @@ export default function App({ initialView }: { initialView: View }) {
   const ResearchView = loadedView('research')
   const InsightsView = loadedView('insights')
   const SettingsView = loadedView('settings')
+  // After a new release the old screen files are gone, so when a retry fails too, only a reload can open the screen.
+  const retryView = (target: View) => {
+    setViewError(null)
+    loadView(target).then(() => navigate(target), () => {
+      if (navigator.onLine === false) setViewError(target)
+      else window.location.assign(pathForView(target))
+    })
+  }
   const unavailable = (target: View, label: string) => <div className="view-loading" role="alert">
     <p>{label} could not be loaded.</p>
-    <button type="button" className="btn btn--secondary btn--small" onClick={() => { setViewError(null); navigate(target) }}>Try again</button>
+    <button type="button" className="btn btn--secondary btn--small" onClick={() => retryView(target)}>Try again</button>
   </div>
 
   return (
-    <MarketStoriesEntry navigate={navigate}>{(highlightsEntry) => <AppShell view={view} navigate={navigate} highlightsEntry={highlightsEntry}>
+    <MarketStoriesEntry navigate={navigate}>{(highlightsEntry) => <Sidebar items={NAV} view={view} navigate={navigate} onReselect={scrollToTop} preload={preloadView} openHolding={openHolding} highlightsEntry={highlightsEntry}>
       <main className="main" id="main-content" tabIndex={-1}>
         {researchReturn && view !== 'research' && <button className="btn btn--ghost btn--small" type="button" onClick={() => navigate('research')}><ActionIcon name="research" />Back to Research</button>}
         {NAV.filter((item) => item.id !== 'settings' && visitedViews.has(item.id)).map((item) => (
@@ -198,88 +218,6 @@ export default function App({ initialView }: { initialView: View }) {
         {view === 'settings' && (SettingsView ? <SettingsView onRequestImport={openPortfolioImport} /> : viewError === 'settings' && unavailable('settings', 'Settings'))}
       </main>
       {importVisited && <Suspense fallback={<div className="view-loading" role="status">Opening import…</div>}><PortfolioImportDialog open={importOpen} accountId={importAccountId} onClose={() => setImportOpen(false)} /></Suspense>}
-    </AppShell>}</MarketStoriesEntry>
-  )
-}
-
-// Phones held sideways are wide enough for the desktop shell but too short for its sidebar: show it as an icon rail.
-const LANDSCAPE_PHONE = '(min-width: 769px) and (max-height: 500px) and (pointer: coarse)'
-
-function useMediaQuery(query: string) {
-  const [matches, setMatches] = useState(() => window.matchMedia?.(query).matches ?? false)
-  useEffect(() => {
-    const list = window.matchMedia?.(query)
-    if (!list) return
-    const update = () => setMatches(list.matches)
-    update()
-    list.addEventListener('change', update)
-    return () => list.removeEventListener('change', update)
-  }, [query])
-  return matches
-}
-
-function AppShell({ view, navigate, highlightsEntry, children }: { view: View; navigate: (view: View, anchor?: string) => void; highlightsEntry: ReactNode; children: ReactNode }) {
-  const [collapsedByUser, setSidebarCollapsed] = useState(false)
-  const landscapePhone = useMediaQuery(LANDSCAPE_PHONE)
-  const sidebarCollapsed = collapsedByUser || landscapePhone
-  const { settings, setSettings } = useStore()
-  return (
-    <div className={`app-shell${sidebarCollapsed ? ' app-shell--collapsed' : ''}`}>
-      <a className="skip-link" href="#main-content">Skip to content</a>
-      <aside className="sidebar">
-        <div className="sidebar-head">
-          <button className="brand brand--home" type="button" onClick={() => view === 'overview' ? scrollToTop() : navigate('overview')} title="Go to Overview">
-            <img className="brand-mark" src="/favicon.svg?v=2" alt="" width={30} height={30} />
-            <div>
-              <div className="brand-name">Finverse</div>
-              <div className="brand-sub">Portfolio workspace</div>
-            </div>
-          </button>
-          <button
-            type="button"
-            className={`icon-btn shell-privacy-toggle${settings.hideValues ? ' icon-btn--active' : ''}`}
-            onClick={() => setSettings({ ...settings, hideValues: !settings.hideValues })}
-            title={settings.hideValues ? 'Reveal portfolio values' : 'Hide portfolio values'}
-            aria-label={settings.hideValues ? 'Reveal portfolio values' : 'Hide portfolio values'}
-            aria-pressed={settings.hideValues}
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              {settings.hideValues ? <><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M14.1 5.6A11.4 11.4 0 0 1 22 12c-.9 1.9-2.5 4.1-4.6 5.6M13.4 17A10.9 10.9 0 0 1 2 12c1.3-2.7 3.6-5.4 7.1-6.7" /><path d="M4 20 20 4" /></> : <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></>}
-            </svg>
-          </button>
-        </div>
-
-        <nav className="nav" id="workspace-navigation" aria-label="Workspace">
-          <div className="nav-heading">
-            <span className="nav-label">Workspace</span>
-            {!landscapePhone && <button type="button" className="sidebar-toggle" onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
-              aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              aria-expanded={!sidebarCollapsed} aria-controls="workspace-navigation">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M9 3v18" /><path className="sidebar-toggle-chevron" d="m16 8-4 4 4 4" /></svg>
-            </button>}
-          </div>
-          {NAV.map((item) => (
-            <button
-              key={item.id}
-              className={`nav-item${view === item.id ? ' nav-item--active' : ''}`}
-              aria-current={view === item.id ? 'page' : undefined}
-              aria-label={item.label}
-              title={sidebarCollapsed ? item.label : undefined}
-              onPointerEnter={() => preloadView(item.id, settings.allowExternalData)}
-              onFocus={() => preloadView(item.id, settings.allowExternalData)}
-              onTouchStart={() => preloadView(item.id, settings.allowExternalData)}
-              onClick={() => view === item.id ? scrollToTop() : navigate(item.id)}
-            >
-              <span className="nav-item-icon"><ActionIcon name={item.id} /></span>
-              <span className="nav-item-label">
-                {item.label}
-              </span>
-            </button>
-          ))}
-        </nav>
-        {highlightsEntry}
-      </aside>
-      {children}
-    </div>
+    </Sidebar>}</MarketStoriesEntry>
   )
 }

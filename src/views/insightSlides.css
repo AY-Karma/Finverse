@@ -1,0 +1,34 @@
+.insight-slides { display: grid; grid-template-rows: auto 1fr; gap: 20px; min-width: 0; }
+.insight-slides-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; min-height: 36px; }
+
+/* The segmented switch's look, with one thumb that slides between equal segments. */
+.slide-switch { --slide-thumb: color-mix(in srgb, var(--ink) 20%, transparent); position: relative; display: inline-grid; grid-template-columns: repeat(var(--slides), minmax(0, 1fr)); flex: none; max-width: 100%; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+[data-mode='light'] .slide-switch { --slide-thumb: var(--surface-1); }
+.slide-switch > i { position: absolute; inset: 3px auto 3px 3px; width: calc((100% - 6px) / var(--slides)); border-radius: 999px; background: var(--slide-thumb); transform: translateX(calc(100% * var(--slide))); transition: transform 260ms cubic-bezier(.3, .7, .2, 1); }
+[data-mode='light'] .slide-switch > i { box-shadow: 0 0 0 .5px rgb(0 0 0 / .14), 0 1px 3px rgb(0 0 0 / .12); }
+.slide-switch > button { position: relative; min-height: 30px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-muted); font: 550 14px/1.2 var(--font-body); white-space: nowrap; cursor: pointer; touch-action: manipulation; transition: color .18s ease; }
+.slide-switch > button::after { content: ''; position: absolute; inset: min(0px, calc((100% - 44px) / 2)) 0; }
+.slide-switch > button[aria-pressed='true'] { color: var(--ink); }
+.slide-switch > button:focus-visible { outline: 2px solid var(--primary-focus); outline-offset: 1px; }
+.slide-switch > button > span { margin-left: 6px; font-variant-numeric: tabular-nums; opacity: .7; }
+@media (hover: hover) and (pointer: fine) { .slide-switch > button:hover { color: var(--ink); } }
+
+.insight-slides-view { min-width: 0; overflow-x: clip; touch-action: pan-y; }
+.insight-slides-track { display: grid; grid-auto-columns: 100%; grid-auto-flow: column; height: 100%; transform: translateX(calc(-100% * var(--slide))); transition: transform 320ms cubic-bezier(.3, .7, .2, 1); }
+.insight-slide { display: grid; min-width: 0; container-type: inline-size; transition: visibility 0s; }
+/* Hidden once it has slid away, so nothing shows past the card's edge. */
+.insight-slide[inert] { visibility: hidden; transition-delay: 320ms; }
+
+.insight-reading { display: grid; grid-template-rows: auto 1fr; gap: 20px; min-width: 0; }
+.insight-reading-line { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 32px; }
+.insight-reading-line > strong { flex: none; color: var(--ink); font: 650 28px/1.15 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.insight-reading-line > strong.up { color: var(--insight-positive); }
+.insight-reading-line > strong.down { color: var(--insight-negative); }
+.insight-reading-line > span { min-width: 0; padding-top: 6px; overflow: hidden; color: var(--ink-muted); font-size: 15px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.insight-reading-summary { margin-top: 4px; color: var(--ink-muted); font-size: 14px; line-height: 1.5; }
+
+/* Exposure and movers share a row and end level: whichever is shorter lets its picture and rows grow. */
+.insight-panel--half { display: grid; grid-template-rows: auto 1fr; align-content: stretch; }
+@media (min-width: 769px) and (max-width: 1099px) { .insight-panel--half { grid-column: 1 / -1; } }
+@media (prefers-reduced-motion: reduce) { .slide-switch > i, .insight-slides-track, .insight-slide { transition: none; } }
+@media (max-width: 480px) { .insight-slides-head { gap: 10px 8px; } .slide-switch > button { padding-inline: 11px; } }

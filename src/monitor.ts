@@ -1,12 +1,14 @@
 import type { LiveQuote, Position } from './types'
 import { hasSupportedValuationCurrency, quoteKey, signedPercent } from './valuation'
 import { workspaceWritesBlocked } from './workspaceStorage'
+import { setItemOverPriceHistory } from './priceHistoryCache'
 import { parseMonitorReadingState, type MonitorReadingState } from './monitorReading'
 import { isIpoDate, isIpoSourceUrl } from './ipoProtocol'
 import { parseWatchSecurity, watchSecurityKey, type WatchSecurity } from './watchSecurity'
 import { MAX_SIP_PLANS, parseSipPlan, type SipPlan } from './sipPlans'
 import { parseMonitorFollows, type MonitorFollows } from './monitorFollows'
 import { randomId } from './randomId'
+import { dateFormatter, numberFormatter } from './formatters'
 
 export type RuleCondition = 'price_above' | 'price_below' | 'daily_move'
 export type AlertState = 'open' | 'reviewed' | 'snoozed'
@@ -155,7 +157,7 @@ export function saveMonitorState(state: MonitorState): boolean {
   if (workspaceWritesBlocked()) return false
   try {
     if (typeof localStorage === 'undefined') return false
-    localStorage.setItem(MONITOR_STORAGE_KEY, JSON.stringify({ version: 1, ...state }))
+    setItemOverPriceHistory(MONITOR_STORAGE_KEY, JSON.stringify({ version: 1, ...state }))
     return true
   } catch { return false }
 }
@@ -176,9 +178,9 @@ function ruleMatches(rule: MonitorRule, quote: LiveQuote): boolean {
 }
 
 function amount(value: number, currency: string): string {
-  return new Intl.NumberFormat('en-IN', { style: 'currency', currency, maximumFractionDigits: 2 }).format(value)
+  return numberFormatter({ style: 'currency', currency, maximumFractionDigits: 2 }).format(value)
 }
-function time(at: number): string { return new Date(at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) }
+function time(at: number): string { return dateFormatter({ hour: '2-digit', minute: '2-digit' }).format(at) }
 function label(position: Position): string { return position.name || position.ticker }
 function quoteMetrics(currency: string, quote: LiveQuote): MonitorMetric[] {
   const metrics: MonitorMetric[] = [{ label: quote.source === 'nav' ? 'Published NAV' : 'Latest price', value: amount(quote.price, currency) }]

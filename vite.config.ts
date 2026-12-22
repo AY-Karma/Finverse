@@ -7,7 +7,7 @@ import { handleNewsRequest } from './api/news'
 import { handleEventsRequest } from './api/events'
 import { handleNseListingsRequest } from './api/nseListings'
 import { handleMarketCapRequest } from './api/marketCap'
-import { handleIpoApiRequest } from './api/ipos'
+import { handleIpoRequest } from './api/ipos'
 import { handleEconomicCalendarRequest } from './api/economicCalendar'
 import { handleMarketMoodRequest } from './api/marketMood'
 import { handleWeekPositioningRequest } from './api/weekPositioning'
@@ -20,8 +20,7 @@ function localMarketDataApi(): Plugin {
     ['/api/events', handleEventsRequest],
     ['/api/nseListings', handleNseListingsRequest],
     ['/api/marketCap', handleMarketCapRequest],
-    ['/api/ipos', handleIpoApiRequest],
-    ['/api/ipoGmpHistory', handleIpoApiRequest],
+    ['/api/ipos', handleIpoRequest],
     ['/api/economicCalendar', handleEconomicCalendarRequest],
     ['/api/marketMood', handleMarketMoodRequest],
     ['/api/weekPositioning', handleWeekPositioningRequest],
@@ -68,7 +67,11 @@ function preloadOverview(): Plugin {
         const pending = (file: string) => !html.includes(`/${file}"`)
         const styles = [...graph].flatMap((file) => [...(chunks.get(file)?.viteMetadata?.importedCss ?? [])])
         const link = (attrs: Record<string, string | true>) => ({ tag: 'link', attrs: { ...attrs, crossorigin: true, fetchpriority: 'low' }, injectTo: 'head' as const })
+        // The app's text font is otherwise found only after the stylesheet, so the first screen would swap fonts.
+        const font = Object.values(bundle ?? {}).find((output) => /\/inter-latin-(?!ext)[\w-]+\.woff2$/.test(output.fileName))
+        if (!font) throw new Error('Text font not found for preloading.')
         return [
+          link({ rel: 'preload', as: 'font', type: 'font/woff2', href: `/${font.fileName}` }),
           ...[...graph].filter(pending).map((file) => link({ rel: 'modulepreload', href: `/${file}` })),
           ...[...new Set(styles)].filter(pending).map((file) => link({ rel: 'preload', as: 'style', href: `/${file}` })),
         ]

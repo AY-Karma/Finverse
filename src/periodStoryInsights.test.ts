@@ -19,7 +19,7 @@ describe('research-backed personal stories', () => {
   it('explains gain/loss cancellation using matching historical endpoints rather than current P&L', () => {
     const stories = buildPeriodInsights(snapshot(), endpoints([120, 110, 80, 100]), monthly)
     expect(stories).toHaveLength(1)
-    expect(stories[0]).toMatchObject({ kind: 'bridge', title: 'Losses absorbed 67% of the lift.', insight: { kind: 'bridge', gains: 30, losses: -20, net: 10, leader: 'CCC', leaderChange: -20, covered: 4, total: 4 } })
+    expect(stories[0]).toMatchObject({ kind: 'bridge', title: 'Losses cancelled 67% of the gains.', insight: { kind: 'bridge', gains: 30, losses: -20, net: 10, leader: 'CCC', leaderChange: -20, covered: 4, total: 4 } })
     expect(stories[0].note).toContain("today's quantities")
   })
 

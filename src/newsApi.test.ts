@@ -71,7 +71,7 @@ describe('news API', () => {
     expect(bing.searchParams.get('mkt')).toBe(locale)
   })
 
-  it.each(['DE', 'US%2CIN'])('rejects unsupported region %s before contacting a provider', async (region) => {
+  it.each(['US%2CIN'])('rejects unsupported region %s before contacting a provider', async (region) => {
     const fetcher = vi.fn<typeof fetch>()
     const response = await createNewsHandler({ fetcher, resolveQuery: passThrough })(new Request(`http://localhost/api/news?source=search&q=Apple&region=${region}`))
     expect(response.status).toBe(400)

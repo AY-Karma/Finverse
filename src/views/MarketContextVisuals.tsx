@@ -106,7 +106,7 @@ export function MoodStoryVisual({ mood }: { mood: MarketMoodPayload }) {
   </div>
 }
 
-const TYPE_COLORS: Record<string, string> = { Stocks: 'var(--story-accent)', 'Mutual funds': 'var(--chart-purple)', ETFs: 'var(--chart-value)' }
+const TYPE_COLORS: Record<string, string> = { Stocks: 'var(--story-data)', 'Mutual funds': 'var(--chart-purple)', ETFs: 'var(--chart-value)' }
 const typeColor = (label: string) => TYPE_COLORS[label] ?? 'var(--chart-grey)'
 
 /** Share counts out of 100 that still add to 100 (largest remainder). */
@@ -126,6 +126,7 @@ export function ExposureVisual({ story }: { story: Pick<MarketStory, 'rows'> }) 
       {cells.map((color, index) => <i key={index} style={{ '--cell': color, '--i': index } as CSSProperties} />)}
     </div>
     <ul className="exposure-story-list">
+      <li className="exposure-story-head" aria-hidden="true"><i /><span>Type</span><b>Share</b><small>Return</small></li>
       {story.rows.map((row) => <li key={row.label} style={{ '--cell': typeColor(row.label) } as CSSProperties}>
         <i aria-hidden="true" />
         <span>{row.label}</span>

@@ -7,7 +7,7 @@
   --lp-line-strong: rgba(255, 255, 255, 0.16);
   --lp-ink: #f2f2f0;
   --lp-muted: #b9b9c0;
-  --lp-blue: #3b82f6;
+  --lp-blue: #2563eb;
   --lp-blue-hover: #60a5fa;
   --lp-ease: cubic-bezier(0.23, 1, 0.32, 1);
   min-height: 100svh;
@@ -41,11 +41,11 @@ html:has(.lp) { background: #000000; color-scheme: dark; }
 .lp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 999px; background: var(--lp-blue); color: #fff !important; font-size: 16px; font-weight: 600; user-select: none; -webkit-user-select: none; transition: background-color 150ms ease, transform 160ms var(--lp-ease); }
 .lp-btn:active { transform: scale(0.97); }
 .lp-btn--small { min-height: 40px; padding: 0 16px; font-size: 15px; }
-.lp-link { display: inline-flex; align-items: center; min-height: 48px; padding: 0 6px; color: var(--lp-ink); font-size: 16px; font-weight: 500; border-bottom: 1px solid transparent; transition: border-color 150ms ease; }
+.lp-link { display: inline-flex; align-items: center; min-height: 48px; padding: 0 6px; color: var(--lp-ink); font-size: 16px; font-weight: 500; transition: color 150ms ease; }
 @media (hover: hover) and (pointer: fine) {
   .lp-nav nav a:hover { color: var(--lp-ink); }
-  .lp-btn:hover { background: #2563eb; }
-  .lp-link:hover { border-bottom-color: var(--lp-line-strong); }
+  .lp-btn:hover { background: #1d4ed8; }
+  .lp-link:hover { color: var(--lp-muted); }
   .lp-footer a:hover { color: var(--lp-ink); }
 }
 
@@ -102,7 +102,7 @@ html:has(.lp) { background: #000000; color-scheme: dark; }
 .lp-how h2 { max-width: 560px; }
 .lp-how ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 40px 0 0; padding: 0; list-style: none; }
 .lp-how li { padding: 28px; border: 1px solid var(--lp-line); border-radius: 14px; background: var(--lp-surface); }
-.lp-how li span { color: var(--lp-blue-hover); font: 500 14px/1 var(--font-mono); }
+.lp-how li span { color: var(--lp-blue-hover); font: 500 14px/1 var(--font-body); font-variant-numeric: tabular-nums; }
 .lp-how li strong { display: block; margin-top: 20px; font-size: 19px; font-weight: 600; }
 .lp-how li p { margin: 8px 0 0; color: var(--lp-muted); font-size: 16px; }
 

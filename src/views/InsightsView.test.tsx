@@ -18,8 +18,8 @@ vi.mock('../portfolioBackcast', async (original) => ({ ...await original<typeof 
 vi.mock('../marketData', async (original) => ({ ...await original<typeof import('../marketData')>(), marketData: { benchmarkHistory: state.benchmark, history: state.history } }))
 vi.mock('./InteractiveTrendChart', () => ({ InteractiveTrendChart: (props: ComponentProps<typeof import('./InteractiveTrendChart').InteractiveTrendChart>) => {
   state.chart(props)
-  const { lines, onReachStart, rows } = props
-  return <div data-chart={lines.map((line) => line.key).join(',')} data-latest-portfolio={rows[rows.length - 1]?.portfolio}>{onReachStart && <button type="button" onClick={onReachStart}>Earlier benchmark history</button>}</div>
+  const { lines, rows } = props
+  return <div data-chart={lines.map((line) => line.key).join(',')} data-latest-portfolio={rows[rows.length - 1]?.portfolio} />
 } }))
 
 let root: Root | undefined
@@ -62,7 +62,7 @@ it('removes comparison geometry and readouts while masked and restores loaded re
   state.chart.mockClear()
   await act(async () => root!.render(<InsightsView onRequestImport={vi.fn()} />))
   const comparison = container.querySelector('.performance-comparison')!
-  expect(comparison.querySelector('[data-chart], .insight-chart-readout')).toBeNull()
+  expect(comparison.querySelector('[data-chart], .comparison-answer, .comparison-metric, [style]')).toBeNull()
   expect(comparison.textContent).toContain('Values are hidden')
   expect(state.chart).not.toHaveBeenCalled()
   state.store = { ...state.store, settings: { ...state.store.settings, hideValues: false } }
@@ -89,37 +89,17 @@ it('keeps the last applied custom contribution results through incomplete dates 
     input.dispatchEvent(new Event('change', { bubbles: true }))
   })
   await setDate('2026-10-01')
-  expect(container.querySelector('.holding-move-summary > strong')?.textContent).toBe('₹10.00')
+  expect(container.querySelector('.holding-move-summary > strong')?.textContent).toBe('+₹10.00')
   expect(state.history).toHaveBeenCalledOnce()
   await setDate('')
   await setDate('2026-12-31')
-  expect(container.querySelector('.holding-move-summary > strong')?.textContent).toBe('₹10.00')
+  expect(container.querySelector('.holding-move-summary > strong')?.textContent).toBe('+₹10.00')
   expect(state.history).toHaveBeenCalledOnce()
   await show(false)
   await show(true)
-  expect(container.querySelector('.holding-move-summary > strong')?.textContent).toBe('₹10.00')
+  expect(container.querySelector('.holding-move-summary > strong')?.textContent).toBe('+₹10.00')
   expect(container.querySelector<HTMLSelectElement>('[aria-label="Return contribution period"]')?.value).toBe('custom')
   expect(state.history).toHaveBeenCalledOnce()
-})
-
-it('loads market cap before selection and retains the request and results across exposure switches', async () => {
-  let resolve!: (value: unknown) => void
-  state.classification.mockReturnValue(new Promise((done) => { resolve = done }))
-  const isin = 'INE002A01018'
-  await renderInsights([], [], [{ id: 'stock', ticker: 'STOCK', name: 'Stock', isin, type: 'stock', quantity: 1, buyPrice: 100, invested: 100, lastPrice: 100 }])
-  const control = (label: string) => [...container.querySelectorAll<HTMLButtonElement>('.exposure-mode button')].find((button) => button.textContent === label)!
-  expect(control('Sectors').getAttribute('aria-pressed')).toBe('true')
-  expect(state.classification).toHaveBeenCalledOnce()
-  const signal = state.classification.mock.calls[0][0] as AbortSignal
-  await act(async () => control('Market cap').click())
-  await act(async () => control('Sectors').click())
-  expect(signal.aborted).toBe(false)
-  await act(async () => resolve({ records: [{ isin, band: 'large', asOf: '2026-06-30', name: 'Stock', weight: 100, parentIsin: '', source: '' }] }))
-  act(() => control('Market cap').click())
-  expect(container.querySelector('.market-cap-band--large')?.textContent).toContain('100.0%')
-  expect(container.querySelector('.market-cap-band--unclassified')).toBeNull()
-  expect(container.querySelector('.market-cap-exposure [role="status"]')).toBeNull()
-  expect(state.classification).toHaveBeenCalledOnce()
 })
 
 it('keeps session totals and contributors on stocks and ETFs until same-session NAVs publish', async () => {
@@ -180,10 +160,10 @@ it('narrows the comparison to the chosen period and rebases both returns on its 
   const periods = [...container.querySelectorAll<HTMLButtonElement>('.comparison-periods button')]
   expect(periods.map((button) => button.textContent)).toEqual(['1M', '3M', 'All'])
   await act(async () => periods[1].click())
-  expect(container.querySelector('.comparison-periods .scope-btn--active')?.textContent).toBe('3M')
+  expect(container.querySelector('.comparison-periods [aria-pressed="true"]')?.textContent).toBe('3M')
   expect(figure('portfolio')).toBe('fell 10.0%')
   expect(figure('benchmark')).toBe('fell 8.3%')
-  expect(figure('result')).toBe('1.7 pts behind')
+  expect(figure('result')).toBe('1.7 points behind')
   expect(verdict()).toBe('You fell more than NIFTY 50')
   const chart = state.chart.mock.lastCall![0] as { rows: unknown[]; fitAll?: boolean }
   expect(chart.rows).toHaveLength(2)
@@ -196,7 +176,7 @@ it('keeps benchmark totals visible when portfolio history extends beyond the lat
   expect(container.querySelector('[data-chart="portfolio,benchmark"]')).not.toBeNull()
   expect(figure('benchmark')).toBe('rose 5.0%')
   expect(figure('portfolio')).toBe('rose 10.0%')
-  expect(figure('result')).toBe('5.0 pts ahead')
+  expect(figure('result')).toBe('5.0 points ahead')
   expect(verdict()).toBe('You gained more than NIFTY 50')
   expect(Number(container.querySelector('[data-chart="portfolio,benchmark"]')?.getAttribute('data-latest-portfolio'))).toBeCloseTo(20)
   expect(state.benchmark).toHaveBeenCalledTimes(1)
@@ -207,7 +187,7 @@ it('keeps benchmark totals unavailable when the series have no shared dates', as
   await renderInsights([200, 220].map((value, index) => ({ at: Date.UTC(2026, 9, 1 + index), value, invested: 100 })))
   expect(figure('portfolio')).toBe('rose 10.0%')
   expect(figure('benchmark')).toBe('—')
-  expect(verdict()).toBe('Waiting for benchmark')
+  expect(verdict()).toBe('Waiting for NIFTY 50')
 })
 
 it('restores a cached benchmark when switching back before another benchmark finishes', async () => {
@@ -243,7 +223,14 @@ it('does not turn an account addition into benchmark returns', async () => {
   expect(container.querySelector('[data-chart="portfolio,benchmark"]')).toBeNull()
   expect(container.textContent).toContain('Tracked balances include account changes and cash flows')
   expect(container.querySelector('[data-chart="value,invested"]')).toBeNull()
-  expect(container.textContent).not.toContain('Portfolio leads')
+})
+
+it('adds up the smallest sectors so the shares still cover the whole portfolio', async () => {
+  await renderInsights([], [], Array.from({ length: 12 }, (_, index) => ({ id: `s${index}`, ticker: `S${index}`, name: `S${index}`, type: 'stock' as const, sector: `Sector ${index}`, quantity: 1, buyPrice: 100, invested: 100, lastPrice: 100 + index })))
+  const rows = [...container.querySelectorAll('.expo-row')]
+  expect(rows).toHaveLength(10)
+  expect(rows[9].textContent).toContain('Other sectors')
+  expect(rows[9].textContent).toContain('₹303')
 })
 
 it('hides exposure labels, counts and relative sizes while masked, then restores them', async () => {

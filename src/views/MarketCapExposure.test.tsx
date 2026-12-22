@@ -34,7 +34,8 @@ it('automatically loads exposure and highlights holdings without a dropdown', as
   expect(container.querySelector('.market-cap-band--large')?.textContent).toContain('100.0%')
   const ribbon = container.querySelector('.market-cap-ribbon')!
   expect(ribbon.getAttribute('aria-label')).toContain('Large cap 100.0%')
-  expect(ribbon.children).toHaveLength(1)
+  expect(ribbon.children).toHaveLength(100)
+  expect([...ribbon.children].every((tile) => tile.getAttribute('data-group') === 'large')).toBe(true)
   expect(container.querySelectorAll('.market-cap-band')).toHaveLength(1)
   expect(container.querySelector('.market-cap-band--other')).toBeNull()
   expect(ribbon.getAttribute('aria-label')).not.toContain('Other assets')
@@ -61,7 +62,6 @@ it('does not fetch or use sourced data with external market data off', async () 
 it('keeps unavailable fund look-through and source failures unclassified', async () => {
   await render(false, true, [{ ...position, type: 'mutual-fund' }])
   expect(loadMarketCapReference).not.toHaveBeenCalled()
-  expect(container.textContent).not.toContain('Fund look-through is unavailable')
   expect(container.querySelector('.market-cap-band--funds')?.textContent).toContain('ETF + Mutual Funds')
   expect(container.querySelector('.market-cap-band--funds')?.textContent).toContain('100.0%')
   expect(container.querySelector('.market-cap-band--unclassified')).toBeNull()

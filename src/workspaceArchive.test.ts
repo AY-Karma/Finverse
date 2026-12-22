@@ -7,7 +7,7 @@ import { newsReadingKey, type MonitorReadingState } from './monitorReading'
 import type { Folio, PortfolioSnapshot, Settings } from './types'
 import { captureWorkspaceRecords, createWorkspaceArchive, MAX_WORKSPACE_ARCHIVE_BYTES, parseWorkspaceArchive, restoreWorkspaceArchive } from './workspaceArchive'
 
-const settings: Settings = { currency: 'INR', allowExternalData: true, density: 'compact', accent: 'cobalt', mode: 'light', hideValues: true, focusRings: true, marketIndices: ['sp-500', 'dax'] }
+const settings: Settings = { currency: 'INR', allowExternalData: true, density: 'compact', accent: 'cobalt', mode: 'light', hideValues: true, focusRings: true, sidebarValue: false, sidebarYearRange: true, marketIndices: ['sp-500', 'dax'] }
 const position = normalizePosition({ id: 'holding-1', ticker: 'TCS', name: 'TCS', type: 'stock', quantity: 2, buyPrice: 100, lastPrice: 120, invested: 200, exchange: 'NSE', currency: 'INR', providerSymbol: 'TCS.NS', identityVersion: 2, exchangeSource: 'explicit' })
 const folios: Folio[] = [{ id: 'account-1', name: 'Broker account', importedAt: 100, positions: [position] }]
 const snapshots: PortfolioSnapshot[] = [{ at: 100, value: 240, invested: 200, pnl: 40, holdingCount: 1 }]
@@ -22,6 +22,12 @@ const reading: MonitorReadingState = { articles: [{ key: newsReadingKey(savedArt
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); localStorage.clear() })
 
 describe('workspace archives', () => {
+  it('restores backups made before the sidebar settings existed with both sections on', () => {
+    const { sidebarValue: _value, sidebarYearRange: _range, ...older } = settings
+    const file = { ...archive(), settings: older }
+    expect(parseWorkspaceArchive(JSON.stringify(file)).archive.settings).toMatchObject({ sidebarValue: true, sidebarYearRange: true })
+  })
+
   it('backs up watched non-holdings and SIP plans, and rejects tampered ones', () => {
     const security = { kind: 'equity' as const, symbol: 'INFY.NS', isin: 'INE009A01021', name: 'Infosys Limited', type: 'stock' as const }
     const watched = { id: 'rule-2', holding: security.name, holdingId: 'watch:equity:INFY.NS:INE009A01021', instrumentIdentity: 'watch:equity:INFY.NS:INE009A01021', condition: 'price_below' as const, threshold: 1400, active: true, security }

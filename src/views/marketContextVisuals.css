@@ -17,7 +17,7 @@
 .positioning-days--ends + .positioning-row .positioning-cells, .positioning-row:has(.positioning-cell:nth-child(8)) .positioning-cells { gap: 2px; }
 .positioning-vix { display: grid; gap: 10px; padding-top: clamp(12px, 2.4cqh, 20px); border-top: 1px solid var(--hairline); }
 .positioning-vix-line { width: 100%; height: clamp(56px, 11cqh, 96px); overflow: visible; }
-.positioning-vix-line path { fill: none; stroke: var(--story-accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1; animation: positioning-draw 1.1s .2s cubic-bezier(.2,.7,.3,1) both; }
+.positioning-vix-line path { fill: none; stroke: var(--story-data); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1; animation: positioning-draw 1.1s .2s cubic-bezier(.2,.7,.3,1) both; }
 .positioning-vix-range { display: grid; gap: 6px; }
 .positioning-vix-rail { position: relative; height: 6px; border-radius: 3px; background: linear-gradient(90deg, color-mix(in srgb, var(--semantic-success) 45%, var(--surface-3)), var(--surface-3), color-mix(in srgb, var(--semantic-danger) 45%, var(--surface-3))); }
 .positioning-vix-rail i { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--ink); }
@@ -33,7 +33,7 @@
 .mood-story-scale { position: relative; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--semantic-danger), var(--surface-3) 50%, var(--semantic-success)); opacity: .85; }
 .mood-story-scale i { position: absolute; top: -6px; bottom: -6px; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--ink); box-shadow: 0 0 0 2px var(--surface-1); }
 .mood-story-inputs { display: flex; flex: 1 1 auto; flex-direction: column; justify-content: space-evenly; gap: clamp(10px, 2cqh, 16px); min-height: 0; margin: 0; padding: clamp(10px, 2cqh, 16px) 0 0; border-top: 1px solid var(--hairline); list-style: none; }
-.mood-story-inputs li { display: grid; grid-template-columns: minmax(0, 9.5em) minmax(0, 1fr) 2.2em; align-items: center; gap: 4px 12px; font-size: 15px; animation: positioning-in .32s cubic-bezier(.2,.7,.3,1) both; animation-delay: calc(var(--i) * 40ms); }
+.mood-story-inputs li { display: grid; grid-template-columns: minmax(0, 10.8em) minmax(0, 1fr) 1.6em; align-items: center; gap: 4px 12px; font-size: 15px; animation: positioning-in .32s cubic-bezier(.2,.7,.3,1) both; animation-delay: calc(var(--i) * 40ms); }
 .mood-story-inputs li > span:first-child { overflow: hidden; color: var(--ink-muted); white-space: nowrap; text-overflow: ellipsis; }
 .mood-story-bar { height: 8px; border-radius: 4px; background: var(--surface-3); overflow: hidden; }
 .mood-story-bar i { display: block; height: 100%; border-radius: inherit; background: var(--mood); }
@@ -48,12 +48,33 @@
 .exposure-story-list li > i { align-self: center; width: 12px; height: 12px; border-radius: 3px; background: var(--cell); }
 .exposure-story-list span { color: var(--ink-muted); }
 .exposure-story-list b { font-weight: 600; text-align: right; }
+.exposure-story-list .exposure-story-head { color: var(--ink-subtle); }
+.exposure-story-list .exposure-story-head > * { background: none; color: inherit; font-size: 14px; font-weight: 400; }
 .exposure-story-list small { font-size: 14px; font-weight: 550; text-align: right; }
 @keyframes exposure-cell { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
 
 /* Short phones keep the score rows readable and drop the explanations before anything shrinks. */
 @media (max-height: 820px) { .mood-story-inputs p { -webkit-line-clamp: 1; } .mood-story-reading strong { font-size: clamp(40px, 8cqh, 56px); } }
 @media (max-height: 700px) { .mood-story-inputs p { display: none; } }
+
+/* The viewer's own height decides, so a short desktop dialog is treated like a short phone. */
+@container (max-height: 800px) {
+  .positioning-story { gap: 12px; }
+  .positioning-cell { height: 34px; }
+  .positioning-vix-line { height: 52px; }
+}
+@container (max-height: 660px) {
+  .positioning-story { gap: 8px; }
+  .positioning-futures { gap: 8px; }
+  .positioning-row { gap: 5px; }
+  .positioning-cell { height: 26px; }
+  .positioning-vix { gap: 7px; padding-top: 9px; }
+  .positioning-vix-line { height: 34px; }
+  .positioning-source, .story-frame--positioning .positioning-section-label { display: none; }
+  .exposure-story { gap: 10px; }
+  .exposure-waffle { width: 28cqh; }
+  .exposure-story-list { gap: 6px; }
+}
 
 @keyframes positioning-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes positioning-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }

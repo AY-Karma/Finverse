@@ -61,7 +61,7 @@ it('retains successful period prices when retrying missing holdings fails for an
   expect(container.textContent).toContain('1 of 2 holdings covered')
   await act(async () => container.querySelector<HTMLButtonElement>('.benchmark-retry')!.click())
   expect(container.textContent).toContain('2 of 2 holdings covered')
-  expect(container.querySelector('.holding-move-summary strong')?.textContent).toBe('₹20.00')
+  expect(container.querySelector('.holding-move-summary strong')?.textContent).toBe('+₹20.00')
 })
 
 it('ranks the five largest quantity-weighted impacts and reconciles the remainder', async () => {
@@ -80,7 +80,7 @@ it('ranks the five largest quantity-weighted impacts and reconciles the remainde
   expect(result.rows.slice(0, 5).reduce((sum, row) => sum + row.change, 0) + 5).toBe(result.totalChange)
   expect(result.rows.map((row) => row.key)).toEqual(originalOrder)
   expect(container.querySelector('.holding-move-summary')).toBeNull()
-  expect(container.textContent).not.toMatch(/holdings covered|through latest available market prices/)
+  expect(container.textContent).not.toMatch(/holdings covered|Since/)
 
   const disclosure = container.querySelector<HTMLDetailsElement>('.holding-move-details')!
   expect(disclosure.open).toBe(false)
@@ -93,3 +93,28 @@ it('ranks the five largest quantity-weighted impacts and reconciles the remainde
   expect(container.textContent).not.toMatch(/2026-10-28|2026-10-29|2026-11-04/)
 })
 
+it('splits the full view into the five biggest gains and falls on one scale', async () => {
+  await render(resultFor([
+    { name: 'MANY', quantity: 100, priceChange: 2 }, { name: 'FALL', quantity: 10, priceChange: -15 },
+    { name: 'A', priceChange: 40 }, { name: 'B', priceChange: 30 }, { name: 'C', priceChange: 20 }, { name: 'D', priceChange: 10 }, { name: 'E', priceChange: 5 },
+    { name: 'FLAT', priceChange: 0 },
+  ]), false)
+  const names = (label: string) => [...container.querySelectorAll(`[aria-label="${label}"] .mover-name`)].map((node) => node.textContent)
+  expect(names('Gainers')).toEqual(['MANY', 'A', 'B', 'C', 'D'])
+  expect(names('Losers')).toEqual(['FALL'])
+  const fall = container.querySelector<HTMLElement>('[aria-label="Losers"] .mover')!
+  expect(fall.style.getPropertyValue('--size')).toBe('75%')
+  expect(fall.querySelector('.mover-value')?.textContent).toBe('−₹150.00−15.00%')
+  expect(container.querySelector('.holding-move-summary strong')?.textContent).toBe('+₹155.00')
+  expect(container.textContent).toContain('8 of 8 holdings covered')
+  await act(async () => container.querySelectorAll<HTMLButtonElement>('.slide-switch button')[2].click())
+  const all = container.querySelector('.insight-slide:not([inert])')!
+  expect(all.getAttribute('aria-label')).toBe('All')
+  expect(all.querySelectorAll('tbody tr')).toHaveLength(8)
+})
+
+it('says so when no holding rose or fell over the period', async () => {
+  await render(resultFor([{ name: 'FLAT', priceChange: 0 }]), false)
+  expect(container.querySelector('.mover')).toBeNull()
+  expect(container.textContent).toContain('No rise or fall over this period.')
+})

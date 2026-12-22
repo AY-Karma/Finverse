@@ -56,10 +56,11 @@ export function exposureStory(snapshot: InvestmentSnapshot, label: string): Mark
   }
   // Each type carries its share of value and its unrealised return on cost, so the slide shows size and health together.
   const rows = [...groups].map(([name, group]) => {
-    const returnPct = group.cost > 0 ? group.pnl / group.cost * 100 : null
+    // Rounded first, so a return shown as 0.00% is never coloured as a gain or a loss.
+    const returnPct = group.cost > 0 ? Math.round(group.pnl / group.cost * 1e4) / 100 : null
     return { label: name, value: `${formatWhole(group.value / total * 100)}%`, amount: group.value / total * 100,
       tone: storyTone(returnPct),
-      ...(returnPct === null ? {} : { detail: formatPercent(returnPct) }) }
+      ...(returnPct === null ? {} : { detail: returnPct === 0 ? '0.00%' : formatPercent(returnPct) }) }
   }).filter((row) => row.amount > 0).sort((a, b) => b.amount - a.amount)
   if (rows.length < 2) return undefined
   const [lead] = rows

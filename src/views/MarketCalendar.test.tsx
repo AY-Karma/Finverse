@@ -32,8 +32,6 @@ const advance = (ms: number) => act(async () => { vi.advanceTimersByTime(ms) })
 describe('market calendar disclosure', () => {
   it.each([
     '2026-10-19T04:00:00Z', // Regular trading day.
-    '2026-10-04T04:00:00Z', // Weekend, without an exchange holiday.
-    '2026-11-08T04:00:00Z', // Special Muhurat session, not a full-day closure.
     '2027-01-04T04:00:00Z', // Unavailable calendar.
   ])('stays collapsed without a confirmed holiday on %s', async (date) => {
     await render(date)

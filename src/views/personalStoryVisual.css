@@ -25,7 +25,7 @@
 .personal-story-net dt { color: var(--ink); }
 .personal-story-net dd { font-size: 18px; }
 .personal-story-method { display: grid; gap: 3px; flex-shrink: 0; margin: 0; color: var(--ink-muted); font-size: 14px; line-height: 1.35; }
-.personal-story-method > span { color: var(--story-accent); }
+.personal-story-method > span { color: var(--ink-subtle); }
 .personal-story--session { justify-content: space-between; gap: clamp(6px, 1.2cqh, 10px); }
 .personal-session-summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding-top: 8px; }
 .personal-session-date { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
@@ -75,6 +75,12 @@
   .personal-session-date > strong { font-size: 44px; }
   .personal-session-result > strong { font-size: 26px; }
 }
+@container (max-height: 660px) {
+  .personal-session-chart { flex: 1 1 0; gap: 14px; min-height: 0; margin-block: 0 6px; }
+  .personal-session-chart svg { flex: 0 1 auto; min-height: 0; }
+}
+/* The smallest phones keep the chart readable and leave out the week's largest drag. */
+@container (max-height: 600px) { .personal-session-week-drag, .personal-session-no-drag { display: none; } }
 @media (prefers-reduced-motion: reduce) { .personal-story * { animation: none !important; } }
 
 @media (max-height: 680px) {

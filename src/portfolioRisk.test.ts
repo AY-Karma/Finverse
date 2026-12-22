@@ -16,6 +16,17 @@ describe('portfolio risk from observed closes', () => {
     expect(risk.current).toBeCloseTo((13400.25 - 15000.5) / 15000.5 * 100)
   })
 
+  it('lists every wait for a new high and leaves the last one open while still below it', () => {
+    const history = [point('2026-09-14', 100), point('2026-09-15', 95), point('2026-09-17', 101), point('2026-09-18', 102), point('2026-09-21', 90), point('2026-09-23', 99)]
+    const risk = calculatePortfolioRisk(history)
+    expect(risk.belowPeakSpells).toEqual([
+      { from: history[0].at, to: history[2].at, days: 3, open: false },
+      { from: history[3].at, to: history[5].at, days: 5, open: true },
+    ])
+    expect(risk.daysBelowPeak).toBe(5)
+    expect(calculatePortfolioRisk([point('2026-09-21', 100), point('2026-09-22', 101)]).belowPeakSpells).toEqual([])
+  })
+
   it('counts IST calendar days below peak, including weekends', () => {
     const history = [
       { at: Date.parse('2026-09-25T23:50:00+05:30'), value: 100 },

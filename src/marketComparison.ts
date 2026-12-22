@@ -54,3 +54,17 @@ export function describeComparison(portfolio: number, benchmark: number, label: 
   if (mine > 0 || theirs > 0) return say(gap > 0 ? `You gained more than ${label}` : `${label} gained more than you`)
   return say(gap > 0 ? `You fell less than ${label}` : `You fell more than ${label}`)
 }
+
+/** Places a return on a track that always includes zero, as percentages of the track's width. */
+export function comparisonScale(portfolio: number, benchmark: number): (value: number) => { start: number; size: number } {
+  const low = Math.min(0, portfolio, benchmark)
+  const range = Math.max(0, portfolio, benchmark) - low
+  if (range <= 0) return () => ({ start: 0, size: 0 })
+  return (value) => ({ start: (Math.min(0, value) - low) / range * 100, size: Math.abs(value) / range * 100 })
+}
+
+/** Days the holdings were ahead since the shared start, counting only days both have a price. */
+export function daysAhead(points: { portfolio: number; benchmark?: number }[]): { count: number; total: number } {
+  const shared = points.slice(1).filter((point) => point.benchmark != null)
+  return { count: shared.filter((point) => point.portfolio > point.benchmark!).length, total: shared.length }
+}

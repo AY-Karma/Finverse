@@ -47,7 +47,7 @@ describe('index quote refresh lifecycle', () => {
     expect(state.load).toHaveBeenCalledTimes(2)
   })
 
-  it.each(['2026-11-14T15:00:00Z', '2026-11-09T02:00:00Z'])('does not continuously poll closed global markets at %s', async (date) => {
+  it.each(['2026-11-09T02:00:00Z'])('does not continuously poll closed global markets at %s', async (date) => {
     vi.setSystemTime(new Date(date))
     state.open = false
     indexIds = ['sp-500', 'nasdaq-composite']

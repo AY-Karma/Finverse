@@ -3,6 +3,7 @@
   --insight-negative: var(--semantic-danger);
   --insight-blue: #8eb8ff;
 }
+[data-mode='dark'] .insights-page { --insight-blue: #5ca3ff; }
 
 .insights-overview-summary { position: relative; z-index: 5; display: grid; margin-bottom: var(--sp-lg); }
 .insights-portfolio-summary {
@@ -110,6 +111,29 @@
   .insights-summary-pnl .insights-summary-reading > strong,
   .insights-summary-session .insights-summary-reading > strong { font-size: 16px; }
 }
+/* Four columns leave no room for lakh values on a phone or beside the sidebar on a small tablet, so they become two rows of two, each cell centred as a block. */
+@media (max-width: 480px), (min-width: 769px) and (max-width: 900px) {
+  .insights-summary-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow-x: visible; }
+  .insights-summary-current,
+  .insights-summary-session,
+  .insights-summary-invested,
+  .insights-summary-pnl { --summary-label-height: 22px; --summary-padding-y: 12px; grid-template-rows: auto auto; align-content: center; min-width: 0; padding: 12px 8px; }
+  .insights-summary-metrics--partial > * { --summary-label-height: 22px; }
+  .insights-summary-metrics > :is(.insights-summary-current, .insights-summary-session, .insights-summary-invested, .insights-summary-pnl)::after { display: none; }
+  .insights-summary-invested { border-left: 0; }
+  .insights-summary-invested,
+  .insights-summary-pnl { border-top: 1px solid var(--hairline); }
+  .insights-summary-reading { align-content: start; gap: 2px; min-height: 0; padding: 4px 0 0; }
+  .insights-summary-current .score-label,
+  .insights-summary-invested .score-label,
+  .insights-summary-pnl .score-label,
+  .insights-summary-session-label { max-width: none; white-space: nowrap; }
+  .insights-summary-current .insights-summary-reading > strong,
+  .insights-summary-invested .insights-summary-reading > strong,
+  .insights-summary-pnl .insights-summary-reading > strong,
+  .insights-summary-session .insights-summary-reading > strong { font-size: 18px; }
+  .insights-summary-pnl .insights-summary-reading > small { white-space: normal; text-wrap: balance; }
+}
 
 [data-mode='light'] .insights-page {
   --insight-positive: #08712f;
@@ -143,69 +167,18 @@
 .insights-page .session-contributors-row--compact .session-contributors-track { grid-column: 1 / -1; grid-row: 2; height: 6px; }
 
 .insight-panel--benchmark { --chart-portfolio: #8eb8ff; }
+[data-mode='dark'] .insight-panel--benchmark { --chart-portfolio: #5ca3ff; }
 [data-mode='light'] .insight-panel--benchmark { --chart-portfolio: #275dba; }
 .insight-panel--benchmark .interactive-trend-tooltip { box-shadow: 0 4px 16px #0002; }
-.comparison-building { width: 176px; height: 96px; margin-bottom: 5px; overflow: visible; }
-.comparison-building-ground { stroke: var(--hairline-strong); stroke-dasharray: 2 5; }
-.comparison-building-outline { stroke: var(--ink-subtle); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.comparison-building-floor { stroke: var(--insight-blue); stroke-width: 1.5; stroke-linejoin: round; }
-.comparison-building[data-building='true'] .comparison-building-floor { animation: comparison-floor-build 2.4s cubic-bezier(.77, 0, .175, 1) infinite; }
-.comparison-building[data-building='true'] .comparison-building-floor:nth-of-type(2) { animation-delay: 80ms; }
-.comparison-building[data-building='true'] .comparison-building-floor:nth-of-type(3) { animation-delay: 160ms; }
-.comparison-building[data-building='true'] .comparison-building-floor:nth-of-type(4) { animation-delay: 240ms; }
-.comparison-building[data-building='true'] .comparison-building-floor:nth-of-type(5) { animation-delay: 320ms; }
 .insight-panel--benchmark .chart-empty--tracking strong { font-size: 15px; }
 .insight-panel--benchmark .chart-empty--tracking > span { font-size: 14px; }
-@keyframes comparison-floor-build {
-  0%, 100% { opacity: .25; transform: translateY(4px); }
-  20%, 75% { opacity: 1; transform: translateY(0); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .comparison-building[data-building='true'] .comparison-building-floor { animation: none; }
-}
-.insights-page .expo-mix { gap: 0; }
-.insights-page .expo-ribbon { height: 8px; margin: 4px 0 16px; background: var(--surface-2); overflow: hidden; }
-.insights-page .expo-seg { min-width: 0; border-radius: 0; }
-.insights-page .expo-list { grid-template-columns: minmax(0, 1fr); gap: 0; }
-.insights-page .expo-row { grid-template-columns: minmax(0, 1fr) 56px minmax(88px, 112px); align-items: center; gap: 12px; min-height: 40px; width: 100%; padding: 8px 0; border-radius: 0; cursor: pointer; font: 400 14px/1.5 var(--font-body); }
-.insights-page .expo-row[aria-pressed='true'] { background: var(--surface-2); }
-@media (hover: hover) and (pointer: fine) { .insights-page .expo-row:hover { background: var(--surface-2); } }
-.insights-page .expo-row:focus-visible { outline-color: var(--primary); }
-.insights-page .expo-identity .legend-swatch { border-radius: 0; }
-.insights-page .expo-name { font-size: 14px; font-weight: 400; }
-.insights-page .expo-weight { font: inherit; letter-spacing: normal; }
-.insights-page .expo-value { color: var(--ink-subtle); font: inherit; }
-@media (pointer: coarse) { .insights-page .expo-row { min-height: 44px; } }
-
-.insights-page .contribution-row {
-  padding: 5px 7px;
-  margin: -5px -7px;
-  border-radius: 4px;
-}
-
-.insights-page .contribution-row:focus-visible {
-  background: var(--surface-2);
-  outline: 1px solid var(--hairline-strong);
-}
-@media (hover: hover) and (pointer: fine) {
-  .insights-page .contribution-row:hover {
-    background: var(--surface-2);
-    outline: 1px solid var(--hairline-strong);
-  }
-}
-
-.insights-page .contribution-row .up { color: var(--insight-positive); }
-.insights-page .contribution-row .down { color: var(--insight-negative); }
-.insights-page .contribution-track { height: 12px; border-radius: 2px; }
-
 @media (max-width: 768px) {
   .insights-summary-current .insights-summary-reading > strong,
   .insights-summary-session .insights-summary-reading > strong,
   .insights-summary-invested .insights-summary-reading > strong,
   .insights-summary-pnl .insights-summary-reading > strong { font-weight: 500; }
-  .insights-page .expo-row { grid-template-columns: minmax(0, 1fr) 52px minmax(72px, 88px); gap: 8px; min-height: 44px; padding: 10px 0; }
-  .insights-page .market-cap-band { grid-template-columns: minmax(0, 1fr) 52px minmax(72px, 88px); gap: 8px; min-height: 44px; padding: 10px 0; font-size: 14px; }
-  .insights-page .market-cap-band-weight { font-weight: 500; }
   .insights-heading { gap: 8px; margin-bottom: 20px; padding-bottom: 0; }
   .insights-heading .page-sub { max-width: none; }
+}
+@media (min-width: 769px) and (max-width: 900px) {
 }

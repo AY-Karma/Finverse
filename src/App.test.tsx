@@ -4,11 +4,12 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { loadSettings } from './store'
+import { investmentWorkspace, type InvestmentSnapshot } from './investmentWorkspace'
 import type { Position, Settings } from './types'
 import type { View } from './useStore'
 
 const state = vi.hoisted(() => ({
-  positions: [] as Position[], settings: {} as Settings, liveQuotes: {}, setSettings: vi.fn(), monitorEffect: vi.fn(), monitorCleanup: vi.fn(), overviewRender: vi.fn(),
+  positions: [] as Position[], snapshot: {} as InvestmentSnapshot, settings: {} as Settings, liveQuotes: {}, setSettings: vi.fn(), monitorEffect: vi.fn(), monitorCleanup: vi.fn(), overviewRender: vi.fn(),
 }))
 vi.mock('./useStore', () => ({ useStore: () => state, IdleWhenHidden: ({ children }: { children: ReactNode }) => children }))
 vi.mock('./theme', () => ({ applyTheme: vi.fn() }))
@@ -40,6 +41,7 @@ let root: ReturnType<typeof createRoot>
 beforeEach(() => {
   localStorage.clear()
   state.positions = [holding]
+  state.snapshot = investmentWorkspace.readSnapshot({ folios: [{ id: 'main', name: 'Main', importedAt: 1, positions: [holding] }], quotes: {} })
   state.settings = { ...loadSettings(), allowExternalData: false }
   state.setSettings.mockReset().mockImplementation((settings: Settings) => { state.settings = settings })
   state.monitorEffect.mockReset()

@@ -2,8 +2,6 @@
 .holding-market-moves > .hint { margin: 0; }
 .holding-move-summary { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .holding-move-summary > strong { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
-.holding-move-column { min-width: 0; }
-.holding-move-column > .score-label { display: block; margin-bottom: 14px; }
 .holding-move-identity { display: inline-flex; align-items: baseline; gap: 12px; min-width: 0; }
 .holding-move-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .holding-move-pct { flex: none; color: var(--ink-muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -25,16 +23,24 @@
 .holding-move-ranked-list { display: grid; gap: 16px; padding: 0; margin: 0; list-style: none; }
 .holding-move-ranked-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 20px; align-items: baseline; }
 .holding-move-ranked-row .holding-move-identity { display: flex; font-size: 13px; }
-.holding-move-ranked-row > strong, .holding-move-remainder > strong { font: 550 13px var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.holding-move-ranked-row > strong, .holding-move-remainder > strong { font: 550 13px var(--font-body); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .holding-move-ranked-track { grid-column: 1 / -1; height: 6px; overflow: hidden; border-radius: 2px; background: var(--surface-2); }
 .holding-move-remainder { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-top: 12px; border-top: 1px solid var(--hairline); font-size: 12px; color: var(--ink-muted); }
 .holding-move-remainder small { margin-left: 6px; color: var(--ink-subtle); font-size: 12px; }
 .holding-move-unavailable { padding-top: 8px; }
 .holding-move-unavailable .hint { margin: 6px 0 0; }
-@media (max-width: 600px) { .holding-move-column .contribution-row > div { gap: 8px; } }
 @media (max-width: 600px) {
   .holding-move-table-scroll th:first-child { width: 46%; }
   .holding-move-table-scroll th, .holding-move-table-scroll td { padding-inline: 8px; }
   .holding-move-table-scroll th:first-child, .holding-move-table-scroll td:first-child { padding-left: 0; }
   .holding-move-table-scroll th:last-child, .holding-move-table-scroll td:last-child { padding-right: 0; }
 }
+.holding-market-moves:not(.holding-market-moves--compact) { grid-template-rows: 1fr auto; gap: 16px; }
+/* The full list scrolls inside the slide, so a long portfolio never makes the card taller. */
+.holding-move-all { position: relative; min-height: 220px; }
+.holding-move-all > div { position: absolute; inset: 0; overflow: auto; }
+.holding-move-all > div:focus-visible { outline: 2px solid var(--primary-focus); outline-offset: -2px; }
+.holding-move-all .holding-move-table-scroll { width: 100%; max-height: none; margin: 0; overflow: visible; }
+.holding-move-all th { position: sticky; top: 0; background: var(--surface-1); }
+.period-moves { display: grid; grid-template-rows: 1fr auto; gap: 12px; min-width: 0; }
+.period-moves > .benchmark-retry { justify-self: start; }

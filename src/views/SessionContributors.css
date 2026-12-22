@@ -29,7 +29,7 @@
 .session-contributors-total strong,
 .session-contributors-row > strong,
 .session-contributors-remainder strong {
-  font: 600 14px var(--font-mono);
+  font: 600 14px var(--font-body);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

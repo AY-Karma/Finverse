@@ -261,7 +261,7 @@ export function ImportView({ compact = false, initialStep = 'dropzone', targetAc
           {previewPositions.length === 0 && <p className="hint down">This statement contains no holdings. To clear a selected account, choose Update existing account and confirm that this is its latest complete statement. Review every holding being removed before saving.</p>}
           <fieldset disabled={saving} style={{ display: 'grid', gap: 12, border: 0, padding: 0, margin: 0, minWidth: 0 }}>
             <legend className="sr-only">Statement import options</legend>
-            <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))' }}>
+            <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))' }}>
               <label className="statement-field">Import operation
                 <select className="select" value={operation} onChange={(event) => { setOperation(event.target.value as StatementImportOptions['operation']); setAllowUndatedReplacement(false); setError(null) }}>
                   <option value="add">Add another account</option>

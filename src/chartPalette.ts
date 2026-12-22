@@ -7,6 +7,8 @@ export const CHART_COLORS = {
   orange: 'var(--chart-orange)',
   yellow: 'var(--chart-yellow)',
   red: 'var(--chart-red)',
+  teal: 'var(--chart-teal)',
+  brown: 'var(--chart-brown)',
   grey: 'var(--chart-grey)',
 } as const
 
