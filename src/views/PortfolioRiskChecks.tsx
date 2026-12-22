@@ -4,9 +4,7 @@ import type { PortfolioBackcastHistory } from '../portfolioBackcast'
 import { dateFormatter, numberFormatter } from '../formatters'
 import { privateValue } from '../privacy'
 import { signedPercent } from '../valuation'
-import type { ChartColor } from '../chartPalette'
 import { RiskHelp } from './RiskHelp'
-import { SegmentBar } from './SegmentBar'
 import './portfolioRiskChecks.css'
 
 /** Disclosure for a backcast that could only price some holdings; null when every holding is covered. */
@@ -33,7 +31,6 @@ export function PortfolioRiskChecks({ history, hideValues, pricedCount, loading,
 }
 
 type RiskStatus = 'lower' | 'watch' | 'high'
-const RISK_COLORS: Record<RiskStatus | 'hidden', ChartColor> = { lower: 'green', watch: 'orange', high: 'red', hidden: 'grey' }
 
 function riskStatus(value: number, watchAt: number, highAt: number): RiskStatus {
   if (value >= highAt) return 'high'
@@ -47,6 +44,7 @@ function RiskProfile({ risk, history, hideValues, coverage, historyStart, histor
   const mask = (text: string) => privateValue(text, hideValues)
   const amount = (value: number) => mask(numberFormatter({ style: 'currency', currency: 'INR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value))
   const date = (at: number) => dateFormatter({ day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(at)
+  const longestEarlier = Math.max(0, ...risk.belowPeakSpells.filter((spell) => !spell.open).map((spell) => spell.days))
   const historyBasis = "Today's holdings at past prices. Uses every historical observation."
   const riskRows = [
     {
@@ -54,7 +52,6 @@ function RiskProfile({ risk, history, hideValues, coverage, historyStart, histor
       label: 'Current drop from peak',
       value: Math.abs(current),
       summary: 'Below your highest value so far.',
-      scaleMax: 30,
       watchAt: 10,
       highAt: 20,
       formula: 'Value = (latest high - latest value) ÷ latest high × 100.',
@@ -66,7 +63,6 @@ function RiskProfile({ risk, history, hideValues, coverage, historyStart, histor
       label: 'Yearly swings',
       value: volatility,
       summary: volatility == null ? 'Daily closes are required for a yearly estimate.' : 'Typical size of ups and downs in a year.',
-      scaleMax: 40,
       watchAt: 15,
       highAt: 25,
       formula: 'Value = daily return standard deviation × √252 × 100.',
@@ -78,14 +74,13 @@ function RiskProfile({ risk, history, hideValues, coverage, historyStart, histor
       label: 'Time below peak',
       value: risk.daysBelowPeak,
       summary: risk.daysBelowPeak !== 0 ? 'Since your last high.' : current < 0 ? 'Below peak since today.' : 'Latest value is at its observed peak.',
-      scaleMax: 180,
       unit: ' days',
       watchAt: 30,
       highAt: 90,
       reading: risk.daysBelowPeak == null ? 'Unavailable' : risk.daysBelowPeak === 0 && current < 0 ? 'Less than 1 day' : `${risk.daysBelowPeak} ${risk.daysBelowPeak === 1 ? 'day' : 'days'}`,
       formula: 'Value = latest observation date − most recent peak date, in calendar days.',
       definition: 'Shows how long the latest value has been below its high within the loaded history. Equal highs reset the date; recovery shows 0 days. Earlier unseen peaks are not included.',
-      basis: `${historyBasis} Meter scale: 0 to 180 days; longer periods fill the meter.`,
+      basis: `${historyBasis} The steps climb through the time since the peak and change colour at 30 and 90 days.`,
     },
     {
       id: 'down-sessions',
@@ -94,12 +89,11 @@ function RiskProfile({ risk, history, hideValues, coverage, historyStart, histor
       reading: `${risk.downSessions} of ${risk.observedSessions}`,
       detail: risk.downSessionPct == null ? undefined : `${risk.downSessionPct.toFixed(1)}%`,
       summary: 'Market days your holdings closed lower.',
-      scaleMax: 100,
       watchAt: 45,
       highAt: 55,
       formula: 'Share = falling close changes ÷ all eligible close changes × 100.',
       definition: 'Counts falls between consecutive market closes. Gains and flat sessions stay in the total. Missing-session gaps and the current live valuation are excluded. This is observed frequency, not a forecast.',
-      basis: "Today's holdings at past prices. Uses eligible close changes within the loaded history.",
+      basis: "Today's holdings at past prices. Uses eligible close changes within the loaded history. Each tile is one market day, oldest first; a stronger colour is a bigger move.",
     },
   ].map((row) => ({
     ...row,
@@ -144,33 +138,21 @@ function RiskProfile({ risk, history, hideValues, coverage, historyStart, histor
                   <div className={!hideValues && risk.peakValue > risk.currentValue ? 'risk-calculation-result--loss' : undefined}><dt>Below peak</dt><dd>{amount(risk.peakValue - risk.currentValue)}</dd></div>
                   <div><dt>Latest value</dt><dd>{amount(risk.currentValue)}</dd></div>
                 </dl>
-                {!hideValues && coverage && <small className="risk-calculation-basis">{coverage}</small>}
               </>}
 
               {row.id === 'yearly-movement' && !hideValues && volatility != null && <DailyReturnSpread returns={risk.dailyReturns} />}
 
               {row.id === 'time-below-peak' && <>
-                <div className="risk-meter">
-                  <div className="risk-track" role="img" aria-label={hideValues ? `${row.label}: hidden` : `${row.label}: ${reading}, ${statusLabel}. Bar scale 0 to ${row.scaleMax}${unit}.`}>
-                    <span className="risk-track-zone risk-track-zone--lower" style={{ width: `${row.watchAt / row.scaleMax * 100}%` }} />
-                    <span className="risk-track-zone risk-track-zone--watch" style={{ width: `${(row.highAt - row.watchAt) / row.scaleMax * 100}%` }} />
-                    <span className="risk-track-zone risk-track-zone--high" style={{ width: `${(row.scaleMax - row.highAt) / row.scaleMax * 100}%` }} />
-                    <SegmentBar segments={[{ value: hideValues ? 0 : row.value ?? 0, color: RISK_COLORS[displayedStatus] }]} scale={row.scaleMax} />
-                  </div>
-                </div>
+                {!hideValues && risk.daysBelowPeak != null && <WaitSteps days={risk.daysBelowPeak} reading={reading} watchAt={row.watchAt} highAt={row.highAt} />}
                 <dl className="risk-facts risk-timeline" aria-label="Time below peak calculation">
-                  <div><dt>Last observed peak</dt><dd>{hideValues ? mask('') : risk.peakAt == null ? 'Unavailable' : <time dateTime={new Date(risk.peakAt).toISOString()}>{date(risk.peakAt)}</time>}</dd></div>
+                  <div><dt>Last peak</dt><dd>{hideValues ? mask('') : risk.peakAt == null ? 'Unavailable' : <time dateTime={new Date(risk.peakAt).toISOString()}>{date(risk.peakAt)}</time>}</dd></div>
+                  {!hideValues && longestEarlier > 0 && <div><dt>Longest before</dt><dd>{longestEarlier} {longestEarlier === 1 ? 'day' : 'days'}</dd></div>}
                   <div><dt>Latest reading</dt><dd>{hideValues ? mask('') : <time dateTime={new Date(historyEnd).toISOString()}>{date(historyEnd)}</time>}</dd></div>
                 </dl>
               </>}
 
               {row.id === 'down-sessions' && !hideValues && risk.observedSessions > 0 && <>
-                <div className="risk-meter">
-                  <div className="risk-session-ratio" role="img" aria-label={`${risk.downSessions} lower closes and ${risk.observedSessions - risk.downSessions} higher or unchanged closes`}>
-                    <span style={{ flexGrow: risk.downSessions }} />
-                    <span style={{ flexGrow: risk.observedSessions - risk.downSessions }} />
-                  </div>
-                </div>
+                <SessionTiles sessions={risk.sessions} down={risk.downSessions} />
                 <dl className="risk-facts risk-session-split">
                   <div><dt><i className="risk-session-dot risk-session-dot--down" />Lower closes</dt><dd>{risk.downSessions}</dd></div>
                   <div><dt><i className="risk-session-dot" />Higher or flat</dt><dd>{risk.observedSessions - risk.downSessions}</dd></div>
@@ -180,6 +162,7 @@ function RiskProfile({ risk, history, hideValues, coverage, historyStart, histor
           )
         })}
       </div>
+      {!hideValues && coverage && <small className="risk-calculation-basis">{coverage}</small>}
       {!hideValues && <small className="risk-history-basis">Current holdings at past prices · {date(historyStart)} to {date(historyEnd)}</small>}
     </div>
   )
@@ -230,4 +213,29 @@ function DailyReturnSpread({ returns }: { returns: number[] }) {
       <div><dt>Worst day</dt><dd>{signedPercent(worst * 100)}</dd></div>
     </dl>
   </>
+}
+
+const MAX_WAIT_STEPS = 36
+
+/** The current wait as rising steps, each an equal slice of it, coloured by the band it had reached by then. */
+function WaitSteps({ days, reading, watchAt, highAt }: { days: number; reading: string; watchAt: number; highAt: number }) {
+  const count = Math.max(1, Math.min(days, MAX_WAIT_STEPS))
+  return <div className="risk-wait-steps" role="img" aria-label={days === 0 ? 'No full day below the high.' : `${reading} since the last high, shown as rising steps.`}>
+    {Array.from({ length: count }, (_, index) => {
+      const reached = days * (index + 1) / count
+      return <i key={index} className={`is-${riskStatus(reached, watchAt, highAt)}`} style={{ height: days === 0 ? '4px' : `${12 + (index + 1) / count * 88}%` }} />
+    })}
+  </div>
+}
+
+/** One tile per market day, oldest first: colour gives the direction and strength the size of the move. */
+function SessionTiles({ sessions, down }: { sessions: { at: number; change: number }[]; down: number }) {
+  const moves = sessions.map(({ change }) => Math.abs(change)).sort((left, right) => left - right)
+  // A few extreme days would otherwise fade every ordinary one.
+  const strong = moves[Math.floor((moves.length - 1) * 0.9)] || 1
+  const day = dateFormatter({ day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
+  return <div className="risk-session-days" role="img" aria-label={`${down} lower closes and ${sessions.length - down} higher or unchanged closes, one tile per market day`}>
+    {sessions.map(({ at, change }) => <i key={at} className={change < 0 ? 'is-down' : undefined} title={`${day.format(at)} · ${signedPercent(change * 100)}`}
+      style={{ opacity: Number((0.35 + Math.min(Math.abs(change) / strong, 1) * 0.65).toFixed(2)) }} />)}
+  </div>
 }

@@ -194,8 +194,11 @@ export function InteractiveTrendChart({
   const isPriceChart = appearance === 'price'
   const isRightScaleChart = isPriceChart || appearance === 'insight'
   const axisWidth = clamp(Math.max(...labels.map((label) => label.length), yAxisLabel.length) * 6.6 + 22, 68, 132)
-  const plotLeft = isRightScaleChart ? 22 : axisWidth
-  const plotRight = isRightScaleChart ? Math.max(PLOT_RIGHT, axisWidth + 8) : PLOT_RIGHT
+  const lastPrice = isPriceChart && lines[0] ? chartRows.at(-1)?.[lines[0].key] : undefined
+  const priceTagLength = typeof lastPrice === 'number' ? valueFormatter(lastPrice).length : 0
+  // Right-scale charts fill their card: the line starts at the left edge and the scale ends at the right one.
+  const plotLeft = isRightScaleChart ? 0 : axisWidth
+  const plotRight = isRightScaleChart ? Math.max(...labels.map((label) => label.length), priceTagLength) * 7 + 16 : PLOT_RIGHT
   const plotWidth = Math.max(0, chartWidth - plotLeft - plotRight)
   const plotHeight = chartHeight - PLOT_TOP - PLOT_BOTTOM
   const preferredViewport = createChartViewport(chartRows.length, fitAll ? Math.max(chartRows.length, 1) : undefined)
@@ -510,12 +513,12 @@ export function InteractiveTrendChart({
         <linearGradient id={`comparison-flat-${chartId}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#b9b9b4" stopOpacity="0.18" /><stop offset="100%" stopColor="#b9b9b4" stopOpacity="0.025" /></linearGradient>
         <clipPath id={`trend-plot-${chartId}`}><rect x={plotLeft} y={PLOT_TOP} width={plotWidth} height={plotHeight} /></clipPath>
       </defs>
-      {domain.ticks.map((tick, index) => <g key={tick}><line x1={plotLeft} y1={yAt(tick)} x2={chartWidth - plotRight} y2={yAt(tick)} className={includeZero && Math.abs(tick) < Number.EPSILON ? 'interactive-trend-grid interactive-trend-grid--zero' : 'interactive-trend-grid'} /><text x={isRightScaleChart ? chartWidth - plotRight + 14 : plotLeft - 12} y={yAt(tick) + 4} textAnchor={isRightScaleChart ? 'start' : 'end'} className="interactive-trend-axis-text">{labels[index]}</text></g>)}
+      {domain.ticks.map((tick, index) => <g key={tick}><line x1={plotLeft} y1={yAt(tick)} x2={chartWidth - plotRight} y2={yAt(tick)} className={includeZero && Math.abs(tick) < Number.EPSILON ? 'interactive-trend-grid interactive-trend-grid--zero' : 'interactive-trend-grid'} /><text x={isRightScaleChart ? chartWidth : plotLeft - 12} y={yAt(tick) + 4} textAnchor="end" className="interactive-trend-axis-text">{labels[index]}</text></g>)}
       <line x1={plotLeft} y1={chartHeight - PLOT_BOTTOM} x2={chartWidth - plotRight} y2={chartHeight - PLOT_BOTTOM} className="interactive-trend-axis" />
       {visibleRows.length > 0 && tickIndices(visibleRows.length, dateTickCount).map((localIndex) => localIndex + visibleStartIndex).filter((index) => {
         const x = xAtIndex(index)
         return x >= plotLeft - 1 && x <= chartWidth - plotRight + 1
-      }).map((index) => <g key={`${chartRows[index]?.at}-${index}`}><line x1={xAtIndex(index)} y1={chartHeight - PLOT_BOTTOM} x2={xAtIndex(index)} y2={chartHeight - PLOT_BOTTOM + 5} className="interactive-trend-axis" /><text x={xAtIndex(index)} y={chartHeight - 18} textAnchor="middle" className="interactive-trend-axis-text">{dateLabel(chartRows[index]?.at ?? firstAt, visibleTimeSpan)}</text></g>)}
+      }).map((index) => <g key={`${chartRows[index]?.at}-${index}`}><line x1={xAtIndex(index)} y1={chartHeight - PLOT_BOTTOM} x2={xAtIndex(index)} y2={chartHeight - PLOT_BOTTOM + 5} className="interactive-trend-axis" /><text x={xAtIndex(index)} y={chartHeight - 18} textAnchor={xAtIndex(index) - plotLeft < 24 && isRightScaleChart ? 'start' : 'middle'} className="interactive-trend-axis-text">{dateLabel(chartRows[index]?.at ?? firstAt, visibleTimeSpan)}</text></g>)}
       <g clipPath={`url(#trend-plot-${chartId})`}>
         {areaPath && <path d={areaPath} fill={`url(#trend-area-${chartId})`} className="interactive-trend-area" />}
         {references.map((line) => <g key={`${line.label}-${line.value}`} className="interactive-trend-reference">
@@ -561,8 +564,8 @@ export function InteractiveTrendChart({
       {isPriceChart && atLatest && primaryLine && typeof latestPrice === 'number' && latestPriceY != null && <g className="interactive-trend-current" aria-hidden="true">
         <circle cx={chartWidth - plotRight} cy={latestPriceY} r="8" fill={primaryLine.color} fillOpacity="0.2" />
         <circle cx={chartWidth - plotRight} cy={latestPriceY} r="3.5" fill={primaryLine.color} />
-        <rect x={chartWidth - plotRight + 4} y={clamp(latestPriceY - 13, PLOT_TOP, chartHeight - PLOT_BOTTOM - 26)} width={plotRight - 8} height="26" rx="5" fill={primaryLine.color} />
-        <text x={chartWidth - plotRight + (plotRight / 2)} y={clamp(latestPriceY + 4, PLOT_TOP + 17, chartHeight - PLOT_BOTTOM - 9)} textAnchor="middle">{valueFormatter(latestPrice)}</text>
+        <rect x={chartWidth - plotRight + 4} y={clamp(latestPriceY - 13, PLOT_TOP, chartHeight - PLOT_BOTTOM - 26)} width={plotRight - 4} height="26" rx="5" fill={primaryLine.color} />
+        <text x={chartWidth - plotRight / 2 + 2} y={clamp(latestPriceY + 4, PLOT_TOP + 17, chartHeight - PLOT_BOTTOM - 9)} textAnchor="middle">{valueFormatter(latestPrice)}</text>
       </g>}
       {markerPositions.filter((marker) => {
         const x = xAtIndex(marker.index)

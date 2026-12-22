@@ -114,14 +114,15 @@ it('replaces duplicate risk cards with peak duration and exact eligible down-ses
   const sessions = container.querySelector('[data-risk="down-sessions"]')!
   expect(duration.querySelector('.risk-reading strong')?.textContent).toBe('8 days')
   for (const card of container.querySelectorAll('.risk-bar')) expect(card.querySelectorAll('.risk-bar-head > .risk-reading')).toHaveLength(1)
-  expect([...duration.querySelectorAll('.risk-timeline dt')].map((label) => label.textContent)).toEqual(['Last observed peak', 'Latest reading'])
+  expect([...duration.querySelectorAll('.risk-timeline dt')].map((label) => label.textContent)).toEqual(['Last peak', 'Latest reading'])
   expect([...duration.querySelectorAll('.risk-timeline time')].map((reading) => reading.textContent)).toEqual(['22 Sept 2026', '30 Sept 2026'])
   expect(sessions.querySelector('.risk-reading strong')?.textContent).toBe('2 of 4')
   expect(sessions.querySelector('.risk-observation')?.textContent).toBe('50.0%')
-  expect(sessions.querySelector('.risk-session-ratio')?.getAttribute('aria-label')).toBe('2 lower closes and 2 higher or unchanged closes')
+  expect(sessions.querySelector('.risk-session-days')?.getAttribute('aria-label')).toBe('2 lower closes and 2 higher or unchanged closes, one tile per market day')
+  expect([...sessions.querySelectorAll('.risk-session-days > i')].map((tile) => tile.classList.contains('is-down'))).toEqual([false, true, false, true])
   expect(duration.querySelector('.risk-status')?.textContent).toBe('Good')
-  expect(duration.querySelector('.risk-track .segment-bar i')).not.toBeNull()
-  expect(duration.querySelector('.risk-track')?.getAttribute('aria-label')).toBe('Time below peak: 8 days, Good. Bar scale 0 to 180 days.')
+  expect(duration.querySelectorAll('.risk-wait-steps > i.is-lower')).toHaveLength(8)
+  expect(duration.querySelector('.risk-wait-steps')?.getAttribute('aria-label')).toBe('8 days since the last high, shown as rising steps.')
   expect(sessions.querySelector('.risk-status')?.textContent).toBe('To watch')
   expect(container.querySelector('.risk-history-basis')?.textContent).toContain('30 Sept 2026')
 
@@ -132,7 +133,8 @@ it('replaces duplicate risk cards with peak duration and exact eligible down-ses
     expect(card.innerHTML).not.toMatch(/2 of 4|50\.0%|22 Sept 2026|8 days/)
   }
   expect(sessions.querySelector('.risk-session-split')).toBeNull()
-  expect(duration.querySelector('.risk-track')?.getAttribute('aria-label')).toBe('Time below peak: hidden')
+  expect(duration.querySelector('.risk-wait-steps')).toBeNull()
+  expect(sessions.querySelector('.risk-session-days')).toBeNull()
   expect(duration.querySelector('.risk-timeline time')).toBeNull()
   expect(duration.innerHTML).not.toMatch(/2026-09-22|2026-09-30/)
   expect(container.querySelector('.risk-history-basis')).toBeNull()
@@ -148,13 +150,13 @@ it('shows every check as its own block with one name, rating, reading and line, 
 })
 
 it.each([[29, 'Good', 'lower'], [30, 'To watch', 'watch'], [90, 'High', 'high']] as const)(
-  'rates %i days below peak as %s with matching meter bands', async (days, label, status) => {
+  'rates %i days below peak as %s with steps ending in that band', async (days, label, status) => {
     const start = Date.parse('2026-01-05T00:00:00+05:30')
     await renderRisk([{ at: start, value: 100, invested: 100 }, { at: start + days * 86400000, value: 90, invested: 100 }])
     const card = container.querySelector('[data-risk="time-below-peak"]')!
     expect(card.classList.contains(`risk-bar--${status}`)).toBe(true)
     expect(card.querySelector('.risk-status')?.textContent).toBe(label)
-    expect(card.querySelectorAll('.risk-track-zone')).toHaveLength(3)
+    expect(card.querySelector('.risk-wait-steps > i:last-child')?.className).toBe(`is-${status}`)
     const help = card.querySelector<HTMLButtonElement>('.risk-help')!
     await act(async () => help.click())
     expect(help.getAttribute('aria-expanded')).toBe('true')
@@ -177,6 +179,7 @@ it.each([[8, 'Good', 'lower'], [9, 'To watch', 'watch'], [11, 'High', 'high']] a
     expect(card.querySelector('.risk-status')?.textContent).toBe(label)
     expect(card.querySelector('.risk-reading strong')?.textContent).toBe(`${down} of 20`)
     expect(card.querySelector('.risk-observation')?.textContent).toBe(`${(down * 5).toFixed(1)}%`)
-    expect(card.querySelector('.risk-session-ratio')?.getAttribute('aria-label')).toBe(`${down} lower closes and ${20 - down} higher or unchanged closes`)
+    expect(card.querySelector('.risk-session-days')?.getAttribute('aria-label')).toBe(`${down} lower closes and ${20 - down} higher or unchanged closes, one tile per market day`)
+    expect(card.querySelectorAll('.risk-session-days > i.is-down')).toHaveLength(down)
   },
 )
