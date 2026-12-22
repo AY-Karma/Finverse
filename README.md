@@ -72,6 +72,7 @@ To try it without your own data, open `/app?sample` in development (or on a Verc
 | `npm run build` | Type-check and production build |
 
 - `src/` React 19 + TypeScript app. Screens live in `src/views`, the landing page in `src/landing`.
+- IPOs come from NSE's public issue lists, with Xflot for older GMP trends. Set `IPOGURU_API_KEY` in Vercel's environment variables to add current GMP and BSE-only issues from [IPO Guru](https://www.ipoguru.in/ipo-gmp-details-developer-api). Its free plan (10 requests a day) is for evaluation; a deployed app needs Basic or higher.
 - `api/` serverless handlers for quotes, history, news, IPOs, NSE listings, market cap and the economic calendar. They run on Vercel (`bom1`) and inside the Vite dev server.
 - `vercel.json` and `public/_headers` carry the routing and security headers, including a strict CSP. Edit the inline theme script in `index.html` only together with its CSP hash.
 

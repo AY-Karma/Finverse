@@ -14,7 +14,7 @@ it('loads compiled API entrypoints in Node ESM and handles requests without a bu
     for (const file of [
       'api/news', 'api/_newsQuery', 'api/history', 'api/quotes', 'api/events', 'api/nseListings',
       'api/_nseReference', 'api/_requestBudget', 'api/_nseSymbolChanges', 'api/_nseClosingPrices',
-      'api/ipos', 'api/economicCalendar', 'src/economicCalendarProtocol', 'src/marketCalendar', 'src/ipoProtocol',
+      'api/ipos', 'api/_nseIpos', 'api/_ipoGuru', 'api/economicCalendar', 'src/economicCalendarProtocol', 'src/marketCalendar', 'src/ipoProtocol',
       'src/ipoGmpHistoryProtocol', 'src/marketDataProtocol', 'src/marketEventsProtocol', 'src/nsePricingProtocol',
     ]) {
       const compiled = ts.transpileModule(readFileSync(`${file}.ts`, 'utf8'), {

@@ -1,7 +1,7 @@
 import { isIpoFeed, type IpoFeed } from './ipoProtocol'
 
 const CACHE_MS = 60 * 60_000
-const STORAGE_KEY = 'finverse:public-ipos:v2'
+const STORAGE_KEY = 'finverse:public-ipos:v3'
 const MAX_AGE_MS = 24 * CACHE_MS
 let snapshot: IpoFeed | null = null
 let pending: Promise<IpoFeed> | null = null

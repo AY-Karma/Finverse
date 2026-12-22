@@ -254,5 +254,20 @@ describe('Monitor IPOs', () => {
     expect(rowText(rowButtons()[0])).toContain('History unavailable')
     expect(rowText(rowButtons()[0])).not.toContain('As of 22 Oct')
   })
-})
 
+  it('credits IPO Guru in plain sight, shows when a GMP was quoted, and offers no history it does not have', async () => {
+    setFeed([
+      issue('open', { id: 'nse:OPEN', gmp: { amount: 7.5, percent: 7.5, source: 'IPO Guru', sourceUrl: 'https://www.ipoguru.in/ipo/open', sourceUpdatedAt: Date.UTC(2026, 10, 7, 7, 6), observedAt: null, sources: null, rangeLow: null, rangeHigh: null } }),
+      issue('listed', { id: 'nse:LISTED', status: 'LISTED', listingDate: '2026-11-06' }),
+    ], { sources: [{ name: 'NSE', url: 'https://www.nseindia.com/', updatedAt: null }, { name: 'IPO Guru', url: 'https://www.ipoguru.in/', updatedAt: null }] })
+    await render()
+    const credit = container.querySelector('.mi-credit')
+    expect(credit?.closest('details')).toBeNull()
+    expect(credit?.querySelector('a')?.href).toBe('https://www.ipoguru.in/')
+    await click('View Company open IPO details')
+    expect(container.querySelector('.mi-facts')?.textContent).toMatch(/GMP updated.*12:36/)
+    await click('Recent')
+    expect(rowText(rowButtons()[0])).toContain('Not reported')
+    expect(rowText(rowButtons()[0])).not.toContain('history')
+  })
+})

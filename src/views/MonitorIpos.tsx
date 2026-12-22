@@ -123,6 +123,7 @@ function DueIn({ date, today }: { date: string; today: string }) {
 function gmpTiming(gmp: NonNullable<IpoIssue['gmp']>): string {
   if (gmp.asOfDate) return `As of ${shortDate(gmp.asOfDate)}. Daily reported GMP`
   if (gmp.observedAt) return `Reported ${updated.format(gmp.observedAt)} IST`
+  if (gmp.sourceUpdatedAt && gmp.source === 'IPO Guru') return `Quoted ${updated.format(gmp.sourceUpdatedAt)} IST`
   if (gmp.sourceUpdatedAt) return `Page updated ${updated.format(gmp.sourceUpdatedAt)} IST · Quote time unavailable`
   return 'Quote time unavailable'
 }
@@ -134,6 +135,7 @@ function IssueDetails({ issue, id, historyStatus, onRetryHistory, watchedIds, on
   const hasDates = stages.some(([, date]) => date !== null)
   const minimum = issue.lotSize !== null && issue.priceMax !== null ? issue.lotSize * issue.priceMax : null
   const range = gmp && gmp.rangeLow !== null && gmp.rangeHigh !== null ? `${money.format(gmp.rangeLow)}–${money.format(gmp.rangeHigh)}` : null
+  const quotedAt = gmp?.sourceUpdatedAt && issue.status !== 'LISTED' ? updated.format(gmp.sourceUpdatedAt) : null
   const watching = watchedIds?.includes(issue.id)
 
   return <div id={id} className="mi-details" role="region" aria-label={`${issue.name} IPO details`}>
@@ -142,10 +144,11 @@ function IssueDetails({ issue, id, historyStatus, onRetryHistory, watchedIds, on
         <span className="mi-step-dot" aria-hidden="true" /><span className="mi-step-label">{label}{date && <DueIn date={date} today={today} />}</span><strong>{date ? shortDate(date) : issue.status === 'OPEN' || issue.status === 'UPCOMING' ? 'TBA' : 'Not reported'}</strong>
       </li>)}
     </ol> : <p className="mi-unannounced">Dates to be announced</p>}
-    {(issue.lotSize !== null || range) && <dl className="mi-facts">
+    {(issue.lotSize !== null || range || quotedAt) && <dl className="mi-facts">
       {minimum !== null ? <div><dt>Min. investment</dt><dd>{money.format(minimum)}<span>[{integer.format(issue.lotSize!)} shares]</span></dd></div>
         : issue.lotSize !== null && <div><dt>Lot size</dt><dd>{integer.format(issue.lotSize)} shares</dd></div>}
       {range && <div><dt>GMP range</dt><dd>{range}</dd></div>}
+      {quotedAt && <div><dt>GMP updated</dt><dd>{quotedAt} IST</dd></div>}
     </dl>}
     {gmp && issue.status === 'LISTED' && <p className="mi-gmp-note">Historical GMP · {gmpTiming(gmp)}. Pre-listing quote, not the listed stock price.</p>}
     {!gmp && historyStatus === 'error' && <div className="mi-history-retry" role="status"><span>Historical GMP could not be loaded.</span><button type="button" className="mp-text-button" onClick={onRetryHistory}>Try again</button></div>}
@@ -179,7 +182,7 @@ function IssueRow({ issue, expanded, trendExpanded, onToggle, onToggleTrend, his
       <div className="mi-gmp-group">
       <span className="mi-gmp" id={`${id}-gmp`} data-direction={issue.gmp ? issue.gmp.amount > 0 ? 'positive' : issue.gmp.amount < 0 ? 'negative' : 'flat' : undefined}>
         <span className="mi-inline-label">{issue.status === 'LISTED' ? 'Past GMP' : 'GMP'}</span>
-        {issue.gmp ? <span className="mi-gmp-result"><strong>{money.format(issue.gmp.amount)}</strong>{issue.gmp.percent !== null && <span>[{percent.format(issue.gmp.percent)}%]</span>}</span> : <span className="mi-unreported">{issue.status === 'LISTED' ? historyStatus === 'loading' ? 'Loading history…' : historyStatus ? 'History unavailable' : 'View history' : 'Not reported'}</span>}
+        {issue.gmp ? <span className="mi-gmp-result"><strong>{money.format(issue.gmp.amount)}</strong>{issue.gmp.percent !== null && <span>[{percent.format(issue.gmp.percent)}%]</span>}</span> : <span className="mi-unreported">{issue.status === 'LISTED' && ipoTrendSlug(issue) ? historyStatus === 'loading' ? 'Loading history…' : historyStatus ? 'History unavailable' : 'View history' : 'Not reported'}</span>}
         {issue.status === 'LISTED' && issue.gmp && <span className="mi-history-label">{issue.gmp.asOfDate ? `As of ${shortDate(issue.gmp.asOfDate)}` : 'Pre-listing'}</span>}
       </span>
         {ipoTrendSlug(issue) && <button className="mi-trend-trigger" ref={trendTrigger} type="button" aria-label={`Show ${issue.name} GMP trend`} aria-expanded={trendExpanded} aria-controls={trendExpanded ? `${id}-trend` : undefined} title={history?.points.length ? 'Daily GMP trend' : history?.status === 'ready' ? 'Daily GMP history is unavailable for this IPO' : history?.status === 'error' ? 'Daily history could not be loaded. Open to retry.' : 'Preparing daily GMP history'} onClick={onToggleTrend}><IpoGmpSparkline points={history?.points ?? []} status={history?.status ?? 'loading'} /></button>}
@@ -192,13 +195,15 @@ function IssueRow({ issue, expanded, trendExpanded, onToggle, onToggleTrend, his
 
 function FeedContext({ feed }: { feed: IpoFeed }) {
   const notesId = useId()
+  const guru = feed.sources.some((source) => source.name === 'IPO Guru')
   return <footer className="mi-footer">
+    {guru && <p className="mi-credit">GMP data: <a href="https://www.ipoguru.in/" target="_blank" rel="noopener">IPO Guru</a></p>}
     <details className="mi-disclaimer" aria-labelledby={notesId}>
       <summary><ActionIcon name="warning" /><h3 id={notesId}>Disclaimer</h3><svg className="mi-disclaimer-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m6 8 4 4 4-4" /></svg></summary>
       <div className="mi-disclaimer-body">
       <p>{feed.disclaimer ?? 'GMP is unofficial, collected from public trackers, and does not guarantee listing gains.'}</p>
       <dl className="mi-feed-facts">
-        <div><dt>Source</dt><dd className="mi-source-line"><a href="https://www.xflot.com/" target="_blank" rel="noopener noreferrer">Xflot</a>, which collects GMP from public trackers</dd></div>
+        <div><dt>Source</dt><dd className="mi-source-line">{feed.sources.some((source) => source.name === 'NSE') && <><a href="https://www.nseindia.com/market-data/all-upcoming-issues-ipo" target="_blank" rel="noopener noreferrer">NSE</a> for issues, dates and prices. </>}{guru && <><a href="https://www.ipoguru.in/" target="_blank" rel="noopener noreferrer">IPO Guru</a> for current GMP. </>}<a href="https://www.xflot.com/" target="_blank" rel="noopener noreferrer">Xflot</a> for {guru ? 'earlier GMP trends' : 'GMP collected from public trackers'}</dd></div>
         <div><dt>IPO list checked</dt><dd>{feed.fetchedAt ? <time dateTime={new Date(feed.fetchedAt).toISOString()}>{updated.format(feed.fetchedAt)} IST</time> : 'Time unavailable'}</dd></div>
       </dl>
       </div>

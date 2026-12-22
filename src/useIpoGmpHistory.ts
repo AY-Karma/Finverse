@@ -27,8 +27,7 @@ export function ipoHistorySlug(issue: IpoIssue): string | null {
 }
 
 export function ipoTrendSlug(issue: IpoIssue): string | null {
-  if (!issue.id.startsWith('xflot:')) return null
-  const slug = issue.id.slice(6)
+  const slug = issue.gmpSlug ?? (issue.id.startsWith('xflot:') ? issue.id.slice(6) : null)
   return isIpoGmpHistorySlug(slug) ? slug : null
 }
 

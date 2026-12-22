@@ -1,15 +1,22 @@
 import { isIpoDate, type IpoBoard, type IpoFeed, type IpoGmp, type IpoIssue, type IpoStatus } from '../src/ipoProtocol.js'
 import { isIpoGmpHistorySlug, type IpoGmpHistoryResponse, type IpoGmpPoint } from '../src/ipoGmpHistoryProtocol.js'
+import { fetchIpoGuru } from './_ipoGuru.js'
+import { fetchNseIpos, istDay, normalizeIpoName, type NseIpoDirectory } from './_nseIpos.js'
 import { cdnCache, createRequestBudget, readBoundedText } from './_requestBudget.js'
 
 const CORE_URL = 'https://www.xflot.com/api/public/market/ipos?limit=200'
+const NSE_SOURCE = { name: 'NSE', url: 'https://www.nseindia.com/market-data/all-upcoming-issues-ipo', updatedAt: null }
+const IPO_GURU_SOURCE = { name: 'IPO Guru', url: 'https://www.ipoguru.in/', updatedAt: null }
+const XFLOT_SOURCE = { name: 'Xflot', url: 'https://www.xflot.com/api-docs', updatedAt: null }
 const CACHE_MS = 60 * 60_000
 const RETRY_MS = 60_000
+/** A list missing one of its sources is still useful, but should pick that source up sooner. */
+const PARTIAL_MS = 10 * 60_000
 const MAX_BYTES = 2 * 1024 * 1024
 const MAX_REPORTS = 3660
 const HEADERS = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' }
 type Row = Record<string, unknown>
-interface Dependencies { fetcher: typeof fetch; now: () => number }
+interface Dependencies { fetcher: typeof fetch; now: () => number; ipoGuruKey: string }
 interface IpoDirectory { issues: IpoIssue[]; warnings: string[]; disclaimer?: string }
 
 function number(value: unknown): number | null {
@@ -21,13 +28,11 @@ function number(value: unknown): number | null {
 function positive(value: unknown): number | null { const parsed = number(value); return parsed !== null && parsed > 0 ? parsed : null }
 function text(value: unknown): string { return typeof value === 'string' ? value.trim().slice(0, 200) : '' }
 function date(value: unknown): string | null { const parsed = text(value).slice(0, 10); return isIpoDate(parsed) ? parsed : null }
-function today(now: number): string { return new Date(now + 19_800_000).toISOString().slice(0, 10) }
-function normalizeIpoName(value: string): string { return value.toLowerCase().replace(/\b(?:limited|ltd)\b/g, '').replace(/[^a-z0-9]/g, '') }
 
 function status(row: Row, at: number): IpoStatus | null {
   const known = text(row.status)
   if (!['OPEN', 'UPCOMING', 'CLOSED', 'LISTED'].includes(known)) return null
-  const day = today(at), listing = date(row.listingDate), open = date(row.openDate), close = date(row.closeDate)
+  const day = istDay(at), listing = date(row.listingDate), open = date(row.openDate), close = date(row.closeDate)
   if (listing && listing <= day || known === 'LISTED') return 'LISTED'
   if (open && open > day) return 'UPCOMING'
   if (close && close < day) return 'CLOSED'
@@ -113,15 +118,65 @@ function parseDirectory(value: unknown, at: number): IpoDirectory {
   return { issues, warnings, ...(typeof rawDisclaimer === 'string' ? { disclaimer: rawDisclaimer } : {}) }
 }
 
+const DAY_MS = 86_400_000
+const daysApart = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / DAY_MS
+
+/** Adds what another source reports to issues already found, and any issue the better sources have never listed. */
+export function mergeIpoSources(base: NseIpoDirectory, reported: IpoIssue[]): NseIpoDirectory {
+  const used = new Set<string>()
+  const sameOffer = (issue: IpoIssue, other: IpoIssue) => !used.has(other.id) && other.board === issue.board && issue.openDate !== null && other.openDate !== null
+  const matches = new Map<string, IpoIssue>()
+  const claim = (issue: IpoIssue, match: IpoIssue | undefined) => { if (match) { used.add(match.id); matches.set(issue.id, match) } }
+  for (const issue of base.issues) claim(issue, reported.find((other) => sameOffer(issue, other)
+    && normalizeIpoName(other.name) === normalizeIpoName(issue.name) && daysApart(other.openDate!, issue.openDate!) <= 10))
+  // Brand and legal names differ, but dates and price together identify an offer when only one fits on each side.
+  const terms = (issue: IpoIssue) => issue.openDate && issue.closeDate && issue.priceMin !== null && issue.priceMax !== null
+    ? [issue.board, issue.openDate, issue.closeDate, issue.priceMin, issue.priceMax].join('|') : null
+  for (const issue of base.issues) {
+    const key = matches.has(issue.id) ? null : terms(issue)
+    const candidates = key ? reported.filter((other) => sameOffer(issue, other) && terms(other) === key) : []
+    if (candidates.length === 1 && base.issues.filter((other) => terms(other) === key).length === 1) claim(issue, candidates[0])
+  }
+  const issues = base.issues.map((issue): IpoIssue => {
+    const match = matches.get(issue.id)
+    if (!match) return issue
+    // An earlier or revised price band makes the reported GMP percentage wrong for this offer.
+    const samePrice = issue.priceMax === null || match.priceMax === null || issue.priceMax === match.priceMax
+    return { ...issue, listingDate: issue.listingDate ?? match.listingDate, allotmentDate: issue.allotmentDate ?? match.allotmentDate, lotSize: issue.lotSize ?? match.lotSize,
+      priceMin: issue.priceMin ?? match.priceMin, priceMax: issue.priceMax ?? match.priceMax, gmp: issue.gmp ?? (samePrice ? match.gmp : null),
+      ...(match.id.startsWith('xflot:') ? { gmpSlug: match.id.slice(6) } : {}) }
+  })
+  const others = reported.filter((issue) => {
+    if (used.has(issue.id)) return false
+    const seen = base.known.get(normalizeIpoName(issue.name))
+    return seen === undefined || seen !== '' && issue.openDate !== null && issue.openDate > seen && daysApart(issue.openDate, seen) > 30
+  })
+  const known = new Map(base.known)
+  for (const issue of others) known.set(normalizeIpoName(issue.name), issue.openDate ?? '')
+  return { issues: [...issues, ...others], known }
+}
+
+/** The feed carries at most 200 issues, so current ones must never be the ones dropped. */
+function newestFirst(issues: IpoIssue[]): IpoIssue[] {
+  const live = (issue: IpoIssue) => issue.status === 'OPEN' || issue.status === 'UPCOMING' ? 1 : 0
+  return [...issues].sort((a, b) => live(b) - live(a) || (b.openDate ?? '').localeCompare(a.openDate ?? '')).slice(0, 200)
+}
+
 /**
- * IPO discovery from Xflot's documented public API (attribute, poll at most once a minute, keep the disclaimer).
- * Its GMP already aggregates the reporting sites (InvestorGain, IPOWatch and others) and blanks disputed values.
+ * IPO discovery, best source first. NSE decides which of its issues exist and their official dates and prices.
+ * IPO Guru, when a key is configured, adds current GMP and BSE-only issues. Xflot's documented public API
+ * (attribute, poll at most once a minute, keep the disclaimer) fills what is left; it stopped adding issues
+ * in November 2026 and still called IPOs that had listed in October "upcoming", so it never overrides the others.
  * GMP Today is no longer read: it answers Vercel's servers with a Cloudflare challenge.
  */
 export function createIpoHandler(dependencies: Partial<Dependencies> = {}) {
   const fetcher = dependencies.fetcher ?? fetch, now = dependencies.now ?? Date.now
+  const key = dependencies.ipoGuruKey ?? ''
   const budget = createRequestBudget(now)
-  let core: (IpoDirectory & { at: number }) | null = null
+  let core: (IpoDirectory & { at: number; expiresAt: number; official: boolean; sources: IpoFeed['sources'] }) | null = null
+  let reports: (IpoDirectory & { at: number }) | null = null
+  const lots = new Map<string, number>()
+  let premiums: { issues: IpoIssue[]; at: number } | null = null
   let ttl = CACHE_MS
 
   async function retrieve(signal: AbortSignal): Promise<string> {
@@ -137,25 +192,44 @@ export function createIpoHandler(dependencies: Partial<Dependencies> = {}) {
     return budget('ipos', () => ttl, async (signal) => {
       const at = now()
       let refreshFailed = false
-      if (!core || at - core.at >= CACHE_MS) {
-        try {
-          const directory = parseDirectory(JSON.parse(await retrieve(signal)), at)
-          if (directory.issues.length || !core) core = { ...directory, at }
+      if (!core || at >= core.expiresAt) {
+        const [nse, guru, xflot] = await Promise.allSettled([
+          fetchNseIpos(fetcher, at, signal, lots),
+          key ? fetchIpoGuru(fetcher, key, at, signal) : Promise.resolve([]),
+          retrieve(signal).then((body) => parseDirectory(JSON.parse(body), at)),
+        ])
+        if (xflot.status === 'fulfilled') reports = { ...xflot.value, at }
+        else if (reports && at - reports.at >= DAY_MS) reports = null
+        if (key && guru.status === 'fulfilled') premiums = { issues: guru.value, at }
+        else if (premiums && at - premiums.at >= DAY_MS) premiums = null
+        const current = nse.status === 'fulfilled' || Boolean(key) && guru.status === 'fulfilled'
+        const complete = [nse, guru, xflot].every((result) => result.status === 'fulfilled')
+        // Xflot alone can miss current issues, so it only fills in when there is no better list from the past day.
+        if (current || xflot.status === 'fulfilled' && !(core?.official && at - core.at < DAY_MS)) {
+          const base = nse.status === 'fulfilled' ? nse.value : { issues: [], known: new Map<string, string>() }
+          const issues = newestFirst(mergeIpoSources(mergeIpoSources(base, premiums?.issues ?? []), reports?.issues ?? []).issues)
+          if (issues.length || !core) core = {
+            issues, official: current, at, expiresAt: !current ? at : at + (complete && !(nse.status === 'fulfilled' && nse.value.lotsMissing) ? CACHE_MS : PARTIAL_MS),
+            sources: [...(nse.status === 'fulfilled' ? [NSE_SOURCE] : []), ...(premiums ? [IPO_GURU_SOURCE] : []), ...(reports ? [XFLOT_SOURCE] : [])],
+            warnings: [...(current && !complete ? ['Some IPO sources could not be refreshed.'] : []), ...reports?.warnings ?? []],
+            ...(reports?.disclaimer ? { disclaimer: reports.disclaimer } : {}),
+          }
           else refreshFailed = true
-        } catch { refreshFailed = true }
+        }
+        if (!current) refreshFailed = true
       }
-      ttl = refreshFailed ? RETRY_MS : CACHE_MS
+      ttl = refreshFailed || !core ? RETRY_MS : core.expiresAt - at
       if (!core) return Response.json({ error: 'IPO details are unavailable. Try again shortly.' }, { status: 502, headers: HEADERS })
       const warnings = [...(refreshFailed ? ['IPO details could not be refreshed. Showing the last available data when possible.'] : []), ...core.warnings]
       const payload: IpoFeed = {
         issues: core.issues,
         fetchedAt: core.at,
-        sources: [{ name: 'Xflot', url: 'https://www.xflot.com/api-docs', updatedAt: null }],
+        sources: core.sources,
         warnings, stale: refreshFailed,
         ...(core.disclaimer ? { disclaimer: core.disclaimer } : {}),
       }
       // Share fully refreshed feeds for the rest of their source lifetime, and a retained feed only until the next retry.
-      return Response.json(payload, { headers: { ...HEADERS, ...cdnCache(refreshFailed ? RETRY_MS / 1000 : (core.at + CACHE_MS - at) / 1000) } })
+      return Response.json(payload, { headers: { ...HEADERS, ...cdnCache(ttl / 1000) } })
     })
   }
 }
@@ -235,7 +309,7 @@ export function createIpoGmpHistoryHandler(dependencies: Partial<Dependencies> =
   }
 }
 
-const handleIpoRequest = createIpoHandler()
+const handleIpoRequest = createIpoHandler({ ipoGuruKey: process.env.IPOGURU_API_KEY?.trim() })
 const handleIpoGmpHistoryRequest = createIpoGmpHistoryHandler()
 
 /** One deployed function: `/api/ipos` lists issues; `/api/ipos?slug=<issue>` returns that issue's daily GMP trend. */

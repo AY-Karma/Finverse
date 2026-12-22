@@ -4,8 +4,8 @@ export type IpoStatus = 'OPEN' | 'UPCOMING' | 'CLOSED' | 'LISTED'
 export interface IpoGmp {
   amount: number
   percent: number | null
-  /** New data is Xflot only; 'GMP Today' stays valid so feeds saved in browsers before the switch still load. */
-  source: 'GMP Today' | 'Xflot'
+  /** 'GMP Today' is no longer read, but stays valid for feeds saved in browsers. */
+  source: 'GMP Today' | 'Xflot' | 'IPO Guru'
   sourceUrl: string
   sourceUpdatedAt: number | null
   observedAt: number | null
@@ -30,6 +30,8 @@ export interface IpoIssue {
   lotSize: number | null
   sourceUrl: string
   gmp: IpoGmp | null
+  /** Xflot's name for this issue, when it reports a GMP trend for it. */
+  gmpSlug?: string
 }
 
 export interface IpoFeed {
@@ -46,7 +48,7 @@ export function isIpoSourceUrl(value: unknown): value is string {
   try {
     const url = new URL(value)
     return url.protocol === 'https:' && !url.username && !url.password && !url.port
-      && ['www.xflot.com', 'xflot.com', 'gmptoday.in'].includes(url.hostname)
+      && ['www.nseindia.com', 'www.ipoguru.in', 'www.xflot.com', 'xflot.com', 'gmptoday.in'].includes(url.hostname)
   } catch { return false }
 }
 
@@ -66,7 +68,7 @@ const shortText = (value: unknown, maximum: number) => typeof value === 'string'
 export function isIpoGmp(value: unknown): value is IpoGmp {
   if (!record(value)) return false
   return typeof value.amount === 'number' && Number.isFinite(value.amount)
-    && numberOrNull(value.percent) && ['GMP Today', 'Xflot'].includes(String(value.source))
+    && numberOrNull(value.percent) && ['GMP Today', 'Xflot', 'IPO Guru'].includes(String(value.source))
     && isIpoSourceUrl(value.sourceUrl) && timeOrNull(value.sourceUpdatedAt) && timeOrNull(value.observedAt)
     && (value.asOfDate === undefined || isIpoDate(value.asOfDate))
     && (value.sources === null || Number.isInteger(value.sources) && Number(value.sources) >= 0)
@@ -83,6 +85,7 @@ function isIpoIssue(value: unknown): value is IpoIssue {
     && (value.priceMin === null || value.priceMax === null || Number(value.priceMin) <= Number(value.priceMax))
     && (value.lotSize === null || Number.isInteger(value.lotSize) && Number(value.lotSize) > 0)
     && isIpoSourceUrl(value.sourceUrl) && (value.gmp === null || isIpoGmp(value.gmp))
+    && (value.gmpSlug === undefined || typeof value.gmpSlug === 'string' && /^[a-z0-9][a-z0-9-]{0,149}$/.test(value.gmpSlug))
 }
 
 export function isIpoFeed(value: unknown): value is IpoFeed {
