@@ -18,8 +18,7 @@
 .stories-entry-copy small { font-size: 12px; color: var(--ink-subtle); }
 .stories-entry-dot { width: 5px; height: 5px; margin-left: auto; margin-right: 5px; background: var(--primary-hover); border-radius: 50%; }
 .stories-loading { position: fixed; z-index: 50; bottom: 20px; left: 50%; transform: translateX(-50%); padding: 10px 16px; border: 1px solid var(--hairline-strong); background: var(--surface-2); border-radius: 8px; color: var(--ink); white-space: nowrap; }
-.app-shell--collapsed .stories-entry { justify-content: center; }
-.app-shell--collapsed .stories-entry-copy, .app-shell--collapsed .stories-entry-dot { display: none; }
+.stories-entry-go { display: none; }
 .overview-title-actions > .stories-entry, .portfolio-welcome-topline > .stories-entry { display: none; }
 .market-stories {
   /* The frame and artwork are neutral. --story-data marks your figures in a chart, and nothing else. */

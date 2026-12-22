@@ -1,5 +1,4 @@
-import { useMediaQuery } from './useMediaQuery'
-import { Activity, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Activity, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { loadedView, loadView } from './viewModules'
 import { preloadViewsWhenIdle } from './preloadViews'
 import { NAVIGATE_ANCHOR_EVENT } from './views/MonitorCalendar'
@@ -11,6 +10,7 @@ import { applyTheme } from './theme'
 import { entryRoute, pathForView } from './entryRoute'
 import { ActionIcon } from './views/ActionIcon'
 import { MarketStoriesEntry } from './views/MarketStoriesEntry'
+import { Sidebar } from './views/Sidebar'
 import { NotFound } from './NotFound'
 import { loadIpos } from './ipos'
 import { installSheetDismiss } from './sheetDismiss'
@@ -188,7 +188,7 @@ export default function App({ initialView }: { initialView: View }) {
   </div>
 
   return (
-    <MarketStoriesEntry navigate={navigate}>{(highlightsEntry) => <AppShell view={view} navigate={navigate} highlightsEntry={highlightsEntry}>
+    <MarketStoriesEntry navigate={navigate}>{(highlightsEntry) => <Sidebar items={NAV} view={view} navigate={navigate} onReselect={scrollToTop} preload={preloadView} highlightsEntry={highlightsEntry}>
       <main className="main" id="main-content" tabIndex={-1}>
         {researchReturn && view !== 'research' && <button className="btn btn--ghost btn--small" type="button" onClick={() => navigate('research')}><ActionIcon name="research" />Back to Research</button>}
         {NAV.filter((item) => item.id !== 'settings' && visitedViews.has(item.id)).map((item) => (
@@ -206,75 +206,6 @@ export default function App({ initialView }: { initialView: View }) {
         {view === 'settings' && (SettingsView ? <SettingsView onRequestImport={openPortfolioImport} /> : viewError === 'settings' && unavailable('settings', 'Settings'))}
       </main>
       {importVisited && <Suspense fallback={<div className="view-loading" role="status">Opening import…</div>}><PortfolioImportDialog open={importOpen} accountId={importAccountId} onClose={() => setImportOpen(false)} /></Suspense>}
-    </AppShell>}</MarketStoriesEntry>
-  )
-}
-
-// Phones held sideways are wide enough for the desktop shell but too short for its sidebar: show it as an icon rail.
-const LANDSCAPE_PHONE = '(min-width: 769px) and (max-height: 500px) and (pointer: coarse)'
-
-function AppShell({ view, navigate, highlightsEntry, children }: { view: View; navigate: (view: View, anchor?: string) => void; highlightsEntry: ReactNode; children: ReactNode }) {
-  const [collapsedByUser, setSidebarCollapsed] = useState(false)
-  const landscapePhone = useMediaQuery(LANDSCAPE_PHONE)
-  const sidebarCollapsed = collapsedByUser || landscapePhone
-  const { settings, setSettings } = useStore()
-  return (
-    <div className={`app-shell${sidebarCollapsed ? ' app-shell--collapsed' : ''}`}>
-      <a className="skip-link" href="#main-content">Skip to content</a>
-      <aside className="sidebar">
-        <div className="sidebar-head">
-          <button className="brand brand--home" type="button" onClick={() => view === 'overview' ? scrollToTop() : navigate('overview')} title="Go to Overview">
-            <img className="brand-mark" src="/favicon.svg?v=2" alt="" width={30} height={30} />
-            <div>
-              <div className="brand-name">Finverse</div>
-              <div className="brand-sub">Portfolio workspace</div>
-            </div>
-          </button>
-          <button
-            type="button"
-            className={`icon-btn shell-privacy-toggle${settings.hideValues ? ' icon-btn--active' : ''}`}
-            onClick={() => setSettings({ ...settings, hideValues: !settings.hideValues })}
-            title={settings.hideValues ? 'Reveal portfolio values' : 'Hide portfolio values'}
-            aria-label={settings.hideValues ? 'Reveal portfolio values' : 'Hide portfolio values'}
-            aria-pressed={settings.hideValues}
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              {settings.hideValues ? <><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M14.1 5.6A11.4 11.4 0 0 1 22 12c-.9 1.9-2.5 4.1-4.6 5.6M13.4 17A10.9 10.9 0 0 1 2 12c1.3-2.7 3.6-5.4 7.1-6.7" /><path d="M4 20 20 4" /></> : <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></>}
-            </svg>
-          </button>
-        </div>
-
-        <nav className="nav" id="workspace-navigation" aria-label="Workspace">
-          <div className="nav-heading">
-            <span className="nav-label">Workspace</span>
-            {!landscapePhone && <button type="button" className="sidebar-toggle" onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
-              aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              aria-expanded={!sidebarCollapsed} aria-controls="workspace-navigation">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M9 3v18" /><path className="sidebar-toggle-chevron" d="m16 8-4 4 4 4" /></svg>
-            </button>}
-          </div>
-          {NAV.map((item) => (
-            <button
-              key={item.id}
-              className={`nav-item${view === item.id ? ' nav-item--active' : ''}`}
-              aria-current={view === item.id ? 'page' : undefined}
-              aria-label={item.label}
-              title={sidebarCollapsed ? item.label : undefined}
-              onPointerEnter={() => preloadView(item.id, settings.allowExternalData)}
-              onFocus={() => preloadView(item.id, settings.allowExternalData)}
-              onTouchStart={() => preloadView(item.id, settings.allowExternalData)}
-              onClick={() => view === item.id ? scrollToTop() : navigate(item.id)}
-            >
-              <span className="nav-item-icon"><ActionIcon name={item.id} /></span>
-              <span className="nav-item-label">
-                {item.label}
-              </span>
-            </button>
-          ))}
-        </nav>
-        {highlightsEntry}
-      </aside>
-      {children}
-    </div>
+    </Sidebar>}</MarketStoriesEntry>
   )
 }

@@ -55,6 +55,7 @@ export function MarketStoriesEntry({ navigate, children }: { navigate: (view: Vi
       </svg></span>
       <span className="stories-entry-copy"><strong>Your highlights</strong><small>Portfolio &amp; market</small></span>
       {!seen && <span className="stories-entry-dot" aria-label="Unread highlights" />}
+      <svg className="stories-entry-go" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 3.5 4.5 4.5L6 12.5" /></svg>
     </button> : null
 
   return <>
