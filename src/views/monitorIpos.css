@@ -42,7 +42,7 @@
 .mi-meta > span + span::before { content: '·'; position: absolute; left: -20px; width: 20px; text-align: center; color: var(--ink-subtle); }
 .mi-status[data-status='OPEN'] { color: var(--mp-accent); }
 .mi-price { min-width: 0; text-align: right; }
-.mi-price strong { font-family: var(--font-mono); font-size: 14px; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.mi-price strong { font-family: var(--font-body); font-size: 14px; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .mi-price strong { font-weight: 500; white-space: nowrap; }
 .mi-inline-label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* Centred on the 21px name line (14px × 1.5). */
@@ -73,7 +73,7 @@
 .mi-facts { display: flex; flex-wrap: wrap; gap: 12px 40px; margin: 0; padding: 14px 0; border-top: 1px solid var(--hairline); }
 .mi-facts > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
 .mi-facts dt { color: var(--ink-muted); font-size: 14px; }
-.mi-facts dd { display: flex; align-items: baseline; gap: 8px; margin: 0; color: var(--ink); font-family: var(--font-mono); font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.mi-facts dd { display: flex; align-items: baseline; gap: 8px; margin: 0; color: var(--ink); font-family: var(--font-body); font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .mi-facts dd > span { color: var(--ink-muted); font-family: var(--font-body); font-size: 14px; font-weight: 400; }
 .mi-detail-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 20px; padding-top: 12px; border-top: 1px solid var(--hairline); }
 .mi-watch-action { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; color: var(--ink-muted); font-size: 14px; }

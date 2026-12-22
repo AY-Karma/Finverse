@@ -38,11 +38,11 @@
 }
 .settings-page .panel-title .action-icon { display: none; }
 .settings-page .manage-actions { grid-column: 1; grid-row: 2; justify-self: start; display: flex; align-items: flex-start; width: auto; max-width: 100%; min-width: 0; flex-wrap: wrap; gap: 8px; }
-.manage-import-control { display: inline-flex; flex: none; align-items: center; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--hairline-strong); }
-.settings-page .manage-import-control > .btn:first-child { border: 0; border-radius: 8px; padding-right: 8px; }
+.manage-import-control { display: inline-flex; flex: none; align-items: center; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--hairline-strong); }
+.settings-page .manage-import-control > .btn:first-child { border: 0; border-radius: 999px; padding-right: 8px; }
 .settings-page .manage-actions .manage-import-control > .btn.btn--import,
 .settings-page .manage-actions .manage-import-control > .manage-actions-toggle { border: 0; background: transparent; color: var(--ink); }
-.settings-page .manage-actions .manage-import-control > .manage-actions-toggle { flex: none; width: 44px; height: 44px; min-height: 44px; margin-right: 0; padding: 14px; border-radius: 8px; }
+.settings-page .manage-actions .manage-import-control > .manage-actions-toggle { flex: none; width: 44px; height: 44px; min-height: 44px; margin-right: 0; padding: 14px; border-radius: 999px; }
 .manage-actions-toggle svg { width: 14px; height: 14px; transition: transform .15s; pointer-events: none; }
 .manage-actions-toggle[aria-expanded='true'] svg { transform: rotate(180deg); }
 .manage-actions-reveal { display: grid; grid-template-rows: 0fr; flex: 0 1 auto; min-width: 0; opacity: 0; visibility: hidden; clip-path: inset(0 100% 0 0); transform: translateX(-6px); transition: grid-template-rows .22s ease, clip-path .22s ease, opacity .18s ease, transform .22s ease, visibility 0s .22s; }
@@ -66,23 +66,22 @@
 @media (prefers-reduced-motion: reduce) {
   .manage-actions-reveal, .manage-actions-toggle svg { transition: none; transform: none; }
 }
-.settings-page .manage-actions .btn { width: auto; height: 40px; min-height: 40px; padding-inline: 14px; border-radius: 8px; font-size: 16px; white-space: nowrap; }
+.settings-page .manage-actions .btn { width: auto; height: 40px; min-height: 40px; padding-inline: 14px; border-radius: 999px; font-size: 16px; white-space: nowrap; }
 .settings-page .manage-actions .btn:disabled { background: transparent; color: var(--ink-subtle); border-color: var(--hairline); cursor: not-allowed; }
 .settings-page .workspace-recovery { margin-top: 0; padding-top: 0; border-top: 0; gap: 7px; }
 .settings-page .workspace-recovery > .hint { max-width: 620px; color: var(--ink-subtle); font-size: 16px; }
 .settings-page .workspace-recovery > .import-actions { margin: 0; }
-.settings-page .workspace-recovery > .import-actions > .btn { min-height: 36px; border-radius: 7px; }
+.settings-page .workspace-recovery > .import-actions > .btn { min-height: 36px; border-radius: 999px; }
 .imported-statements { margin-top: 8px; }
 .imported-statements > h3 { margin-bottom: 10px; color: var(--ink-muted); font-size: 16px; font-weight: 500; }
 .imported-portfolio { position: relative; min-width: 0; padding: 16px; border: 1px solid var(--hairline-strong); border-radius: 12px; background: var(--surface-1); }
-.imported-portfolio-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-height: 44px; padding-right: 32px; }
+.imported-portfolio-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; min-height: 44px; padding-right: 32px; }
 .imported-portfolio-head > .action-icon { flex: none; width: 20px; height: 20px; color: var(--ink-subtle); }
 .imported-portfolio-copy { display: contents; }
 .imported-portfolio-copy h3 { margin: 0; color: var(--ink); font-size: 16px; font-weight: 550; white-space: nowrap; }
 .imported-portfolio-copy > span { color: var(--ink-subtle); font-size: 16px; white-space: nowrap; }
 .imported-portfolio-copy strong { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .imported-portfolio-date { display: inline-flex; align-items: baseline; gap: 6px; margin: 0; color: var(--ink-subtle); font-size: 16px; white-space: nowrap; }
-.imported-portfolio-date::before { content: "·"; margin-right: 6px; color: var(--ink-faint); }
 .imported-portfolio-date > span { color: var(--ink); font-weight: 500; }
 .imported-portfolio-head > .import-health { margin-left: auto; }
 .imported-portfolio .import-health--label { font-size: 14px; }
@@ -148,7 +147,7 @@
 .folio-facts dt { color: var(--ink-subtle); font-size: 16px; }
 .folio-facts dd { margin: 0; color: var(--ink-muted); font-size: 16px; overflow-wrap: anywhere; }
 .settings-page .folio-review-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 0; }
-.settings-page .folio-review-actions .btn { border-radius: 6px; min-height: 34px; padding-inline: 12px; font-size: 16px; }
+.settings-page .folio-review-actions .btn { border-radius: 999px; min-height: 34px; padding-inline: 12px; font-size: 16px; }
 .settings-page .folio-review-actions .folio-unchanged { gap: 8px; color: var(--ink-muted); border-color: var(--hairline-strong); background: var(--surface-1); font-weight: 400; }
 .folio-unchanged > .action-icon { width: 14px; height: 14px; flex: none; color: var(--ink-subtle); }
 @media (hover: hover) and (pointer: fine) { .settings-page .folio-review-actions .folio-unchanged:hover:not(:disabled) { color: var(--ink); border-color: var(--primary-hover); background: color-mix(in srgb, var(--primary) 5%, var(--surface-1)); } }
@@ -195,7 +194,7 @@
 .instrument-review .btn[aria-busy='true'] { color: var(--primary-hover); border-color: var(--primary-hover); background: color-mix(in srgb, var(--primary) 8%, var(--surface-1)); }
 [data-mode='light'] .instrument-review .btn[aria-busy='true'] { color: var(--primary-action); border-color: var(--primary-action); }
 .listing-review .instrument-review-item .sym { color: var(--ink); font: 550 16px/1.5 var(--font-body); }
-.listing-review .instrument-review-item .btn { border-radius: 6px; }
+.listing-review .instrument-review-item .btn { border-radius: 999px; }
 .settings-section,
 .settings-data { min-width: 0; }
 .settings-detail-head { margin-bottom: 10px; }
@@ -261,10 +260,11 @@
   .imported-portfolio-copy h3 { flex: 1 0 calc(100% - 32px); }
   .imported-portfolio-head > .import-health { margin-left: 0; }
   .import-data-help { top: 5px; }
-  .imported-portfolio-date::before { content: none; }
   .listing-item-header { flex-wrap: wrap; }
   .listing-item-header > .sym { flex: 1 0 100%; white-space: normal; overflow-wrap: anywhere; }
-  .folio-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+  .folio-facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .folio-facts > div { grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 16px; }
+  .folio-facts dd { text-align: right; }
   .settings-page .holdings-manage .folio-row { position: relative; grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .folio-document { display: none; }
   .settings-page .folio-review-actions .btn, .settings-page .holdings-manage .btn-remove--label { min-height: 44px; }

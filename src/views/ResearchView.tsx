@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import type { Mode, Position } from '../types'
 import type { View } from '../useStore'
 import { useStore } from '../useStore'
-import { assetTypeLabel, instrumentLabel } from '../instruments'
+import { assetTypeLabel, instrumentLabel, shortHoldingNames } from '../instruments'
 import { marketLinks, researchSource, reviewQuestions, type ResearchLink } from '../research'
 import { monogramTile } from '../logos'
 import { privateValue, visibleQuotes } from '../privacy'
@@ -42,6 +42,7 @@ export function ResearchView({ onRequestImport, onGoTo, active = true, onUrlChan
   const rows = useMemo(() => positions.map((position) => ({ position, value: effectivePrice(position, quotes) == null ? null : positionValue(position, quotes) })), [positions, quotes])
   const groups = useMemo(() => [...new Set(positions.map(groupLabel))].sort(), [positions])
   const singleCurrency = new Set(positions.map((position) => position.currency || 'INR')).size === 1
+  const displayName = useMemo(() => shortHoldingNames(positions.map((position) => position.name || position.ticker)), [positions])
   const filtered = useMemo(() => {
     const query = navigation.query.trim().toLowerCase()
     return rows.filter(({ position }) => (!query || `${position.name} ${position.ticker} ${position.isin || ''} ${groupLabel(position)}`.toLowerCase().includes(query)) && (navigation.asset === 'all' || position.type === navigation.asset) && (navigation.group === 'all' || groupLabel(position) === navigation.group))
@@ -107,10 +108,10 @@ export function ResearchView({ onRequestImport, onGoTo, active = true, onUrlChan
     </div>
     <div className="rd-workspace">
       <aside className="rd-list-panel" aria-label="Research holdings">
-        <div className="rd-list-head"><strong>Your investments</strong><span>{noMatches ? 'No matches' : mask(`${visibleRows.length} of ${filtered.length} shown`)}</span></div>
+        <div className="rd-list-head"><strong>Your investments</strong><span>{noMatches ? 'No matches' : mask(`${visibleRows.length} of ${filtered.length}`)}</span></div>
         <div className="rd-holding-list" ref={listRef}>
           {visibleRows.map(({ position }) => <button type="button" className="rd-holding" key={position.id} data-holding-id={position.id} aria-current={selected?.id === position.id ? 'true' : undefined} onClick={() => openHolding(position)}>
-            <Avatar position={position} mode={settings.mode} hidden={hide} /><span className="rd-holding-copy"><strong>{mask(position.name || position.ticker)}</strong><span>{mask(position.type === 'mutual-fund' ? position.category || 'Mutual fund' : `${instrumentLabel(position)} · ${position.exchange || 'NSE'} · ${assetTypeLabel(position.type)}`)}</span></span><span className="rd-row-arrow" aria-hidden="true">›</span>
+            <Avatar position={position} mode={settings.mode} hidden={hide} /><span className="rd-holding-copy"><strong title={mask(position.name || position.ticker)}>{mask(displayName(position.name || position.ticker))}</strong><span>{mask(position.type === 'mutual-fund' ? position.category || 'Mutual fund' : `${instrumentLabel(position)} · ${position.exchange || 'NSE'} · ${assetTypeLabel(position.type)}`)}</span></span><span className="rd-row-arrow" aria-hidden="true">›</span>
           </button>)}
           {!visibleRows.length && <div className="rd-list-empty">
             <strong>{searchText && !hide ? <>No holdings match “{searchText}”</> : 'No holdings match these filters'}</strong>
@@ -140,7 +141,7 @@ export function ResearchView({ onRequestImport, onGoTo, active = true, onUrlChan
             </>}
             {navigation.tab === 'sources' && <section className="rd-section"><div className="rd-section-head"><div><h3>Read at the source</h3><p>{selected.type === 'mutual-fund' ? 'Confirm that the scheme, plan and option match your holding.' : 'Confirm the listing and reporting period before using a figure.'}</p></div></div><SourceList links={links} hidden={hide} /><p className="rd-callout">Search links help you locate a matching document. They do not verify the destination or its data. Company facts are provided by those sources.</p><p className="rd-footnote">Opening a link shares its investment query with the destination. Background lookups are {settings.allowExternalData ? 'enabled' : 'off'}.</p></section>}
           </div>
-          {onGoTo && <footer className="rd-dossier-foot"><div className="rd-foot-actions"><button type="button" className="btn btn--secondary" onClick={() => onGoTo('holdings', selected)}><ActionIcon name="activity" />Related news</button><button type="button" className="workspace-action" onClick={() => onGoTo('insights')}><ActionIcon name="insights" />Portfolio insights</button></div></footer>}
+          {onGoTo && <footer className="rd-dossier-foot"><div className="rd-foot-actions"><button type="button" className="btn btn--secondary" onClick={() => onGoTo('holdings', selected)}><ActionIcon name="activity" />Related news</button><button type="button" className="btn btn--secondary" onClick={() => onGoTo('insights')}><ActionIcon name="insights" />Portfolio insights</button></div></footer>}
         </>}
       </article>
     </div>

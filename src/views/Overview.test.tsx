@@ -205,12 +205,12 @@ describe('overview valuation and visible work', () => {
       expect(snapshot.pnl).toBe(99_980)
       expect(container.querySelectorAll('.ticker-item')).toHaveLength(2)
       expect(state.format.mock.calls.length).toBeLessThan(1500)
-      expect(container.querySelectorAll('.panel--ledger tbody > tr')).toHaveLength(25)
+      expect(container.querySelectorAll('.panel--ledger tbody > tr')).toHaveLength(10)
       const pager = container.querySelector('[aria-label="Ledger pages"]')!
-      expect(pager.textContent).toContain('1–25 / 5000')
+      expect(pager.textContent).toContain('1–10 / 5000')
       await act(async () => [...pager.querySelectorAll('button')].find((button) => button.textContent === 'Next')!.click())
-      expect(pager.textContent).toContain('26–50 / 5000')
-      expect(container.querySelector('.panel--ledger tbody')?.textContent).toContain('HOLD25')
+      expect(pager.textContent).toContain('11–20 / 5000')
+      expect(container.querySelector('.panel--ledger tbody')?.textContent).toContain('HOLD19')
     } finally { await act(async () => root.unmount()) }
   })
 
@@ -247,8 +247,10 @@ describe('overview valuation and visible work', () => {
       expect(container.querySelector('.daily-brief, .performer-half, .score-move')).toBeNull()
       await act(async () => session.querySelector<HTMLButtonElement>('button')!.click())
       expect(onGoTo).toHaveBeenCalledExactlyOnceWith('insights')
-      const orderedPanels = [...container.querySelectorAll('.span-grid > *')].map((node) => node.classList.contains('panel--ledger') ? 'ledger' : 'portfolio')
-      expect(orderedPanels).toEqual(['ledger', 'portfolio'])
+      // Holdings grow with every import, so nothing may share their row; only the two fixed-height panels are paired.
+      const sections = [...container.querySelectorAll('.overview-body > *')]
+      expect(sections.map((node) => node.className)).toEqual(['panel panel--ledger', 'overview-pair'])
+      expect([...sections[1].children].map((node) => node.className)).toEqual(['panel panel--portfolio', 'panel panel--mood'])
       const portfolioPanel = container.querySelector('.panel--portfolio')!
       expect(portfolioPanel.querySelector('.portfolio-performance')).not.toBeNull()
       expect(portfolioPanel.querySelector('.portfolio-allocation')).toBeNull()

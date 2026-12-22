@@ -47,7 +47,8 @@ interface InteractiveTrendChartProps {
   rows: TrendRow[]
   lines: TrendLine[]
   valueFormatter: (value: number) => string
-  axisFormatter?: (value: number) => string
+  /** `step` is the gap between grid lines, so labels can carry enough decimals to differ. */
+  axisFormatter?: (value: number, step: number) => string
   differenceFormatter?: (value: number) => string
   differenceLabel?: string
   yAxisLabel: string
@@ -93,7 +94,7 @@ function niceStep(range: number, targetTicks = 4): number {
   return step * magnitude
 }
 
-function yDomain(values: number[], includeZero: boolean): { min: number; max: number; ticks: number[] } {
+function yDomain(values: number[], includeZero: boolean): { min: number; max: number; ticks: number[]; step: number } {
   let minimum = values.length ? Math.min(...values) : 0
   let maximum = values.length ? Math.max(...values) : 1
   if (includeZero) {
@@ -110,7 +111,7 @@ function yDomain(values: number[], includeZero: boolean): { min: number; max: nu
   const niceMax = Math.ceil(maximum / step) * step
   const ticks: number[] = []
   for (let tick = niceMin; tick <= niceMax + step / 2 && ticks.length < 7; tick += step) ticks.push(Number(tick.toPrecision(12)))
-  return { min: niceMin, max: niceMax, ticks }
+  return { min: niceMin, max: niceMax, ticks, step }
 }
 
 function tickIndices(length: number, maximum = 5): number[] {
@@ -189,13 +190,13 @@ export function InteractiveTrendChart({
     () => yDomain([...values, ...markers.filter((marker) => Number.isFinite(marker.at) && Number.isFinite(marker.value)).map((marker) => marker.value), ...references.map((line) => line.value)], includeZero),
     [values, markers, references, includeZero],
   )
-  const labels = useMemo(() => domain.ticks.map(axisFormatter), [domain, axisFormatter])
+  const labels = useMemo(() => domain.ticks.map((tick) => axisFormatter(tick, domain.step)), [domain, axisFormatter])
   const isPriceChart = appearance === 'price'
   const isRightScaleChart = isPriceChart || appearance === 'insight'
   const axisWidth = clamp(Math.max(...labels.map((label) => label.length), yAxisLabel.length) * 6.6 + 22, 68, 132)
   const plotLeft = isRightScaleChart ? 22 : axisWidth
   const plotRight = isRightScaleChart ? Math.max(PLOT_RIGHT, axisWidth + 8) : PLOT_RIGHT
-  const plotWidth = chartWidth - plotLeft - plotRight
+  const plotWidth = Math.max(0, chartWidth - plotLeft - plotRight)
   const plotHeight = chartHeight - PLOT_TOP - PLOT_BOTTOM
   const preferredViewport = createChartViewport(chartRows.length, fitAll ? Math.max(chartRows.length, 1) : undefined)
   const visiblePointCount = preferredViewport.count
@@ -459,7 +460,7 @@ export function InteractiveTrendChart({
         </div> : comparisonMarker ? <span className="interactive-trend-compare-prompt">Select another point on the chart</span> : markers.some((marker) => marker.comparable) ? <span className="interactive-trend-compare-prompt">{isPriceChart ? 'Select buy point to compare' : 'Select the purchase marker to compare'}</span> : null}
       </div>
       <div className="interactive-trend-toolbar-tools">
-        {isRightScaleChart && visibleRows.length > 1 && <span className="interactive-trend-period">{DATE_FORMATTER.format(new Date(visibleFirstAt))} - {DATE_FORMATTER.format(new Date(visibleLastAt))}</span>}
+        {isRightScaleChart && visibleRows.length > 1 && <span className="interactive-trend-period">{DATE_FORMATTER.format(new Date(visibleFirstAt))} – {DATE_FORMATTER.format(new Date(visibleLastAt))}</span>}
         {hasHistoryToPan && <div className="interactive-trend-navigation">
           <span className="interactive-trend-pan-hint">Drag to explore</span>
           <button
@@ -541,7 +542,7 @@ export function InteractiveTrendChart({
       </g>
       {references.map((line) => {
         const label = `${line.label} ${valueFormatter(line.value)}`
-        const width = Math.min(plotWidth - 8, Math.max(100, label.length * 6.4 + 22))
+        const width = clamp(label.length * 6.8 + 34, 0, Math.max(0, plotWidth - 8))
         const y = clamp(yAt(line.value) - 30, PLOT_TOP + 2, PLOT_TOP + plotHeight - 26)
         return <g key={`${line.label}-${line.value}`} className="interactive-trend-reference-label" pointerEvents="none">
           <title>{`${line.label}: ${valueFormatter(line.value)}`}</title>

@@ -10,12 +10,12 @@ import './landing.css'
 type Shot = { src: string; width: number; height: number; alt: string }
 
 const SHOTS = {
-  overview: { src: overviewShot, width: 2288, height: 1000, alt: 'Overview with the holdings ledger and a portfolio performance chart' },
-  comparison: { src: comparisonShot, width: 2288, height: 1192, alt: 'Market comparison of a sample portfolio against NIFTY 50' },
-  exposure: { src: exposureShot, width: 2288, height: 660, alt: 'Allocation treemap and sector exposure mix' },
-  monitor: { src: monitorShot, width: 1452, height: 2000, alt: 'Monitor with market news and the economic calendar' },
-  settings: { src: settingsShot, width: 1464, height: 1096, alt: 'Settings with imported portfolio, listing review and recurring SIPs' },
-  highlights: { src: highlightsShot, width: 1170, height: 2532, alt: 'Portfolio highlights story on a phone' },
+  overview: { src: overviewShot, width: 2880, height: 1888, alt: 'Overview with today’s move, two market indices, a portfolio performance chart and market mood' },
+  comparison: { src: comparisonShot, width: 1568, height: 1228, alt: 'Market comparison: a sample portfolio 4.9 points ahead of NIFTY 50 over one year' },
+  exposure: { src: exposureShot, width: 1328, height: 626, alt: 'Exposure mix by sector, with weights and values' },
+  monitor: { src: monitorShot, width: 1308, height: 1990, alt: 'Monitor with market news and the economic calendar' },
+  settings: { src: settingsShot, width: 1520, height: 1128, alt: 'Settings with the imported portfolio, listing and scheme review, and recurring SIPs' },
+  highlights: { src: highlightsShot, width: 1170, height: 2532, alt: 'Portfolio highlights on a phone: your holdings gained more than NIFTY 50 this month' },
 } satisfies Record<string, Shot>
 
 const FEATURES: { id: string; kicker: string; title: string; body: string; points: string[]; shot: Shot; tall?: boolean }[] = [
@@ -27,13 +27,13 @@ const FEATURES: { id: string; kicker: string; title: string; body: string; point
   },
   {
     id: 'exposure', kicker: 'Exposure', title: 'See where your money actually sits.',
-    body: 'A treemap of every holding, sector and market-cap mix, and an allocation donut you can split by equity and mutual funds.',
-    points: ['Largest positions at a glance', 'Sector and market-cap breakdown', 'Funds and stocks side by side'],
+    body: 'Every sector and category with its share and rupee value, the same money split by company size, and a portfolio map in your highlights.',
+    points: ['Sector weights and values', 'Large, mid and small-cap split', 'Funds and stocks side by side'],
     shot: SHOTS.exposure,
   },
   {
     id: 'monitor', kicker: 'Monitor', title: 'The news and dates that move your holdings.',
-    body: 'Market headlines, NSE IPOs, an economic calendar and company updates, in one place, plus watch rules that ping you when a price crosses your line.',
+    body: 'Market headlines, NSE IPOs, an economic calendar and company updates, in one place, plus watch rules that flag when a price crosses your line.',
     points: ['RBI, GDP, CPI and FOMC dates', 'Open, upcoming and recent IPOs', 'Price and daily-move watch rules'],
     shot: SHOTS.monitor, tall: true,
   },
@@ -124,7 +124,7 @@ export function LandingPage() {
               <p className="lp-kicker">Highlights</p>
               <h2>Your week, told in a few slides.</h2>
               <p>Weekly and monthly recaps of your portfolio and the market: what lifted it, what dragged it and how NIFTY 50 did over the same days.</p>
-              <ul><li>Portfolio, weekly and monthly editions</li><li>Top and worst holding by rupee impact</li><li>Built for a phone screen</li></ul>
+              <ul><li>Portfolio, weekly and monthly editions</li><li>Best and worst holding by price move</li><li>Built for a phone screen</li></ul>
             </div>
             <Phone shot={SHOTS.highlights} />
           </article>

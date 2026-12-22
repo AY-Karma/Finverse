@@ -8,8 +8,13 @@ import { numberFormatter } from '../formatters'
 
 type Scope = 'all' | 'equity' | 'mutual'
 const PERFORMANCE_LINES = [{ key: 'value', label: 'Portfolio value', color: 'var(--chart-value)' }, { key: 'invested', label: 'Invested capital', color: 'var(--chart-invested)', dashed: true }]
-const AXIS_CURRENCY = numberFormatter({ style: 'currency', currency: 'INR', notation: 'compact', maximumFractionDigits: 1 })
-const axisValue = (amount: number) => AXIS_CURRENCY.format(amount)
+const AXIS_CURRENCY = [0, 1, 2, 3].map((digits) => numberFormatter({ style: 'currency', currency: 'INR', notation: 'compact', minimumFractionDigits: digits, maximumFractionDigits: digits }))
+/** Axis amount with just enough decimals that neighbouring grid lines never share a label. */
+function axisValue(amount: number, step: number) {
+  const size = Math.abs(amount), unit = size >= 1e7 ? 1e7 : size >= 1e5 ? 1e5 : size >= 1e3 ? 1e3 : 1
+  const digits = amount === 0 ? 0 : [0, 1, 2].find((count) => Math.abs(step / unit * 10 ** count - Math.round(step / unit * 10 ** count)) < 1e-6) ?? 3
+  return AXIS_CURRENCY[digits].format(amount)
+}
 
 export function PortfolioPerformance({ scope = 'all' }: { scope?: Scope }) {
   const { snapshot, settings } = useStore()

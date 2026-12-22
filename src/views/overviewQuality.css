@@ -17,11 +17,34 @@
 
 .ledger-table-scroll { min-width: 0; overflow-x: auto; container-type: inline-size; scrollbar-width: thin; scrollbar-color: var(--hairline-strong) transparent; }
 /* Fund details stay within the visible ledger width so long scheme names wrap instead of scrolling out of view. */
+/* The details box is as wide as the visible table, so its cell adds no padding that would widen the columns. */
+.ledger-table-scroll .trow--nested > td { padding: 0; }
 .trow--nested .ledger-fund-detail { position: sticky; left: 0; box-sizing: border-box; width: 100cqi; white-space: normal; }
 .ledger-table-scroll:focus-visible { outline: 2px solid var(--primary-focus); outline-offset: 2px; }
 .ledger-table-scroll > .table--ledger { min-width: 660px; table-layout: auto; }
 .ledger-table-scroll > .table--ledger > tbody > tr > td { font-size: 14px; white-space: nowrap; }
-.ledger-table-scroll .ledger-symbol-name { max-width: 180px; }
+.ledger-table-scroll > .table--ledger > tbody > tr > td.sym { max-width: 340px; }
+/* On a narrow tablet the average buy price gives way, so value and P&L always stay in view without sideways scrolling. */
+@container (max-width: 640px) {
+  .ledger-table-scroll > .table--ledger { min-width: 0; }
+  .ledger-table-scroll > .table--ledger > thead > tr > :nth-child(3),
+  .ledger-table-scroll > .table--ledger > tbody > tr:not(.trow--nested) > :nth-child(3) { display: none; }
+  .ledger-table-scroll > .table--ledger > tbody > tr > td.sym { max-width: 170px; }
+}
+/* Funds follow the stock ledger: one-line rows, figures on the right. The folio is also in each fund's details. */
+.ledger-table-scroll > .table--funds > tbody > tr:not(.trow--nested) > td { white-space: nowrap; }
+.ledger-table-scroll > .table--funds > thead > tr > th:not(:first-child),
+.ledger-table-scroll > .table--funds > tbody > tr:not(.trow--nested) > td:not(:first-child) { text-align: right; }
+.ledger-table-scroll > .table--funds .fund-folio { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+@container (max-width: 860px) {
+  .ledger-table-scroll > .table--funds .fund-folio { display: none; }
+}
+@container (max-width: 640px) {
+  .ledger-table-scroll > .table--funds > thead > tr > :nth-child(2),
+  .ledger-table-scroll > .table--funds > tbody > tr:not(.trow--nested) > :nth-child(2) { display: none; }
+  .ledger-table-scroll > .table--funds .fund-xirr { display: none; }
+  .ledger-table-scroll > .table--funds .mf-name { max-width: 180px; }
+}
 .panel--ledger { align-self: start; padding-bottom: 16px; overflow: visible; }
 .ledger-empty { display: grid; justify-items: start; gap: 12px; padding: 24px 16px; color: var(--ink-muted); font-size: 14px; }
 .ledger-empty p { margin: 0; }
@@ -39,7 +62,7 @@
 .ledger-sort-menu .benchmark-menu-group + .benchmark-menu-group { border-top: 1px solid var(--hairline); padding-top: 4px; }
 .ledger-sort-menu .benchmark-menu-group > span { padding: 8px 10px 4px; color: var(--ink-subtle); font: 500 13px/1.4 var(--font-body); letter-spacing: 0; text-transform: none; }
 .ledger-sort-menu .benchmark-menu-group button { gap: 8px; min-height: 40px; padding: 9px 10px; border-radius: 7px; color: var(--ink); font: 400 14px/1.4 var(--font-body); }
-.ledger-sort-menu .benchmark-menu-group button.is-selected { background: color-mix(in srgb, var(--primary) 10%, var(--surface-1)); color: var(--ink); }
+.ledger-sort-menu .benchmark-menu-group button.is-selected { background: var(--surface-3); color: var(--ink); }
 .ledger-sort-menu .benchmark-menu-group button:focus-visible { outline: 2px solid var(--primary-focus); outline-offset: -2px; background: var(--surface-2); }
 .ledger-sort-check { flex: none; width: 16px; height: 16px; visibility: hidden; fill: none; stroke: var(--primary-hover); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .is-selected > .ledger-sort-check { visibility: visible; }
@@ -87,19 +110,20 @@
   background: var(--surface-1);
 }
 .scoreboard--session-only { grid-template-columns: minmax(0, 1fr); border: 0; border-right: 1px solid var(--hairline); border-radius: 0; background: transparent; }
-.scoreboard--session-only .score { padding: 16px 12px; }
+.scoreboard--session-only .score { justify-content: flex-start; padding: 16px 12px; }
 .scoreboard--session-only .score-value { margin-top: 8px; font-size: 22px; white-space: nowrap; overflow-wrap: normal; }
 .scoreboard--session-only .score-foot { font-size: 13px; }
 .session-scope-short { display: none; }
 .overview-market-strip .ticker-wrap { display: grid; grid-column: span 2; border: 0; border-radius: 0; background: transparent; }
-.overview-market-strip .ticker { height: 100%; grid-template-rows: auto auto; row-gap: 8px; align-items: stretch; padding: 0; }
+/* All three columns start on one line; the change sits below the value as smaller, secondary text. */
+.overview-market-strip .ticker { height: 100%; grid-template-rows: auto 1fr; row-gap: 8px; align-items: stretch; padding: 0; }
 .overview-market-strip .ticker-item { display: grid; grid-row: 1 / 3; grid-template-rows: subgrid; justify-items: center; gap: 8px; padding: 16px 12px; font-family: var(--font-body); }
-.overview-market-strip .ticker-sym { align-self: center; max-width: 100%; color: var(--ink); font-size: 14px; line-height: 1.4; white-space: normal; text-wrap: balance; }
+.overview-market-strip .ticker-sym { align-self: start; max-width: 100%; color: var(--ink); font-size: 14px; line-height: 1.4; white-space: normal; text-wrap: balance; }
 .overview-market-strip .ticker-quote { align-self: start; }
 .overview-market-strip .ticker-val,
 .overview-market-strip .ticker-delta { font-size: 22px; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .overview-market-strip .ticker-val { color: var(--ink); white-space: nowrap; }
-.overview-market-strip .ticker-delta { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; max-width: 100%; overflow-wrap: normal; }
+.overview-market-strip .ticker-delta { display: flex; flex-wrap: wrap; font-size: 15px; justify-content: center; gap: 4px 6px; max-width: 100%; overflow-wrap: normal; }
 .overview-market-strip .ticker-delta > span { white-space: nowrap; }
 .overview-market-strip .ticker-status { font-size: 13px; }
 
@@ -132,7 +156,7 @@
   .overview-market-strip .ticker-sym { align-self: start; }
   /* The page range lines up with the list below it, and the arrows with the right edge. */
   :root .main .panel--ledger .ledger-toolbar-pages { justify-self: stretch; justify-content: space-between; margin: 0 -14px -8px 0; padding: 0; }
-  .ledger-mobile-last-trade .ltp-arrow { font-size: 10px; }
+  .ledger-mobile-last-trade .ltp-arrow { font-size: 12px; }
   .ledger-table-scroll { display: none; }
   .ledger-mobile-row { grid-template-columns: minmax(0, 1fr) max-content; gap: 12px; padding: 12px 14px; }
   .ledger-mobile-value { overflow: visible; text-overflow: clip; font-size: 15px; letter-spacing: 0; }
@@ -156,13 +180,16 @@
   .ledger-mobile-detail strong { font-size: 14px; }
   .ledger-mobile-detail strong { overflow-wrap: normal; white-space: nowrap; }
   .ledger-mobile-detail-wide > strong { white-space: normal; overflow-wrap: break-word; }
-  .span-grid > .panel--portfolio { order: 1; }
 }
 @media (max-width: 480px) {
   /* A short coverage note stays on one line, so it never makes the index columns taller. */
   .session-coverage { position: relative; white-space: nowrap; }
   .session-scope-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .session-scope-short { display: inline; }
+}
+@media (max-width: 430px) {
+  /* Both indices always break the same way, so the two columns match whatever the digits. */
+  .overview-market-strip .ticker-delta { flex-direction: column; align-items: center; }
 }
 @media (max-width: 380px) {
   .ledger-head .scope-btn { padding-inline: 8px; white-space: nowrap; }

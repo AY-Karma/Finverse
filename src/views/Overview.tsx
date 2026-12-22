@@ -3,11 +3,11 @@ import { PullToRefresh } from './PullToRefresh'
 import { combinedPositionMembers, computePortfolioStats, effectivePrice as livePriceOf, formatCurrency, formatPercent, gainTone, hasSupportedValuationCurrency, isLiveQuote, positionPnl, positionPnlPct, positionValue, quoteKey, signedCurrency } from '../valuation'
 import { useStore } from '../useStore'
 import { dateFormatter, numberFormatter } from '../formatters'
-import { useResponsiveLayout } from '../useMediaQuery'
+import { useMediaQuery, useResponsiveLayout } from '../useMediaQuery'
 import { privateValue } from '../privacy'
 import { portfolioDataLabels } from '../portfolioDataLabels'
 import { investmentWorkspace } from '../investmentWorkspace'
-import { hasVerifiedNsePricing, needsInstrumentReview } from '../instruments'
+import { hasVerifiedNsePricing, needsInstrumentReview, shortHoldingNames } from '../instruments'
 import { getFolioFreshness } from '../importFreshness'
 import type { LiveQuote, Position } from '../types'
 import { sipEntriesForFund, type SipEntry } from '../sipHoldings'
@@ -23,10 +23,12 @@ import { OverviewNotifications } from './OverviewNotifications'
 import './overviewQuality.css'
 const PortfolioPerformance = lazy(() => import('./PortfolioPerformance').then((module) => ({ default: module.PortfolioPerformance })))
 
-const LEDGER_PAGE_SIZE = 25
+const LEDGER_PAGE_SIZE = 10
 const EMPTY_QUOTES: Record<string, LiveQuote> = {}
 // Matches the breakpoint in overviewQuality.css that swaps the ledger table for the mobile list.
 const NARROW_LEDGER = '(max-width: 768px)'
+/** Wide enough for the performance chart and market mood to share one row above the holdings. */
+const CHARTS_FIRST = '(min-width: 1200px)'
 const SESSION_DATE_FORMAT = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
 function formatCost(value: number, supported: boolean): string {
   return supported ? formatCurrency(value) : 'Unavailable'
@@ -166,6 +168,7 @@ interface LedgerRow {
 
 export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo: (view: View, anchor?: string) => void; onRequestImport: () => void; highlightsEntry?: ReactNode }) {
   const { positions, rawPositions, settings, refreshNow, snapshot, marketDataResult } = useStore()
+  const chartsFirst = useMediaQuery(CHARTS_FIRST)
   const layout = useResponsiveLayout(NARROW_LEDGER)
   const [scope, setScope] = useState<Scope>('all')
   const [sort, setSort] = useState<{ field: SortField; dir: SortDir } | null>(null)
@@ -284,6 +287,7 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
     [scopePositions, live],
   )
 
+  const displayName = useMemo(() => shortHoldingNames(ledgerRows.map((row) => row.symbol)), [ledgerRows])
   const sortedRows = useMemo(() => {
     if (!sort) return ledgerRows
     const dir = sort.dir === 'asc' ? 1 : -1
@@ -376,6 +380,141 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
 
   const reviewChevron = <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5" /></svg>
 
+  // Holdings grow with every import, so they always take a full row of their own. Only the two panels whose
+  // height never depends on the portfolio sit side by side.
+  const holdings = (
+        <div key="holdings" className="panel panel--ledger">
+          {scopePositions.length === 0 ? <>{renderLedgerHeader()}<div className="ledger-empty">
+            <p>No {scope === 'mutual' ? 'mutual funds' : 'equity holdings'} in this portfolio.</p>
+            <button className="btn btn--secondary" type="button" onClick={() => setScope('all')}>Show all holdings</button>
+          </div></> : scope === 'mutual' ? (
+            <MFLedger
+              rows={scopePositions}
+              membersOf={combinedMembers}
+              hideValues={hideValues}
+              live={live}
+              renderHeader={renderLedgerHeader}
+              summary={mfSummary && (
+                <div className="mf-summary">
+                  <div className="mf-sum-item">
+                    <span className="mf-sum-label">Total Investments</span>
+                    <span className="mf-sum-value">{mask(formatCurrency(mfSummary.invested))}</span>
+                  </div>
+                  <div className="mf-sum-item">
+                    <span className="mf-sum-label">Portfolio Value</span>
+                    <span className="mf-sum-value">{mask(mfSummary.pricedCount ? formatCurrency(mfSummary.currentValue) : 'Unpriced')}</span>
+                  </div>
+                  <div className="mf-sum-item">
+                    <span className="mf-sum-label">Profit / Loss</span>
+                    <span className={`mf-sum-value ${gainTone(mfSummary.pnl)}`}>
+                      {mask(mfSummary.pricedCount ? formatCurrency(mfSummary.pnl) : 'Unpriced')}
+                    </span>
+                  </div>
+                  <div className="mf-sum-item">
+                    <span className="mf-sum-label">P/L %</span>
+                    <span className={`mf-sum-value ${gainTone(mfSummary.pnl)}`}>
+                      {mfSummary.pricedCount > 0 ? mask(formatPercent(mfSummary.pnlPct)) : '—'}
+                    </span>
+                  </div>
+                </div>
+              )}
+            />
+          ) : (
+            <>
+            {renderLedgerHeader(<LedgerToolbar label="Sort holdings" groups={EQUITY_SORT_GROUPS}
+                value={sort ? `${sort.field}-${sort.dir}` : 'default'}
+                onSort={(value) => {
+                  if (value === 'default') setSort(null)
+                  else {
+                    const [field, dir] = value.split('-') as [SortField, SortDir]
+                    setSort({ field, dir })
+                  }
+                }}
+                page={ledgerPage} total={sortedRows.length} onPage={setLedgerPage} pagesLabel="Ledger pages" />)}
+            {layout.wide && <div className="ledger-table-scroll" tabIndex={0} role="region" aria-label="Holdings ledger">
+            <table className="table table--ledger">
+              <thead>
+                <tr>
+                  {renderHeader('symbol', 'Symbol')}
+                  {renderHeader('qty', 'Qty')}
+                  {renderHeader('buy', 'Buy')}
+                  {renderHeader('ltp', 'Last Trade')}
+                  {renderHeader('value', 'Value')}
+                  {renderHeader('pnl', 'P&L')}
+                </tr>
+              </thead>
+              <tbody>
+                {visibleLedgerRows.map((r) => {
+                  const pnlTone = gainTone(r.pnl)
+                  const fund = r.position.type === 'mutual-fund'
+                  const open = fund && expandedFundId === r.id
+                  return (
+                    <Fragment key={r.id}>
+                    <tr className={open ? 'trow--open' : undefined}>
+                      <td className="sym" title={mask(r.symbol)}>
+                        {fund && <button className={`ledger-caret${open ? ' ledger-caret--open' : ''}`} type="button" aria-label={`Show details for ${mask(r.symbol)}`} aria-expanded={open} onClick={() => setExpandedFundId(open ? null : r.id)}>▾</button>}
+                        <span className="ledger-symbol-name">{mask(displayName(r.symbol))}</span>
+                      </td>
+                      <td>{mask(fmtUnits(r.qty))}{r.position.sipEstimate && !hideValues && <SipEstimateMarker fund={r.position} />}</td>
+                      <td>{mask(formatCost(r.buy, r.costSupported))}</td>
+                      <td>
+                        <LastTrade price={r.ltp} dayMove={r.dayMove} hideValues={hideValues} imported={r.importedPrice} quiet={fund} />
+                      </td>
+                      <td>{mask(r.ltp == null ? 'Unpriced' : formatCurrency(r.value))}</td>
+                      <td className={r.pnl != null ? pnlTone : 'muted'}>
+                        {r.pnl != null ? mask(signedCurrency(r.pnl)) : '—'}
+                      </td>
+                    </tr>
+                    {open && <tr className="trow--nested"><td colSpan={6}><FundDetails fund={r.position} members={combinedMembers.get(r.id) ?? []} live={live} hideValues={hideValues} /></td></tr>}
+                    </Fragment>
+                  )
+                })}
+              </tbody>
+            </table>
+            </div>}
+            {layout.narrow && <div className="ledger-mobile-list">
+              {visibleLedgerRows.map((row) => {
+                const pnlTone = gainTone(row.pnl)
+                const fund = row.position.type === 'mutual-fund'
+                const open = fund && expandedFundId === row.id
+                const Row = fund ? 'button' : 'div'
+                return (
+                  <div className="ledger-mobile-item" key={row.id}>
+                    <Row className={`ledger-mobile-row ledger-mobile-row--static${fund ? ' ledger-mobile-row--fund' : ''}`} {...(fund ? { type: 'button' as const, 'aria-expanded': open, onClick: () => setExpandedFundId(open ? null : row.id) } : {})}>
+                      <span className="ledger-mobile-primary">
+                        <span className="ledger-mobile-name" title={mask(row.symbol)}>{fund && <span className="ledger-fund-caret" aria-hidden="true">{open ? '▾' : '▸'}</span>}{mask(displayName(row.symbol))}</span>
+                        <span className="ledger-mobile-secondary ledger-mobile-meta">
+                          <span>Qty {mask(fmtUnits(row.qty))}{row.position.sipEstimate && !hideValues && <SipEstimateMarker fund={row.position} />}</span>
+                          <span className="ledger-mobile-last-trade"><span>{fund ? 'NAV' : 'LTP'}</span><LastTrade price={row.ltp} dayMove={row.dayMove} hideValues={hideValues} imported={row.importedPrice} quiet={fund} /></span>
+                        </span>
+                      </span>
+                      <span className="ledger-mobile-primary ledger-mobile-primary--right">
+                        <span className="ledger-mobile-value">{mask(row.ltp == null ? 'Unpriced' : formatCurrency(row.value))}{row.importedPrice && !hideValues && <span className="muted"> · Imported</span>}</span>
+                        <span className={`ledger-mobile-secondary ${hideValues ? '' : pnlTone}`}>
+                          {row.pnl == null ? 'P&L unavailable' : mask(signedCurrency(row.pnl))}
+                        </span>
+                      </span>
+                    </Row>
+                    {open && <FundDetails fund={row.position} members={combinedMembers.get(row.id) ?? []} live={live} hideValues={hideValues} />}
+                  </div>
+                )
+              })}
+            </div>}
+            </>
+          )}
+        </div>
+  )
+  const charts = (
+    <div key="charts" className="overview-pair">
+      <div className="panel panel--portfolio">
+        <Suspense fallback={<div className="portfolio-performance-placeholder" role="status">Preparing portfolio performance…</div>}>
+          <PortfolioPerformance scope={scope} />
+        </Suspense>
+      </div>
+      <div className="panel panel--mood"><MarketMoodSection enabled={settings.allowExternalData} /></div>
+    </div>
+  )
+
   return (
     <div className={hideValues ? 'peek' : undefined} style={{ display: 'contents' }}>
       <div className="page-head overview-head">
@@ -450,134 +589,8 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
         <MarketIndexTicker allowed={settings.allowExternalData} indexIds={settings.marketIndices} />
       </div>
 
-      <div className="span-grid">
-        <div className="panel panel--ledger">
-          {scopePositions.length === 0 ? <>{renderLedgerHeader()}<div className="ledger-empty">
-            <p>No {scope === 'mutual' ? 'mutual funds' : 'equity holdings'} in this portfolio.</p>
-            <button className="btn btn--secondary" type="button" onClick={() => setScope('all')}>Show all holdings</button>
-          </div></> : scope === 'mutual' ? (
-            <MFLedger
-              rows={scopePositions}
-              membersOf={combinedMembers}
-              hideValues={hideValues}
-              live={live}
-              renderHeader={renderLedgerHeader}
-              summary={mfSummary && (
-                <div className="mf-summary">
-                  <div className="mf-sum-item">
-                    <span className="mf-sum-label">Total Investments</span>
-                    <span className="mf-sum-value">{mask(formatCurrency(mfSummary.invested))}</span>
-                  </div>
-                  <div className="mf-sum-item">
-                    <span className="mf-sum-label">Portfolio Value</span>
-                    <span className="mf-sum-value">{mask(mfSummary.pricedCount ? formatCurrency(mfSummary.currentValue) : 'Unpriced')}</span>
-                  </div>
-                  <div className="mf-sum-item">
-                    <span className="mf-sum-label">Profit / Loss</span>
-                    <span className={`mf-sum-value ${gainTone(mfSummary.pnl)}`}>
-                      {mask(mfSummary.pricedCount ? formatCurrency(mfSummary.pnl) : 'Unpriced')}
-                    </span>
-                  </div>
-                  <div className="mf-sum-item">
-                    <span className="mf-sum-label">P/L %</span>
-                    <span className={`mf-sum-value ${gainTone(mfSummary.pnl)}`}>
-                      {mfSummary.pricedCount > 0 ? mask(formatPercent(mfSummary.pnlPct)) : '—'}
-                    </span>
-                  </div>
-                </div>
-              )}
-            />
-          ) : (
-            <>
-            {renderLedgerHeader(<LedgerToolbar label="Sort holdings" groups={EQUITY_SORT_GROUPS}
-                value={sort ? `${sort.field}-${sort.dir}` : 'default'}
-                onSort={(value) => {
-                  if (value === 'default') setSort(null)
-                  else {
-                    const [field, dir] = value.split('-') as [SortField, SortDir]
-                    setSort({ field, dir })
-                  }
-                }}
-                page={ledgerPage} total={sortedRows.length} onPage={setLedgerPage} pagesLabel="Ledger pages" />)}
-            {layout.wide && <div className="ledger-table-scroll" tabIndex={0} role="region" aria-label="Holdings ledger">
-            <table className="table table--ledger">
-              <thead>
-                <tr>
-                  {renderHeader('symbol', 'Symbol')}
-                  {renderHeader('qty', 'Qty')}
-                  {renderHeader('buy', 'Buy')}
-                  {renderHeader('ltp', 'Last Trade')}
-                  {renderHeader('value', 'Value')}
-                  {renderHeader('pnl', 'P&L')}
-                </tr>
-              </thead>
-              <tbody>
-                {visibleLedgerRows.map((r) => {
-                  const pnlTone = gainTone(r.pnl)
-                  const fund = r.position.type === 'mutual-fund'
-                  const open = fund && expandedFundId === r.id
-                  return (
-                    <Fragment key={r.id}>
-                    <tr className={open ? 'trow--open' : undefined}>
-                      <td className="sym" title={mask(r.symbol)}>
-                        {fund && <button className={`ledger-caret${open ? ' ledger-caret--open' : ''}`} type="button" aria-label={`Show details for ${mask(r.symbol)}`} aria-expanded={open} onClick={() => setExpandedFundId(open ? null : r.id)}>▾</button>}
-                        <span className="ledger-symbol-name">{mask(r.symbol)}</span>
-                      </td>
-                      <td>{mask(fmtUnits(r.qty))}{r.position.sipEstimate && !hideValues && <SipEstimateMarker fund={r.position} />}</td>
-                      <td>{mask(formatCost(r.buy, r.costSupported))}</td>
-                      <td>
-                        <LastTrade price={r.ltp} dayMove={r.dayMove} hideValues={hideValues} imported={r.importedPrice} />
-                      </td>
-                      <td>{mask(r.ltp == null ? 'Unpriced' : formatCurrency(r.value))}</td>
-                      <td className={r.pnl != null ? pnlTone : 'muted'}>
-                        {r.pnl != null ? mask(signedCurrency(r.pnl)) : '—'}
-                      </td>
-                    </tr>
-                    {open && <tr className="trow--nested"><td colSpan={6}><FundDetails fund={r.position} members={combinedMembers.get(r.id) ?? []} live={live} hideValues={hideValues} /></td></tr>}
-                    </Fragment>
-                  )
-                })}
-              </tbody>
-            </table>
-            </div>}
-            {layout.narrow && <div className="ledger-mobile-list">
-              {visibleLedgerRows.map((row) => {
-                const pnlTone = gainTone(row.pnl)
-                const fund = row.position.type === 'mutual-fund'
-                const open = fund && expandedFundId === row.id
-                const Row = fund ? 'button' : 'div'
-                return (
-                  <div className="ledger-mobile-item" key={row.id}>
-                    <Row className={`ledger-mobile-row ledger-mobile-row--static${fund ? ' ledger-mobile-row--fund' : ''}`} {...(fund ? { type: 'button' as const, 'aria-expanded': open, onClick: () => setExpandedFundId(open ? null : row.id) } : {})}>
-                      <span className="ledger-mobile-primary">
-                        <span className="ledger-mobile-name" title={mask(row.symbol)}>{fund && <span className="ledger-fund-caret" aria-hidden="true">{open ? '▾' : '▸'}</span>}{mask(row.symbol)}</span>
-                        <span className="ledger-mobile-secondary ledger-mobile-meta">
-                          <span>Qty {mask(fmtUnits(row.qty))}{row.position.sipEstimate && !hideValues && <SipEstimateMarker fund={row.position} />}</span>
-                          <span className="ledger-mobile-last-trade"><span>LTP</span><LastTrade price={row.ltp} dayMove={row.dayMove} hideValues={hideValues} imported={row.importedPrice} /></span>
-                        </span>
-                      </span>
-                      <span className="ledger-mobile-primary ledger-mobile-primary--right">
-                        <span className="ledger-mobile-value">{mask(row.ltp == null ? 'Unpriced' : formatCurrency(row.value))}{row.importedPrice && !hideValues && <span className="muted"> · Imported</span>}</span>
-                        <span className={`ledger-mobile-secondary ${hideValues ? '' : pnlTone}`}>
-                          {row.pnl == null ? 'P&L unavailable' : mask(signedCurrency(row.pnl))}
-                        </span>
-                      </span>
-                    </Row>
-                    {open && <FundDetails fund={row.position} members={combinedMembers.get(row.id) ?? []} live={live} hideValues={hideValues} />}
-                  </div>
-                )
-              })}
-            </div>}
-            </>
-          )}
-        </div>
-
-        <div className="panel panel--portfolio">
-          <Suspense fallback={<div className="portfolio-performance-placeholder" role="status">Preparing portfolio performance…</div>}>
-            <PortfolioPerformance scope={scope} />
-          </Suspense>
-          <MarketMoodSection enabled={settings.allowExternalData} />
-        </div>
+      <div className="overview-body">
+        {chartsFirst ? [charts, holdings] : [holdings, charts]}
       </div>
 
     </div>
@@ -643,6 +656,8 @@ function MFLedger({
     if (page >= pageCount) setPage(pageCount - 1)
   }, [page, pageCount])
 
+  const displayName = useMemo(() => shortHoldingNames(rows.map((fund) => fund.name || fund.ticker)), [rows])
+
   const toggle = (field: string) =>
     setSort((prev) => {
       if (!prev || prev.field !== field) return { field, dir: 'asc' } as { field: string; dir: SortDir }
@@ -658,7 +673,7 @@ function MFLedger({
     sort && sort.field === field ? 'th-sort th-sort--active' : 'th-sort'
 
   const renderHeader = (field: string, label: string) => (
-    <th key={field} aria-sort={sort?.field === field ? sort.dir === 'asc' ? 'ascending' : 'descending' : 'none'}>
+    <th key={field} className={field === 'xirr' ? 'fund-xirr' : undefined} aria-sort={sort?.field === field ? sort.dir === 'asc' ? 'ascending' : 'descending' : 'none'}>
       <button className={cls(field)} onClick={() => toggle(field)}>
         {label}
         <span className="th-sort-icon">{icon(field)}</span>
@@ -680,16 +695,16 @@ function MFLedger({
         page={page} total={sorted.length} onPage={setPage} pagesLabel="Mutual fund ledger pages" />)}
     {summary}
     {layout.wide && <div className="ledger-table-scroll" tabIndex={0} role="region" aria-label="Mutual fund ledger">
-    <table className="table">
+    <table className="table table--funds">
       <thead>
         <tr>
           {renderHeader('scheme', 'Scheme')}
           {renderHeader('units', 'Units')}
           {renderHeader('invested', 'Invested')}
-          {renderHeader('value', 'Current Value')}
+          {renderHeader('value', 'Value')}
           {renderHeader('returns', 'Returns')}
           {hasImportedXirr && renderHeader('xirr', 'XIRR')}
-          <th>AMC / Folio</th>
+          <th className="fund-folio">AMC / Folio</th>
         </tr>
       </thead>
       <tbody>
@@ -713,7 +728,7 @@ function MFLedger({
                     ▾
                   </button>
                   <span className="mf-name" data-full={mask(p.name || p.ticker)}>
-                    {mask(p.name || p.ticker)}
+                    {mask(displayName(p.name || p.ticker))}
                   </span>
                 </td>
                 <td>{mask(fmtUnits(p.quantity))}{p.sipEstimate && !hideValues && <SipEstimateMarker fund={p} />}</td>
@@ -722,10 +737,10 @@ function MFLedger({
                 <td className={livePriceOf(p, live) == null ? 'muted' : gainTone(value - p.invested)}>
                   {returns == null ? '—' : mask(formatPercent(returns))}
                 </td>
-                {hasImportedXirr && <td className={p.xirr != null ? gainTone(p.xirr) : 'muted'} title={expandable ? 'Merged XIRR requires dated cash flows. Expand to view imported entry XIRRs.' : undefined}>
+                {hasImportedXirr && <td className={`fund-xirr ${p.xirr != null ? gainTone(p.xirr) : 'muted'}`} title={expandable ? 'Merged XIRR requires dated cash flows. Expand to view imported entry XIRRs.' : undefined}>
                   {p.xirr != null ? mask(formatPercent(p.xirr)) : '—'}
                 </td>}
-                <td className="muted">
+                <td className="muted fund-folio">
                   {mask([p.amc, p.folio].filter(Boolean).join(' · ') || '—')}
                 </td>
               </tr>
@@ -752,7 +767,7 @@ function MFLedger({
           <div className="ledger-mobile-item" key={fund.id}>
             <button className="ledger-mobile-row" type="button" onClick={() => setExpandedId(open ? null : fund.id)} aria-expanded={open}>
               <span className="ledger-mobile-primary">
-                <span className="ledger-mobile-name">{mask(fund.name || fund.ticker)}</span>
+                <span className="ledger-mobile-name" title={mask(fund.name || fund.ticker)}>{mask(displayName(fund.name || fund.ticker))}</span>
                 <span className="ledger-mobile-secondary">{mask(fmtUnits(fund.quantity))} units{fund.sipEstimate && !hideValues && <SipEstimateMarker fund={fund} />}{!hideValues && fund.amc ? ` · ${fund.amc}` : ''}</span>
               </span>
               <span className="ledger-mobile-primary ledger-mobile-primary--right">
@@ -916,7 +931,8 @@ function moveTrend(move: number | null): string {
 }
 
 /** Zero is neither a gain nor a loss. */
-function LastTrade({ price, dayMove, hideValues, imported = false }: { price: number | null; dayMove: number | null; hideValues: boolean; imported?: boolean }) {
+/** `quiet` drops the placeholder dash: a fund without a new NAV has no move to report. */
+function LastTrade({ price, dayMove, hideValues, imported = false, quiet = false }: { price: number | null; dayMove: number | null; hideValues: boolean; imported?: boolean; quiet?: boolean }) {
   const trend = moveTrend(dayMove)
   return (
     <span className="last-trade">
@@ -924,9 +940,9 @@ function LastTrade({ price, dayMove, hideValues, imported = false }: { price: nu
         {!hideValues && dayMove != null && dayMove !== 0 && <span className="ltp-arrow" aria-hidden="true">{dayMove > 0 ? '▲' : '▼'}</span>}
         {privateValue(price == null ? '—' : formatCurrency(price), hideValues)}
       </span>
-      <span className={`last-trade-move ${imported ? 'last-trade-source' : ''} ${hideValues ? 'muted' : trend}`} aria-label={hideValues ? 'Day move hidden' : imported ? 'Price source' : 'Day move'}>
+      {(hideValues || imported || dayMove != null || !quiet) && <span className={`last-trade-move ${imported ? 'last-trade-source' : ''} ${hideValues ? 'muted' : trend}`} aria-label={hideValues ? 'Day move hidden' : imported ? 'Price source' : 'Day move'}>
         {privateValue(imported ? 'Imported' : dayMove == null ? '—' : signedCurrency(dayMove), hideValues)}
-      </span>
+      </span>}
     </span>
   )
 }

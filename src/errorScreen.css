@@ -13,9 +13,9 @@
 .error-screen-brand { display: inline-flex; align-items: center; gap: 12px; color: var(--ink); font-size: 18px; font-weight: 600; text-decoration: none; }
 .error-screen-brand img { width: 28px; height: 28px; }
 .error-screen-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 64px; padding: var(--error-frame-space) 0; }
-.error-screen-code { display: inline-flex; align-items: center; gap: 12px; color: var(--semantic-danger); font: 500 clamp(24px, 3vw, 32px)/1.5 var(--font-mono); }
+.error-screen-code { display: inline-flex; align-items: center; gap: 12px; color: var(--semantic-danger); font: 500 clamp(24px, 3vw, 32px)/1.5 var(--font-body); font-variant-numeric: tabular-nums; }
 .error-screen-code > span { width: 12px; height: 12px; flex: none; background: currentColor; border-radius: 50%; box-shadow: 0 0 8px color-mix(in srgb, var(--semantic-danger) 85%, transparent); animation: pulse 1.4s infinite; }
-.error-screen-copy h1 { max-width: 480px; margin-top: 20px; font: 500 clamp(36px, 4.5vw, 56px)/1.08 'IBM Plex Sans', var(--font-display); letter-spacing: -.035em; text-wrap: balance; }
+.error-screen-copy h1 { max-width: 480px; margin-top: 20px; font: 500 clamp(36px, 4.5vw, 56px)/1.08 var(--font-display); letter-spacing: -.035em; text-wrap: balance; }
 .error-screen-copy > p { max-width: 380px; margin-top: 24px; color: var(--ink-muted); font-size: 14px; line-height: 1.8; }
 .error-screen-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 32px; }
 .error-screen-actions .btn { min-height: 44px; text-decoration: none; }

@@ -22,8 +22,8 @@
 
 | Screen | What it answers |
 | --- | --- |
-| **Overview** | Today's session move, NIFTY 50 and Bank Nifty, the holdings ledger (25 per page, equity and fund scopes), portfolio performance and risk checks: drop from peak, time below peak, yearly swings and down sessions. |
-| **Insights** | Value, invested and unrealised P&L; your holdings against NIFTY 50 or another Indian or global index; allocation treemap, sector and market-cap exposure, allocation mix and latest price movers. |
+| **Overview** | Today's session move, NIFTY 50 and Bank Nifty, the holdings ledger (10 per page, equity and fund scopes), portfolio performance and market mood. |
+| **Insights** | Value, invested and unrealised P&L; your holdings against NIFTY 50 or another Indian or global index; portfolio risk checks (drop from peak, yearly swings, time below peak and down sessions), sector and market-cap exposure and latest price movers. |
 | **Monitor** | Market news, then IPOs (open, upcoming and recent from NSE, with links to sites that report GMP), an economic calendar (RBI, MoSPI, FOMC and high-impact global releases) and company updates. Watch rules alert you in the Overview bell. |
 | **Research** | Links and history for a selected holding. |
 | **Highlights** | Portfolio, weekly and monthly recaps as short stories, sized for a phone. |

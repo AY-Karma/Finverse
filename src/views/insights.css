@@ -110,8 +110,8 @@
   .insights-summary-pnl .insights-summary-reading > strong,
   .insights-summary-session .insights-summary-reading > strong { font-size: 16px; }
 }
-/* Four columns leave no room for lakh values on a phone, so they become two rows of two, each cell centred as a block. */
-@media (max-width: 480px) {
+/* Four columns leave no room for lakh values on a phone or beside the sidebar on a small tablet, so they become two rows of two, each cell centred as a block. */
+@media (max-width: 480px), (min-width: 769px) and (max-width: 900px) {
   .insights-summary-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow-x: visible; }
   .insights-summary-current,
   .insights-summary-session,
@@ -199,6 +199,11 @@
 .insights-page .expo-weight { font: inherit; letter-spacing: normal; }
 .insights-page .expo-value { color: var(--ink-subtle); font: inherit; }
 @media (pointer: coarse) { .insights-page .expo-row { min-height: 44px; } }
+@media (min-width: 1200px) {
+  /* On a wide page two columns keep every label close to its number. */
+  .insights-page .expo-list { display: block; columns: 2; column-gap: 48px; }
+  .insights-page .expo-row { break-inside: avoid; }
+}
 
 .insights-page .contribution-row {
   padding: 5px 7px;
@@ -231,4 +236,7 @@
   .insights-page .market-cap-band-weight { font-weight: 500; }
   .insights-heading { gap: 8px; margin-bottom: 20px; padding-bottom: 0; }
   .insights-heading .page-sub { max-width: none; }
+}
+@media (min-width: 769px) and (max-width: 900px) {
+  .insight-panel--benchmark .insight-chart-metric strong { font-size: 19px; }
 }

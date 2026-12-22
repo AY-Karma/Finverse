@@ -57,7 +57,7 @@
   gap: 14px;
   margin-top: 30px;
 }
-.portfolio-welcome-formats { color: var(--ink-subtle); font: 10px/1.6 var(--font-mono); }
+.portfolio-welcome-formats { color: var(--ink-subtle); font: 12px/1.6 var(--font-body); font-variant-numeric: tabular-nums; }
 .portfolio-welcome-privacy {
   display: flex;
   align-items: center;
@@ -66,7 +66,7 @@
   gap: 7px;
   margin-top: 16px;
   color: var(--ink-subtle);
-  font-size: 11px;
+  font-size: 12px;
 }
 .portfolio-welcome-privacy .action-icon { width: 14px; height: 14px; flex: none; }
 .portfolio-welcome-art {
@@ -92,7 +92,8 @@
   align-items: center;
   justify-content: space-between;
   color: var(--ink-subtle);
-  font: 10px/1.6 var(--font-mono);
+  font: 12px/1.6 var(--font-body);
+  font-variant-numeric: tabular-nums;
 }
 .portfolio-welcome-art-head .action-icon { width: 14px; height: 14px; }
 .portfolio-welcome-orbit { position: relative; width: 100%; max-width: 380px; margin: 0 auto; }
@@ -112,16 +113,16 @@
   align-items: center;
   gap: 10px;
   color: var(--ink-muted);
-  font-size: clamp(11px, 1.2vw, 14px);
+  font-size: clamp(12px, 1.2vw, 14px);
   line-height: 1.6;
   text-align: center;
 }
 .portfolio-welcome-orbit-center .action-icon { width: 24px; height: 24px; color: var(--welcome-accent); }
-.portfolio-welcome-art-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; padding-bottom: 24px; color: var(--ink-muted); font-size: 10px; }
+.portfolio-welcome-art-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; padding-bottom: 24px; color: var(--ink-muted); font-size: 12px; }
 .portfolio-welcome-art-legend span::before { content: ''; display: inline-block; width: 5px; height: 5px; margin-right: 6px; background: var(--welcome-accent); }
 .portfolio-welcome-art-legend span:nth-child(2)::before { background: var(--chart-invested); }
 .portfolio-welcome-art-legend span:nth-child(3)::before { background: var(--ink-subtle); }
-.portfolio-welcome-art-foot { display: flex; align-items: center; gap: 8px; padding: 15px 0; border-top: 1px solid var(--hairline-strong); color: var(--ink-subtle); font-size: 10px; }
+.portfolio-welcome-art-foot { display: flex; align-items: center; gap: 8px; padding: 15px 0; border-top: 1px solid var(--hairline-strong); color: var(--ink-subtle); font-size: 12px; }
 .portfolio-welcome-art-foot .action-icon { width: 14px; height: 14px; flex: none; }
 .portfolio-welcome-art-connector { flex: 1; min-width: 8px; height: 1px; margin: 0 4px; background: var(--hairline-strong); }
 .portfolio-welcome-sources { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 24px 0; border-top: 1px solid var(--hairline-strong); text-align: center; }

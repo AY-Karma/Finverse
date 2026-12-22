@@ -186,6 +186,19 @@ export function shortHoldingName(name: string): string {
   return name.replace(/\s*-\s*(?:(?:direct|regular)\b|growth\b|idcw\b).*$/i, '').trim() || name
 }
 
+/** Short names for a list, keeping the full name wherever two entries would otherwise read the same (direct and regular plans). */
+export function shortHoldingNames(names: readonly string[]): (name: string) => string {
+  const full = new Map<string, Set<string>>()
+  for (const name of names) {
+    const short = shortHoldingName(name)
+    full.set(short, (full.get(short) ?? new Set()).add(name))
+  }
+  return (name) => {
+    const short = shortHoldingName(name)
+    return (full.get(short)?.size ?? 0) > 1 ? name : short
+  }
+}
+
 export function assetTypeLabel(type: AssetType): string {
   if (type === 'mutual-fund') return 'Mutual fund'
   if (type === 'etf') return 'ETF'
