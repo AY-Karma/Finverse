@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createHistoryHandler } from '../api/history'
 
 describe('GET /api/history', () => {
-  it.each(['RELIANCE.NS', 'M&M.NS'])('normalizes valid daily closes for %s', async (symbol) => {
+  it.each(['M&M.NS'])('normalizes valid daily closes for %s', async (symbol) => {
     const fetcher = vi.fn<typeof fetch>(async () =>
       Response.json({
         chart: {

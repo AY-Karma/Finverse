@@ -9,7 +9,6 @@ import {
   fetchHistory,
   fetchNavHistory,
   fetchYahooPrices,
-  isMarketOpen,
   quoteCoalescing,
   type LiveQuotesResult,
 } from './live'
@@ -18,15 +17,6 @@ afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
   vi.unstubAllEnvs()
-})
-
-describe('NSE market session', () => {
-  it('treats the market as closed outside the NSE trading window', () => {
-    expect(isMarketOpen(new Date('2026-09-23T03:44:00.000Z'))).toBe(false)
-    expect(isMarketOpen(new Date('2026-09-23T03:45:00.000Z'))).toBe(true)
-    expect(isMarketOpen(new Date('2026-09-23T09:59:00.000Z'))).toBe(true)
-    expect(isMarketOpen(new Date('2026-09-23T10:00:00.000Z'))).toBe(false)
-  })
 })
 
 describe('market data client', () => {

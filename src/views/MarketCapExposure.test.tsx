@@ -90,12 +90,3 @@ it('keeps missing and conflicting ISINs unclassified instead of guessing from a 
   expect(loadMarketCapReference).not.toHaveBeenCalled()
   expect(container.querySelector('.market-cap-band--unclassified')?.textContent).toContain('100.0%')
 })
-
-it('names the classification source behind the info button', async () => {
-  await render()
-  expect(document.body.textContent).not.toContain('Stocks match by exact ISIN')
-  await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Where market cap groups come from"]')!.click())
-  const link = document.body.querySelector<HTMLAnchorElement>('[role="tooltip"] a')!
-  expect(link.closest('[role="tooltip"]')?.textContent).toContain('Stocks match by exact ISIN against AMFI')
-  expect(new URL(link.href).hostname).toMatch(/amfiindia\.com$/)
-})

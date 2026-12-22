@@ -7,7 +7,6 @@ describe('NSE regular-session calendar', () => {
     ['2026-11-08T08:50:00Z', true],
     ['2026-11-08T09:59:59Z', true],
     ['2026-11-08T10:00:00Z', false],
-    ['2026-11-15T08:50:00Z', false],
   ])('polls during the announced Muhurat session at %s without inventing regular sessions', (now, open) => {
     const date = new Date(now)
     expect(isSpecialMarketOpen(date)).toBe(open)

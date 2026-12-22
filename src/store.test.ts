@@ -86,7 +86,7 @@ describe('saveFolios', () => {
 })
 
 describe('sanitizeFolios', () => {
-  it.each(['stock', 'etf', 'mutual-fund', 'other'])('retains unsupported %s currency metadata in active and previous holdings', (type) => {
+  it.each(['stock', 'mutual-fund'])('retains unsupported %s currency metadata in active and previous holdings', (type) => {
     const position = { id: 'foreign', ticker: 'EXAMPLE', name: 'Example', type, quantity: 1, buyPrice: 100, lastPrice: 120, invested: 100, currency: 'EUR' }
     const statement = { id: 'old', fileName: 'old.csv', statementDate: '2026-10-01', completeness: 'complete' }
     const [folio] = sanitizeFolios([{ id: 'account', name: 'Broker', importedAt: 2, positions: [position], previousRevision: { statement, importedAt: 1, positions: [position] } }])

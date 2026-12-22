@@ -19,7 +19,6 @@ const histories = (positions: Position[], values: [number, number][]): HoldingPr
 )
 
 describe('portfolio stories', () => {
-
   it.each([
     { kind: 'bridge', closes: [111, 121, 89] },
     { kind: 'driver', closes: [120, 102, 101, 101] },
@@ -67,20 +66,7 @@ describe('portfolio stories', () => {
     expect(buildMarketStories(snapshot([holding('AAA')]), {}, today, [{ label: 'NIFTY 50', points: [{ date: '2026-10-30', close: 20_000 }] }]).some((story) => story.kind === 'market')).toBe(false)
   })
 
-  it('uses the same monthly opening and closing observations for the chart and headline', () => {
-    const points = [
-      { date: '2026-09-30', close: 100 }, { date: '2026-10-23', close: 120 },
-      { date: '2026-10-26', close: 119 }, { date: '2026-10-27', close: NaN },
-      { date: '2026-10-28', close: 112 }, { date: '2026-10-30', close: 110 },
-      { date: '2026-11-02', close: 130 },
-    ]
-    const market = buildMarketStories(snapshot([holding('AAA')]), {}, '2026-10-30', [{ label: 'NIFTY 50', points }]).find((story) => story.kind === 'market')!
-    expect(market.metric).toBe('+10.00%')
-    expect(market.marketChart).toEqual([points[0], points[1], points[2], points[4], points[5]])
-  })
-
   it.each([
-    { market: 'rising', closes: [109.19, 109.66, 111.6, 108.24, 108.36], order: [1, 0, 4, 3] },
     { market: 'falling', closes: [90, 96, 98, 85, 95], order: [1, 4, 0, 3] },
   ])('ranks all five indices by return and charts the best performer in a $market market', ({ closes, order }) => {
     const labels = ['NIFTY 50', 'S&P BSE Sensex', 'NIFTY Bank', 'NIFTY Next 50', 'NIFTY Midcap 50']

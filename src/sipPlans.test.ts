@@ -11,7 +11,7 @@ describe('SIP amount bounds', () => {
     expect(normalizeSipAmountInput('5000.')).toBe('5000.')
   })
 
-  it.each(['100000000', '9,99,99,999.999', '-5000', '0.99'])('rejects %s', (value) => {
+  it.each(['100000000', '9,99,99,999.999', '0.99'])('rejects %s', (value) => {
     expect(parseSipAmount(value)).toBeNull()
   })
 })

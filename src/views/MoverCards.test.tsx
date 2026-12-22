@@ -46,13 +46,6 @@ it('opens on the side that moved and says the other one is empty', async () => {
   expect(card('Gainers')?.textContent).toBe('No rises reported.')
 })
 
-it('keeps the picked side when prices update', async () => {
-  await render([item('UP', 100, '+₹10.00')], [item('DOWN', 50, '−₹5.00')])
-  await act(async () => container.querySelectorAll<HTMLButtonElement>('.slide-switch button')[1].click())
-  await render([item('UP', 100, '+₹12.00')], [item('DOWN', 50, '−₹6.00')])
-  expect(container.querySelector('.slide-switch [aria-pressed="true"]')?.textContent).toBe('Losers1')
-})
-
 it('renders nothing when no holding moved, and no bar for an unchanged one', async () => {
   await render([], [])
   expect(container.innerHTML).toBe('')

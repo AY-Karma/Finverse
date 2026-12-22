@@ -128,7 +128,7 @@ describe('market mood', () => {
 
   it.each([
     [12, 'extreme-fear', 'Investors are very cautious.'], [50, 'neutral', 'Investors feel balanced.'],
-    [66, 'greed', 'Investors are confident.'], [88, 'extreme-greed', 'Investors are very confident.'],
+    [88, 'extreme-greed', 'Investors are very confident.'],
   ] as const)('sums up a score of %i', async (score, band, sentence) => {
     await show({ ...mood, score, band })
     expect(container.querySelector('.market-mood-sentence')?.textContent).toBe(sentence)

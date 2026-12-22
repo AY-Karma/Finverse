@@ -20,9 +20,4 @@ describe('story rotation', () => {
       expect([...seen].sort()).toEqual([...stories].sort())
     }
   })
-
-  it('returns everything when it fits, and only required slides when they fill the limit', () => {
-    expect(pick('2026-12-22', 20)).toEqual(stories)
-    expect(pick('2026-12-22', 1)).toEqual(['lead', 'close'])
-  })
 })

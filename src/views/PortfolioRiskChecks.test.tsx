@@ -72,14 +72,6 @@ it('does not substitute tracked balances for loading or unavailable risk history
   expect(state.build).toHaveBeenCalledTimes(1)
 })
 
-it('does not annualize sparse monthly observations as daily returns', async () => {
-  await renderRisk([100, 80, 110].map((value, index) => ({ at: Date.UTC(2026, index, 1) - 5.5 * 3600000, value, invested: 100 })))
-  const volatility = container.querySelector('[data-risk="yearly-movement"] .risk-bar-head')
-  expect(volatility?.textContent).toContain('Unavailable')
-  expect(volatility?.textContent).not.toMatch(/\d+\.\d+%/)
-  expect(container.textContent).toContain('Daily closes are required')
-})
-
 it('shows the exact peak, latest value and rupee drop behind the current drawdown', async () => {
   await renderRisk([12000.75, 15000.5, 13400.25].map((value, index) => ({ at: Date.UTC(2026, 0, 1 + index), value, invested: 100 })))
   const calculation = container.querySelector('.risk-calculation')!

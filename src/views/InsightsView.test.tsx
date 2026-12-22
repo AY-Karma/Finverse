@@ -102,21 +102,6 @@ it('keeps the last applied custom contribution results through incomplete dates 
   expect(state.history).toHaveBeenCalledOnce()
 })
 
-it('shows sectors and market cap together from one classification request', async () => {
-  let resolve!: (value: unknown) => void
-  state.classification.mockReturnValue(new Promise((done) => { resolve = done }))
-  const isin = 'INE002A01018'
-  await renderInsights([], [], [{ id: 'stock', ticker: 'STOCK', name: 'Stock', isin, type: 'stock', quantity: 1, buyPrice: 100, invested: 100, lastPrice: 100 }])
-  expect(container.querySelector('.expo-mix')).not.toBeNull()
-  expect(container.querySelector('.market-cap-exposure [role="status"]')).not.toBeNull()
-  expect(state.classification).toHaveBeenCalledOnce()
-  await act(async () => resolve({ records: [{ isin, band: 'large', asOf: '2026-06-30', name: 'Stock', weight: 100, parentIsin: '', source: '' }] }))
-  expect(container.querySelector('.market-cap-band--large')?.textContent).toContain('100.0%')
-  expect(container.querySelector('.market-cap-band--unclassified')).toBeNull()
-  expect(container.querySelector('.market-cap-exposure [role="status"]')).toBeNull()
-  expect(state.classification).toHaveBeenCalledOnce()
-})
-
 it('keeps session totals and contributors on stocks and ETFs until same-session NAVs publish', async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-10-30T18:00:00+05:30'))

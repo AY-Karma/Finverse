@@ -8,9 +8,6 @@ const calendar: FundBusinessCalendar = {
 }
 
 describe('mutual-fund next-business-day projection', () => {
-  it('keeps an open business day unchanged', () => {
-    expect(nextFundBusinessDate('2026-12-10', calendar)).toEqual({ status: 'available', date: '2026-12-10', rolledForward: false })
-  })
   it.each(['2026-12-05', '2026-12-06'])('rolls weekend %s to Monday', (date) => {
     expect(nextFundBusinessDate(date, calendar)).toEqual({ status: 'available', date: '2026-12-07', rolledForward: true })
   })

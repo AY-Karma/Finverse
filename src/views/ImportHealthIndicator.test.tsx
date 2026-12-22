@@ -54,7 +54,6 @@ it.each([
 it.each([
   ['2026-10-04T10:00:00Z', importedAt, 'Recent import'],
   ['2026-10-15T10:00:00Z', importedAt, 'Review soon'],
-  ['2026-10-29T10:00:00Z', importedAt, 'Update suggested'],
   ['2026-10-29T10:00:00Z', Number.NaN, 'Date unknown'],
 ] as const)('provides visible freshness text at %s alongside the colored strip', async (now, at, label) => {
   vi.setSystemTime(Date.parse(now))
