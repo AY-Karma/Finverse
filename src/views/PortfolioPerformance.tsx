@@ -33,9 +33,9 @@ export function PortfolioPerformance({ scope = 'all' }: { scope?: Scope }) {
     <section className="portfolio-performance chart-open" aria-label="Portfolio performance">
       <div className="panel-head portfolio-performance-head">
         <div className="panel-head-titles"><span className="panel-title">Portfolio performance</span></div>
-        <div className="segmented-control" aria-label="Performance history method">
-          <button type="button" className={mode === 'backcast' ? 'is-active' : ''} onClick={() => setSelectedMode('backcast')} aria-pressed={mode === 'backcast'}>Backcast</button>
-          <button type="button" className={mode === 'tracked' ? 'is-active' : ''} onClick={() => setSelectedMode('tracked')} aria-pressed={mode === 'tracked'} disabled={!trackedAvailable} title={scope !== 'all' ? 'Tracked balances cover all holdings' : trackedAvailable ? 'Use saved daily portfolio balances' : 'Available after two market-day snapshots'}>Tracked</button>
+        <div className="seg" role="group" aria-label="Performance history method">
+          <button type="button" onClick={() => setSelectedMode('backcast')} aria-pressed={mode === 'backcast'}>Backcast</button>
+          <button type="button" onClick={() => setSelectedMode('tracked')} aria-pressed={mode === 'tracked'} disabled={!trackedAvailable} title={scope !== 'all' ? 'Tracked balances cover all holdings' : trackedAvailable ? 'Use saved daily portfolio balances' : 'Available after two market-day snapshots'}>Tracked</button>
         </div>
       </div>
       {settings.hideValues ? <HiddenValuesState /> : <>

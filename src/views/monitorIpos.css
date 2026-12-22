@@ -90,7 +90,7 @@
 .mi-gmp-links > span { color: var(--ink); font-size: 14px; font-weight: 500; }
 .mi-gmp-links a { color: var(--mp-accent); }
 .mi-gmp-strip { padding: 4px var(--mi-inset) 8px; border-top: 1px solid var(--hairline); }
-.mi-footer a, .mi-message a { color: var(--mp-accent); text-underline-offset: 3px; }
+.mi-footer a, .mi-message a { color: var(--ink); font-weight: 600; text-decoration: none; }
 .mi-more { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 52px; padding: 12px var(--mi-inset); border: 0; border-top: 1px solid var(--hairline); background: transparent; color: var(--mp-accent); font-size: 14px; }
 @media (hover: hover) and (pointer: fine) { .mi-more:hover { background: var(--surface-2); } }
 .mi-availability { display: flex; align-items: center; gap: 8px; margin: 16px var(--mi-inset) 4px !important; color: var(--ink-muted); font-size: 14px; line-height: 1.6; }

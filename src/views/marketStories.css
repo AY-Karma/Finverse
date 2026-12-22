@@ -35,19 +35,18 @@
 .story-progress button { flex: 1; height: 16px; padding: 7px 0; border: 0; background: transparent; position: relative; cursor: pointer; }
 .story-progress button::before { content: ''; position: absolute; inset: 7px 0; background: var(--hairline-strong); border-radius: 2px; }
 .story-progress button > span { display: block; height: 2px; position: relative; background: var(--story-accent); border-radius: 2px; }
-.story-header { display: flex; align-items: flex-start; flex-shrink: 0; padding: 2px 18px 6px 28px; }
-.story-heading { flex: 1; min-width: 0; }
-.story-heading > span { color: var(--ink-subtle); font-size: 13px; line-height: 1.4; white-space: nowrap; }
-.story-header > .story-icon { margin-top: 4px; }
-/* Sits on the date line; the hit area extends past the word. */
-.story-retry { position: relative; margin-left: 12px; padding: 0; border: 0; background: transparent; color: var(--ink); font: 550 13px/1.4 var(--font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.story-retry::after { content: ''; position: absolute; inset: 0 -14px -22px; }
-/* The edition names are the viewer's title. The open one is underlined once there is a choice. */
-.story-editions { display: flex; gap: 18px; }
-.story-editions button { position: relative; flex: 0 0 auto; min-height: 44px; padding: 0; border: 0; background: transparent; color: color-mix(in srgb, var(--ink) 62%, transparent); font: 550 15px var(--font-body); cursor: pointer; }
-.story-editions button[aria-selected='true'] { color: var(--ink); }
-.story-editions button[aria-selected='true']:not(:only-child)::after { content: ''; position: absolute; inset: auto 0 8px; height: 2px; border-radius: 1px; background: var(--ink); }
-@media (hover: hover) and (pointer: fine) { .story-editions button:hover { color: var(--ink); } }
+.story-header { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; flex-shrink: 0; padding: 4px 16px 6px 28px; }
+.story-editions { justify-self: start; }
+/* The track sits a little left so its rounded end lines up with the text below. */
+.story-editions.seg { margin-left: -4px; }
+/* One edition is a title, not a choice. */
+.story-editions:not(.seg) ~ .story-period { margin-top: 0; }
+.story-editions:not(.seg) button { padding: 0; border: 0; background: transparent; color: var(--ink); font: 600 17px/36px var(--font-body); letter-spacing: -.01em; cursor: default; }
+.story-period { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; min-height: 26px; margin-top: 6px; color: var(--ink-subtle); font-size: 13px; line-height: 1.4; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.story-retry { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px 0 8px; border: 0; border-radius: 12px; background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); font: 550 12px/1 var(--font-body); cursor: pointer; }
+.story-retry svg { width: 13px; height: 13px; }
+.story-retry::after { content: ''; position: absolute; inset: -4px -8px -16px; }
+@media (hover: hover) and (pointer: fine) { .story-retry:hover { background: color-mix(in srgb, var(--ink) 18%, transparent); } }
 .market-stories .story-content--news h2 { font-size: clamp(22px, 4cqh, 32px); line-height: 1.2; letter-spacing: -.035em; }
 .story-content--news h2 a { color: inherit; text-decoration: none; }
 @media (hover: hover) and (pointer: fine) { .story-content--news h2 a:hover { color: var(--story-accent); } }
@@ -116,8 +115,7 @@
 }
 @media (max-height: 680px) { .story-header { padding-bottom: 0; } }
 @media (max-width: 340px) {
-  .story-header { padding-right: 20px; }
-  .story-editions { gap: 12px; }
-  .story-editions button { font-size: 14px; }
-  .story-icon { flex-basis: 32px; width: 32px; }
+  .story-header { padding: 2px 12px 0 28px; }
+  .story-editions.seg > button { padding-inline: 8px; }
+  .story-icon { flex-basis: 34px; width: 34px; }
 }

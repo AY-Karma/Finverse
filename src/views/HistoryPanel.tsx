@@ -171,12 +171,12 @@ export function HistoryPanel({ position, active = true, watchLevels = [] }: { po
           <span className="panel-title">Holding Price History</span>
         </div>
         <div className="history-tools">
-          <div className="history-range" role="group" aria-label="Date range">
+          <div className="history-range seg" role="group" aria-label="Date range">
             {RANGES.map((r) => (
               <button
                 key={r.label}
                 type="button"
-                className={`range-btn${rangeDays === r.days ? ' range-btn--active' : ''}`}
+                className="range-btn"
                 aria-pressed={rangeDays === r.days}
                 onClick={() => setRangeDays(r.days)}
               >

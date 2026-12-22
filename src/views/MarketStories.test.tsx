@@ -321,7 +321,7 @@ describe('highlight edition continuation', () => {
     await lastStory()
     await click('Portfolio')
     expect(container.querySelector('.story-content h2')?.textContent).toBe(bridgeTitle)
-    expect(container.querySelector('.story-header > div > span')?.textContent).toBe('October 2026')
+    expect(container.querySelector('.story-period > span')?.textContent).toBe('October 2026')
     await lastStory()
     await next()
     expect(selectedEdition()).toBe('Weekly')

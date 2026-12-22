@@ -179,23 +179,23 @@ export function MarketStories({ today = holdingMoveToday(), editions: availableE
         </button>)}
       </div>
       <header className="story-header">
-        <div className="story-heading">
-          <div className="story-editions" role="tablist" aria-label="Highlight editions" onKeyDown={(event) => {
-            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
-            event.preventDefault(); event.stopPropagation()
-            const next = (editions.findIndex((item) => item.id === edition.id) + (event.key === 'ArrowRight' ? 1 : -1) + editions.length) % editions.length
-            changeEdition(editions[next].id)
-            event.currentTarget.querySelectorAll<HTMLButtonElement>('button')[next]?.focus()
-          }}>
-            {editions.map((item) => <button key={item.id} id={`story-tab-${item.id}`} type="button" role="tab" aria-selected={edition.id === item.id} aria-controls="story-panel" tabIndex={edition.id === item.id ? 0 : -1} title={item.id === 'monthly' ? 'Previous month. Available throughout the first day of this month in India.' : item.id === 'weekly' ? 'Completed trading week. Available on Saturday and Sunday in India.' : undefined} onClick={() => changeEdition(item.id)}>{item.label}</button>)}
-          </div>
-          <span>{edition.id === 'weekly' ? storyDateRange(edition.from, edition.through) : dateFormatter({ month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(new Date(`${headerDate}T00:00:00Z`))}</span>
-          {failed && story && <button className="story-retry" type="button" aria-label="Retry highlights" title="Some stories or period prices are unavailable. Retry." onClick={retry}>Retry</button>}
+        <div className={`story-editions${editions.length > 1 ? ' seg' : ''}`} role="tablist" aria-label="Highlight editions" onKeyDown={(event) => {
+          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+          event.preventDefault(); event.stopPropagation()
+          const next = (editions.findIndex((item) => item.id === edition.id) + (event.key === 'ArrowRight' ? 1 : -1) + editions.length) % editions.length
+          changeEdition(editions[next].id)
+          event.currentTarget.querySelectorAll<HTMLButtonElement>('button')[next]?.focus()
+        }}>
+          {editions.map((item) => <button key={item.id} id={`story-tab-${item.id}`} type="button" role="tab" aria-selected={edition.id === item.id} aria-controls="story-panel" tabIndex={edition.id === item.id ? 0 : -1} title={item.id === 'monthly' ? 'Previous month. Available throughout the first day of this month in India.' : item.id === 'weekly' ? 'Completed trading week. Available on Saturday and Sunday in India.' : undefined} onClick={() => changeEdition(item.id)}>{item.label}</button>)}
         </div>
         {story && <button className="story-icon" type="button" aria-label={paused ? 'Play highlights' : 'Pause highlights'} onClick={() => setPaused((value) => !value)}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">{paused ? <path d="m9 5 11 7-11 7V5Z" /> : <path d="M8 5v14M16 5v14" />}</svg>
         </button>}
         <button className="story-icon" type="button" aria-label="Close highlights" onClick={onClose}><ActionIcon name="close" /></button>
+        <div className="story-period">
+          <span>{edition.id === 'weekly' ? storyDateRange(edition.from, edition.through) : dateFormatter({ month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(new Date(`${headerDate}T00:00:00Z`))}</span>
+          {failed && story && <button className="story-retry" type="button" aria-label="Retry highlights" title="Some stories or period prices are unavailable. Retry." onClick={retry}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6" /></svg>Retry</button>}
+        </div>
       </header>
       {story ? <section id="story-panel" role="tabpanel" aria-labelledby={`story-tab-${edition.id}`} className={`story-content${story.article ? ' story-content--news' : ''}`} aria-live="polite" aria-atomic="true" key={story.id}
           onFocusCapture={() => setHeld(true)} onBlurCapture={() => setHeld(false)}>

@@ -41,11 +41,11 @@ html:has(.lp) { background: #000000; color-scheme: dark; }
 .lp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 999px; background: var(--lp-blue); color: #fff !important; font-size: 16px; font-weight: 600; user-select: none; -webkit-user-select: none; transition: background-color 150ms ease, transform 160ms var(--lp-ease); }
 .lp-btn:active { transform: scale(0.97); }
 .lp-btn--small { min-height: 40px; padding: 0 16px; font-size: 15px; }
-.lp-link { display: inline-flex; align-items: center; min-height: 48px; padding: 0 6px; color: var(--lp-ink); font-size: 16px; font-weight: 500; border-bottom: 1px solid transparent; transition: border-color 150ms ease; }
+.lp-link { display: inline-flex; align-items: center; min-height: 48px; padding: 0 6px; color: var(--lp-ink); font-size: 16px; font-weight: 500; transition: color 150ms ease; }
 @media (hover: hover) and (pointer: fine) {
   .lp-nav nav a:hover { color: var(--lp-ink); }
   .lp-btn:hover { background: #2563eb; }
-  .lp-link:hover { border-bottom-color: var(--lp-line-strong); }
+  .lp-link:hover { color: var(--lp-muted); }
   .lp-footer a:hover { color: var(--lp-ink); }
 }
 
