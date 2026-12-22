@@ -31,7 +31,6 @@ const MAX_STORIES = 10
 const MAX_NEWS_STORIES = 3
 /** Slides that always lead or close an edition; the rest rotate daily. */
 const ANCHORS = new Set<ViewerStory['kind']>(['bridge', 'driver', 'session', 'versus', 'updates', 'winners', 'laggards', 'positioning'])
-const MARKET_KINDS = new Set<ViewerStory['kind']>(['market', 'positioning', 'mood'])
 const NO_POSITIONS: ReturnType<typeof useStore>['positions'] = []
 const TOPIC_LABELS = { policy: 'Policy', china: 'Stocks', global: 'Markets', india: 'Markets', commodities: 'Commodities', earnings: 'Earnings', economy: 'Economy' }
 type ViewerStory = Omit<Pick<MarketStory, 'id' | 'kind' | 'eyebrow' | 'title' | 'metric' | 'metricLabel' | 'metricAmount' | 'tone' | 'rows' | 'marketChart' | 'insight' | 'weekly' | 'holding' | 'from' | 'through' | 'positioning' | 'mood'>, 'kind'> & { kind: MarketStory['kind'] | 'news'; article?: MarketBriefingStory }
@@ -100,7 +99,6 @@ export function MarketStories({ today = holdingMoveToday(), editions: availableE
   const gesture = useRef<{ x: number; y: number; at: number } | null>(null)
   const index = Math.max(0, stories.findIndex((item) => item.id === selectedIds[edition.key]))
   const story = stories[index]
-  const personalStory = story && !story.article && !MARKET_KINDS.has(story.kind)
   const loading = !ready || history.loading || news.loading || events.loading
   const failed = history.failed || news.failed || events.feed.sourceFailed || positioning.failed || mood.failed
   const stopped = paused || held || background || loading || !story
@@ -181,23 +179,24 @@ export function MarketStories({ today = holdingMoveToday(), editions: availableE
         </button>)}
       </div>
       <header className="story-header">
-        <img src="/favicon.svg?v=2" width="27" height="27" alt="" />
-        <div><strong>{recap ? `${personalStory ? 'Portfolio' : 'Markets'} · ${edition.label}` : 'Portfolio'}</strong><span>{edition.id === 'weekly' ? storyDateRange(edition.from, edition.through) : dateFormatter({ month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(new Date(`${headerDate}T00:00:00Z`))}</span></div>
-        {failed && story && <button className="story-icon" type="button" aria-label="Retry highlights" title="Some stories or period prices are unavailable. Retry." onClick={retry}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6" /></svg></button>}
+        <div className="story-heading">
+          <div className="story-editions" role="tablist" aria-label="Highlight editions" onKeyDown={(event) => {
+            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+            event.preventDefault(); event.stopPropagation()
+            const next = (editions.findIndex((item) => item.id === edition.id) + (event.key === 'ArrowRight' ? 1 : -1) + editions.length) % editions.length
+            changeEdition(editions[next].id)
+            event.currentTarget.querySelectorAll<HTMLButtonElement>('button')[next]?.focus()
+          }}>
+            {editions.map((item) => <button key={item.id} id={`story-tab-${item.id}`} type="button" role="tab" aria-selected={edition.id === item.id} aria-controls="story-panel" tabIndex={edition.id === item.id ? 0 : -1} title={item.id === 'monthly' ? 'Previous month. Available throughout the first day of this month in India.' : item.id === 'weekly' ? 'Completed trading week. Available on Saturday and Sunday in India.' : undefined} onClick={() => changeEdition(item.id)}>{item.label}</button>)}
+          </div>
+          <span>{edition.id === 'weekly' ? storyDateRange(edition.from, edition.through) : dateFormatter({ month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(new Date(`${headerDate}T00:00:00Z`))}</span>
+          {failed && story && <button className="story-retry" type="button" aria-label="Retry highlights" title="Some stories or period prices are unavailable. Retry." onClick={retry}>Retry</button>}
+        </div>
         {story && <button className="story-icon" type="button" aria-label={paused ? 'Play highlights' : 'Pause highlights'} onClick={() => setPaused((value) => !value)}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">{paused ? <path d="m9 5 11 7-11 7V5Z" /> : <path d="M8 5v14M16 5v14" />}</svg>
         </button>}
         <button className="story-icon" type="button" aria-label="Close highlights" onClick={onClose}><ActionIcon name="close" /></button>
       </header>
-      <div className="story-editions" role="tablist" aria-label="Highlight editions" onKeyDown={(event) => {
-        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
-        event.preventDefault(); event.stopPropagation()
-        const next = (editions.findIndex((item) => item.id === edition.id) + (event.key === 'ArrowRight' ? 1 : -1) + editions.length) % editions.length
-        changeEdition(editions[next].id)
-        event.currentTarget.querySelectorAll<HTMLButtonElement>('button')[next]?.focus()
-      }}>
-        {editions.map((item) => <button key={item.id} id={`story-tab-${item.id}`} type="button" role="tab" aria-selected={edition.id === item.id} aria-controls="story-panel" tabIndex={edition.id === item.id ? 0 : -1} title={item.id === 'monthly' ? 'Previous month. Available throughout the first day of this month in India.' : item.id === 'weekly' ? 'Completed trading week. Available on Saturday and Sunday in India.' : undefined} onClick={() => changeEdition(item.id)}>{item.label}</button>)}
-      </div>
       {story ? <section id="story-panel" role="tabpanel" aria-labelledby={`story-tab-${edition.id}`} className={`story-content${story.article ? ' story-content--news' : ''}`} aria-live="polite" aria-atomic="true" key={story.id}
           onFocusCapture={() => setHeld(true)} onBlurCapture={() => setHeld(false)}>
           <h2>{story.article ? <a href={story.article.sourceUrl} target="_blank" rel="noopener noreferrer">{story.title}</a> : story.title}</h2>

@@ -163,7 +163,7 @@ function BreakevenVisual({ content }: { content: Content<'breakeven'> }) {
         <div className="breakeven-foot"><span>{oneDecimal(row.reached)}% of cost</span><span>{formatCurrency(row.shortfall)} below</span></div>
       </li>)}
     </ol>
-    <p className="holding-story-method">{content.below} of {content.priced} holdings {content.below === 1 ? 'is' : 'are'} below cost<span className="is-plain">Rise needed from today’s price, before charges and taxes</span></p>
+    <p className="holding-story-method">{content.below} of {content.priced} holdings {content.below === 1 ? 'is' : 'are'} below cost<span>Rise needed from today’s price, before charges and taxes</span></p>
   </div>
 }
 

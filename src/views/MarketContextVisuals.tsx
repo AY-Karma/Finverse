@@ -106,7 +106,7 @@ export function MoodStoryVisual({ mood }: { mood: MarketMoodPayload }) {
   </div>
 }
 
-const TYPE_COLORS: Record<string, string> = { Stocks: 'var(--story-accent)', 'Mutual funds': 'var(--chart-purple)', ETFs: 'var(--chart-value)' }
+const TYPE_COLORS: Record<string, string> = { Stocks: 'var(--story-data)', 'Mutual funds': 'var(--chart-purple)', ETFs: 'var(--chart-value)' }
 const typeColor = (label: string) => TYPE_COLORS[label] ?? 'var(--chart-grey)'
 
 /** Share counts out of 100 that still add to 100 (largest remainder). */

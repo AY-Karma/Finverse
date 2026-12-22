@@ -22,26 +22,32 @@
 .app-shell--collapsed .stories-entry-copy, .app-shell--collapsed .stories-entry-dot { display: none; }
 .overview-title-actions > .stories-entry, .portfolio-welcome-topline > .stories-entry { display: none; }
 .market-stories {
-  --story-accent: #90b7ff; --story-art-back: #12233f;
+  /* The frame and artwork are neutral. --story-data marks your figures in a chart, and nothing else. */
+  --story-accent: var(--ink); --story-data: #90b7ff; --story-art-back: var(--surface-2);
   width: min(440px, calc(100vw - 32px)); max-width: none; height: min(820px, calc(100dvh - 40px));
   max-height: none; margin: auto; padding: 0; border: 1px solid var(--hairline-strong); border-radius: 20px;
   background: var(--surface-1); color: var(--ink); box-shadow: 0 24px 100px #0005; overflow: hidden;
 }
-.market-stories::backdrop { background: #03060ac9; backdrop-filter: blur(8px); }
-[data-mode='light'] .market-stories { --story-accent: #235bb4; --story-art-back: #e6efff; }
+.market-stories::backdrop { background: rgb(0 0 0 / .78); backdrop-filter: blur(8px); }
+[data-mode='light'] .market-stories { --story-data: #235bb4; }
 .story-frame { height: 100%; display: flex; flex-direction: column; min-height: 0; container-type: size; --story-gap: clamp(10px, 2cqh, 18px); }
-.story-progress { display: flex; gap: 3px; padding: 10px 16px 0; flex-shrink: 0; }
-.story-progress button { flex: 1; height: 16px; padding: 6px 0; border: 0; background: transparent; position: relative; cursor: pointer; }
-.story-progress button::before { content: ''; position: absolute; inset: 6px 0; background: var(--hairline-strong); border-radius: 2px; }
-.story-progress button > span { display: block; height: 4px; position: relative; background: var(--story-accent); border-radius: 2px; }
-.story-header { display: flex; align-items: center; gap: 10px; padding: 8px 20px 15px; flex-shrink: 0; }
-.story-header > div { flex: 1; min-width: 0; display: grid; gap: 1px; }
-.story-header strong { font-size: 13px; font-weight: 550; }
-.story-header > div > * { white-space: nowrap; }
-.story-header > div > span { font-size: 12px; color: var(--ink-subtle); }
-.story-editions { display: flex; gap: 4px; flex-shrink: 0; margin: 0 20px 4px; padding-bottom: 12px; border-bottom: 1px solid var(--hairline); }
-.story-editions button { flex: 0 0 auto; min-width: 0; min-height: 36px; padding: 7px 12px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-subtle); font: 500 12px var(--font-body); cursor: pointer; }
-.story-editions button[aria-selected='true'] { color: var(--primary-hover); background: color-mix(in srgb, var(--primary) 12%, var(--surface-2)); }
+.story-progress { display: flex; gap: 3px; padding: 10px 28px 0; flex-shrink: 0; }
+.story-progress button { flex: 1; height: 16px; padding: 7px 0; border: 0; background: transparent; position: relative; cursor: pointer; }
+.story-progress button::before { content: ''; position: absolute; inset: 7px 0; background: var(--hairline-strong); border-radius: 2px; }
+.story-progress button > span { display: block; height: 2px; position: relative; background: var(--story-accent); border-radius: 2px; }
+.story-header { display: flex; align-items: flex-start; flex-shrink: 0; padding: 2px 18px 6px 28px; }
+.story-heading { flex: 1; min-width: 0; }
+.story-heading > span { color: var(--ink-subtle); font-size: 13px; line-height: 1.4; white-space: nowrap; }
+.story-header > .story-icon { margin-top: 4px; }
+/* Sits on the date line; the hit area extends past the word. */
+.story-retry { position: relative; margin-left: 12px; padding: 0; border: 0; background: transparent; color: var(--ink); font: 550 13px/1.4 var(--font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.story-retry::after { content: ''; position: absolute; inset: 0 -14px -22px; }
+/* The edition names are the viewer's title. The open one is underlined once there is a choice. */
+.story-editions { display: flex; gap: 18px; }
+.story-editions button { position: relative; flex: 0 0 auto; min-height: 44px; padding: 0; border: 0; background: transparent; color: color-mix(in srgb, var(--ink) 62%, transparent); font: 550 15px var(--font-body); cursor: pointer; }
+.story-editions button[aria-selected='true'] { color: var(--ink); }
+.story-editions button[aria-selected='true']:not(:only-child)::after { content: ''; position: absolute; inset: auto 0 8px; height: 2px; border-radius: 1px; background: var(--ink); }
+@media (hover: hover) and (pointer: fine) { .story-editions button:hover { color: var(--ink); } }
 .market-stories .story-content--news h2 { font-size: clamp(22px, 4cqh, 32px); line-height: 1.2; letter-spacing: -.035em; }
 .story-content--news h2 a { color: inherit; text-decoration: none; }
 @media (hover: hover) and (pointer: fine) { .story-content--news h2 a:hover { color: var(--story-accent); } }
@@ -57,7 +63,7 @@
 .story-content h2 { max-width: 340px; margin: 0; font: 600 clamp(24px, 4.5cqh, 36px)/1.13 var(--font-display); letter-spacing: -.05em; text-wrap: balance; }
 .story-art-stage { flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; margin: var(--story-gap) -14px; touch-action: none; user-select: none; }
 .story-art-stage > svg { width: 100%; height: 100%; min-height: 0; max-height: 220px; }
-.story-art { display: block; color: var(--story-accent); }
+.story-art { display: block; color: var(--ink-subtle); }
 .story-metric { display: grid; gap: clamp(6px, 1.2cqh, 10px); }
 .story-metric > span { font-size: 15px; line-height: 1.4; color: var(--ink-muted); }
 .story-metric > strong { font: 550 clamp(28px, 5.2cqh, 43px)/1.2 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -.045em; overflow-wrap: anywhere; }
@@ -108,7 +114,10 @@
   .market-stories { width: 100vw; height: 100dvh; margin: 0; border: 0; border-radius: 0; }
   .story-progress { padding-top: max(10px, env(safe-area-inset-top)); }
 }
-@media (max-height: 680px) {
-  .story-header { padding-bottom: 6px; }
-  .story-editions { padding-bottom: 6px; margin-bottom: 0; }
+@media (max-height: 680px) { .story-header { padding-bottom: 0; } }
+@media (max-width: 340px) {
+  .story-header { padding-right: 20px; }
+  .story-editions { gap: 12px; }
+  .story-editions button { font-size: 14px; }
+  .story-icon { flex-basis: 32px; width: 32px; }
 }

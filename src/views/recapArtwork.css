@@ -1,4 +1,4 @@
-.recap-artwork { display: block; width: 100%; height: clamp(150px, 24dvh, 220px); overflow: visible; color: var(--story-accent); }
+.recap-artwork { display: block; width: 100%; height: clamp(150px, 24dvh, 220px); overflow: visible; color: var(--ink-subtle); }
 .recap-artwork--winners { color: var(--semantic-success); }
 .recap-artwork--laggards { color: var(--semantic-danger); }
 .recap-artwork--empty { color: var(--ink-faint); }
