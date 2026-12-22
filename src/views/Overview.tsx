@@ -470,13 +470,13 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
                   </div>
                   <div className="mf-sum-item">
                     <span className="mf-sum-label">Profit / Loss</span>
-                    <span className={`mf-sum-value ${mfSummary.pnl >= 0 ? 'up' : 'down'}`}>
+                    <span className={`mf-sum-value ${gainTone(mfSummary.pnl)}`}>
                       {mask(mfSummary.pricedCount ? formatCurrency(mfSummary.pnl) : 'Unpriced')}
                     </span>
                   </div>
                   <div className="mf-sum-item">
                     <span className="mf-sum-label">P/L %</span>
-                    <span className={`mf-sum-value ${mfSummary.pnl >= 0 ? 'up' : 'down'}`}>
+                    <span className={`mf-sum-value ${gainTone(mfSummary.pnl)}`}>
                       {mfSummary.pricedCount > 0 ? mask(formatPercent(mfSummary.pnlPct)) : '—'}
                     </span>
                   </div>
@@ -717,7 +717,7 @@ function MFLedger({
                 <td className={livePriceOf(p, live) == null ? 'muted' : value >= p.invested ? 'up' : 'down'}>
                   {returns == null ? '—' : mask(formatPercent(returns))}
                 </td>
-                {hasImportedXirr && <td className={p.xirr != null ? (p.xirr >= 0 ? 'up' : 'down') : 'muted'} title={expandable ? 'Merged XIRR requires dated cash flows. Expand to view imported entry XIRRs.' : undefined}>
+                {hasImportedXirr && <td className={p.xirr != null ? gainTone(p.xirr) : 'muted'} title={expandable ? 'Merged XIRR requires dated cash flows. Expand to view imported entry XIRRs.' : undefined}>
                   {p.xirr != null ? mask(formatPercent(p.xirr)) : '—'}
                 </td>}
                 <td className="muted">
@@ -752,7 +752,7 @@ function MFLedger({
               </span>
               <span className="ledger-mobile-primary ledger-mobile-primary--right">
                 <span className="ledger-mobile-value">{mask(livePriceOf(fund, live) == null ? 'Unpriced' : formatCurrency(value))}</span>
-                <span className={`ledger-mobile-secondary ${hideValues || returns == null ? '' : returns >= 0 ? 'up' : 'down'}`}>
+                <span className={`ledger-mobile-secondary ${hideValues ? '' : gainTone(returns ?? null)}`}>
                   {returns == null ? 'Return unavailable' : mask(formatPercent(returns))}
                 </span>
                 <span className="ledger-mobile-chevron" aria-hidden="true">⌄</span>
@@ -785,7 +785,7 @@ function FundDetails({ fund, members, live, hideValues }: { fund: Position; memb
   const estimate = fund.sipEstimate
   // Imported entries exclude the estimates the user added, so both can be compared side by side.
   const imported = members.length > 1 ? members : [estimate
-    ? { ...fund, quantity: fund.quantity - estimate.units, invested: fund.invested - estimate.amount, buyPrice: (fund.invested - estimate.amount) / (fund.quantity - estimate.units), sipEstimate: undefined }
+    ? { ...fund, quantity: fund.quantity - estimate.units, invested: fund.invested - estimate.amount, buyPrice: fund.quantity > estimate.units ? (fund.invested - estimate.amount) / (fund.quantity - estimate.units) : fund.buyPrice, sipEstimate: undefined }
     : fund]
   return <div className="ledger-mobile-detail ledger-fund-detail">
     <div className="ledger-mobile-detail-wide"><span>Scheme</span><strong>{mask(fund.name || fund.ticker)}</strong></div>
@@ -852,7 +852,7 @@ function LedgerMembers({
                 <td data-label="P&L" className={pnl != null ? pnlTone : 'muted'}>
                   {pnl != null ? mask(signedCurrency(pnl)) : '—'}
                 </td>
-                {hasFundEntries && <td data-label="XIRR" className={m.xirr == null ? 'muted' : m.xirr >= 0 ? 'up' : 'down'}>{m.xirr == null ? '—' : mask(formatPercent(m.xirr))}</td>}
+                {hasFundEntries && <td data-label="XIRR" className={m.xirr == null ? 'muted' : gainTone(m.xirr)}>{m.xirr == null ? '—' : mask(formatPercent(m.xirr))}</td>}
                 {anyFolio && <td data-label="Folio" className="muted">{mask((m.folio ?? '').trim() || '—')}</td>}
               </tr>
             )

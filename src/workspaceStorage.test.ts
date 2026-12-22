@@ -75,6 +75,16 @@ describe('workspace restore storage', () => {
     expect(workspaceWritesBlocked()).toBe(false)
   })
 
+  it('drops caches instead of failing when they leave no room for the recovery journal', async () => {
+    const expected = originalWorkspace()
+    localStorage.setItem('finverse:history:v2:INFY.NS', 'x'.repeat(6_000))
+    limitStorage(8_000)
+    await writeWorkspaceRecords({ ...expected, 'finverse:folios': 'new holdings' }, expected)
+    expect(localStorage.getItem('finverse:folios')).toBe('new holdings')
+    expect(localStorage.getItem('finverse:history:v2:INFY.NS')).toBeNull()
+    expect(workspaceWritesBlocked()).toBe(false)
+  })
+
   it('keeps the earlier undo copy when a later restore fails', async () => {
     const expected = originalWorkspace()
     await writeWorkspaceRecords({ ...expected, 'finverse:folios': 'first restore' }, expected)

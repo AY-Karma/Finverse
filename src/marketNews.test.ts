@@ -48,6 +48,11 @@ afterEach(() => {
 })
 
 describe('rssItems', () => {
+  it('decodes numeric, named and double-escaped entities', () => {
+    const [item] = rssItems('<item><title>India&#8217;s &amp;#39;big&amp;#39; week&nbsp;&#x2014; M&amp;M &#0;</title><link>https://example.com/a</link></item>', 'Wire')
+    expect(item.title).toBe('India\u2019s \'big\' week \u2014 M&M &#0;')
+  })
+
   it('parses titles, links, dates and falls back to the feed publisher', () => {
     const items = rssItems(ET_FEED, 'Economic Times')
 
@@ -92,6 +97,19 @@ describe('matchedTickers', () => {
     expect(matchedTickers('Reliance Industries announces bonus issue', [{ ticker: 'RELIANCE', name: 'Reliance Industries' }])).toEqual(['RELIANCE'])
   })
 
+})
+
+describe('matchedTickers word boundaries', () => {
+  it('does not find short names or tickers inside other words', () => {
+    expect(matchedTickers('Modular kitchen makers rally', [{ ticker: 'ITC', name: 'ITC Ltd' }])).toEqual([])
+    expect(matchedTickers('Top stock ideas for the week', [{ ticker: 'IDEA', name: 'Vodafone Idea' }])).toEqual([])
+    expect(matchedTickers('ITC raises cigarette prices', [{ ticker: 'ITC', name: 'ITC Ltd' }])).toEqual(['ITC'])
+  })
+
+  it('still accepts shortened broker names and tickers written as words', () => {
+    expect(matchedTickers('Tata Consultancy Services wins a deal', [{ ticker: '532540', name: 'TATA CONSULTANCY SERV LT' }])).toEqual(['532540'])
+    expect(matchedTickers('HCL Technologies hires', [{ ticker: 'HCLTECH', name: 'HCL Technologies' }])).toEqual(['HCLTECH'])
+  })
 })
 
 describe('dedupeItems', () => {

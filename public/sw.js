@@ -19,7 +19,8 @@ async function remember(request, response) {
   const cache = await caches.open(CACHE)
   await cache.put(request, response)
   // Hashed files from older deploys pile up; drop the oldest beyond the cap.
-  const keys = await cache.keys()
+  // The app page itself stays: without it nothing opens offline.
+  const keys = (await cache.keys()).filter((key) => new URL(key.url).pathname !== SHELL)
   await Promise.all(keys.slice(0, Math.max(0, keys.length - MAX_ASSETS)).map((key) => cache.delete(key)))
 }
 

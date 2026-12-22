@@ -1,5 +1,6 @@
 import type { PortfolioSnapshot } from './types'
 import { workspaceWritesBlocked } from './workspaceStorage'
+import { setItemOverPriceHistory } from './priceHistoryCache'
 
 const KEY = 'finverse:portfolio-snapshots'
 const MAX_SNAPSHOTS = 730
@@ -53,7 +54,7 @@ export function appendPortfolioSnapshot(snapshot: PortfolioSnapshot, existing?: 
   if (JSON.stringify(next) === JSON.stringify(current)) return current
   if (workspaceWritesBlocked()) return current
   try {
-    localStorage.setItem(KEY, JSON.stringify(next))
+    setItemOverPriceHistory(KEY, JSON.stringify(next))
   } catch {
     /* Browser storage may be unavailable or full. */
   }

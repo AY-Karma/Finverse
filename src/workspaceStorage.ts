@@ -88,7 +88,7 @@ function assertUnchanged(expected: WorkspaceRecords): void {
 function writeRecords(next: WorkspaceRecords, expected: WorkspaceRecords, options: WorkspaceWriteOptions = {}): void {
   if (workspaceWritesBlocked()) throw new Error('A workspace recovery is pending. Reload to recover it before making another change.')
   assertUnchanged(expected)
-  const before: StoredRecords = { ...expected }
+  let before: StoredRecords = { ...expected }
   const target: StoredRecords = { ...next }
   if (options.invalidateCaches !== false) {
     for (let index = 0; index < localStorage.length; index += 1) {
@@ -99,7 +99,7 @@ function writeRecords(next: WorkspaceRecords, expected: WorkspaceRecords, option
       }
     }
   }
-  const journal: WriteJournal = { version: 1, id: randomId(), phase: 'writing', before }
+  let journal: WriteJournal = { version: 1, id: randomId(), phase: 'writing', before }
   const ownsJournal = () => {
     const raw = localStorage.getItem(JOURNAL_KEY)
     if (!raw || readJournal(raw).id !== journal.id) throw new Error('Another tab changed the workspace recovery. Reload before continuing.')
@@ -110,7 +110,16 @@ function writeRecords(next: WorkspaceRecords, expected: WorkspaceRecords, option
   let previousUndo: string | null = null
   let committed = false
   try {
-    localStorage.setItem(JOURNAL_KEY, JSON.stringify(journal))
+    try {
+      localStorage.setItem(JOURNAL_KEY, JSON.stringify(journal))
+    } catch (error) {
+      if (Object.keys(before).length === WORKSPACE_STORAGE_KEYS.length) throw error
+      // Caches can be downloaded again, so they never cost the user a restore: leave them out and free their space.
+      for (const key of Object.keys(before)) if (isCacheKey(key)) localStorage.removeItem(key)
+      before = { ...expected }
+      journal = { ...journal, before }
+      localStorage.setItem(JOURNAL_KEY, JSON.stringify(journal))
+    }
     started = true
     ownsJournal()
     assertUnchanged(expected)
@@ -120,7 +129,7 @@ function writeRecords(next: WorkspaceRecords, expected: WorkspaceRecords, option
     ownsJournal()
     // Until the commit the journal holds the old records, so a failed write keeps the earlier undo copy.
     if (options.keepRecoveryCopy !== false) {
-      localStorage.setItem(PREVIOUS_KEY, JSON.stringify({ version: 1, records: before }))
+      localStorage.setItem(PREVIOUS_KEY, JSON.stringify({ version: 1, records: expected }))
       undoReplaced = true
     }
     localStorage.setItem(JOURNAL_KEY, JSON.stringify({ ...journal, phase: 'committed' }))

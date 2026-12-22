@@ -1,6 +1,7 @@
 import type { AccountRevision, AccountStatement, Folio, Position, Settings } from './types'
 import { normalizePosition } from './instruments'
 import { workspaceWritesBlocked } from './workspaceStorage'
+import { setItemOverPriceHistory } from './priceHistoryCache'
 import { isMfSchemeMapping } from './fundSchemes'
 import { isNsePricingListing } from './nsePricingProtocol'
 import { normalizeMarketIndexIds } from './marketIndexSelection'
@@ -137,7 +138,7 @@ export function sanitizeFolios(value: unknown): Folio[] {
 export function saveFolios(folios: Folio[]): boolean {
   if (workspaceWritesBlocked()) return false
   try {
-    localStorage.setItem(FOLIOS_KEY, JSON.stringify(folios.map((folio) => ({
+    setItemOverPriceHistory(FOLIOS_KEY, JSON.stringify(folios.map((folio) => ({
       ...folio, positions: folio.positions.map(normalizePosition),
       ...(folio.previousRevision ? { previousRevision: { ...folio.previousRevision, positions: folio.previousRevision.positions.map(normalizePosition) } } : {}),
     }))))
@@ -173,7 +174,7 @@ export function saveSettings(settings: Settings): boolean {
   if (workspaceWritesBlocked()) return false
   const { allowExternalData, density, mode, hideValues, focusRings = true } = settings
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ currency: 'INR', allowExternalData, density, accent: 'cobalt', mode, hideValues, focusRings, marketIndices: normalizeMarketIndexIds(settings.marketIndices) }))
+    setItemOverPriceHistory(SETTINGS_KEY, JSON.stringify({ currency: 'INR', allowExternalData, density, accent: 'cobalt', mode, hideValues, focusRings, marketIndices: normalizeMarketIndexIds(settings.marketIndices) }))
     return true
   } catch {
     return false

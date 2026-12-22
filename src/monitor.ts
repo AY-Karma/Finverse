@@ -1,6 +1,7 @@
 import type { LiveQuote, Position } from './types'
 import { hasSupportedValuationCurrency, quoteKey, signedPercent } from './valuation'
 import { workspaceWritesBlocked } from './workspaceStorage'
+import { setItemOverPriceHistory } from './priceHistoryCache'
 import { parseMonitorReadingState, type MonitorReadingState } from './monitorReading'
 import { isIpoDate, isIpoSourceUrl } from './ipoProtocol'
 import { parseWatchSecurity, watchSecurityKey, type WatchSecurity } from './watchSecurity'
@@ -155,7 +156,7 @@ export function saveMonitorState(state: MonitorState): boolean {
   if (workspaceWritesBlocked()) return false
   try {
     if (typeof localStorage === 'undefined') return false
-    localStorage.setItem(MONITOR_STORAGE_KEY, JSON.stringify({ version: 1, ...state }))
+    setItemOverPriceHistory(MONITOR_STORAGE_KEY, JSON.stringify({ version: 1, ...state }))
     return true
   } catch { return false }
 }

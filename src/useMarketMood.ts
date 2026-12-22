@@ -3,13 +3,15 @@ import type { MarketMoodPayload } from './marketMood'
 
 // End-of-day inputs change at most a few times a day, so one shared reading serves every screen for a while.
 const REUSE_MS = 15 * 60_000
+// Screens share this request, so one that never answers would keep all of them loading.
+const REQUEST_TIMEOUT_MS = 15_000
 
 let cached: { payload: MarketMoodPayload; at: number } | null = null
 let pending: Promise<MarketMoodPayload> | null = null
 
 function loadMarketMood(): Promise<MarketMoodPayload> {
   if (cached && Date.now() - cached.at < REUSE_MS) return Promise.resolve(cached.payload)
-  pending ??= fetch('/api/marketMood', { headers: { Accept: 'application/json' } })
+  pending ??= fetch('/api/marketMood', { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
     .then(async (response) => {
       if (!response.ok) throw new Error('Market mood is unavailable.')
       const payload = await response.json() as MarketMoodPayload
