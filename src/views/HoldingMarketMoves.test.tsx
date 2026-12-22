@@ -61,7 +61,7 @@ it('retains successful period prices when retrying missing holdings fails for an
   expect(container.textContent).toContain('1 of 2 holdings covered')
   await act(async () => container.querySelector<HTMLButtonElement>('.benchmark-retry')!.click())
   expect(container.textContent).toContain('2 of 2 holdings covered')
-  expect(container.querySelector('.holding-move-summary strong')?.textContent).toBe('₹20.00')
+  expect(container.querySelector('.holding-move-summary strong')?.textContent).toBe('+₹20.00')
 })
 
 it('ranks the five largest quantity-weighted impacts and reconciles the remainder', async () => {
