@@ -7,7 +7,7 @@ import { handleNewsRequest } from './api/news'
 import { handleEventsRequest } from './api/events'
 import { handleNseListingsRequest } from './api/nseListings'
 import { handleMarketCapRequest } from './api/marketCap'
-import { handleIpoApiRequest } from './api/ipos'
+import { handleIpoRequest } from './api/ipos'
 import { handleEconomicCalendarRequest } from './api/economicCalendar'
 import { handleMarketMoodRequest } from './api/marketMood'
 import { handleWeekPositioningRequest } from './api/weekPositioning'
@@ -20,8 +20,7 @@ function localMarketDataApi(): Plugin {
     ['/api/events', handleEventsRequest],
     ['/api/nseListings', handleNseListingsRequest],
     ['/api/marketCap', handleMarketCapRequest],
-    ['/api/ipos', handleIpoApiRequest],
-    ['/api/ipoGmpHistory', handleIpoApiRequest],
+    ['/api/ipos', handleIpoRequest],
     ['/api/economicCalendar', handleEconomicCalendarRequest],
     ['/api/marketMood', handleMarketMoodRequest],
     ['/api/weekPositioning', handleWeekPositioningRequest],

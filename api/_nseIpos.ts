@@ -3,25 +3,15 @@ import { readBoundedText } from './_requestBudget.js'
 
 const NSE = 'https://www.nseindia.com'
 const MAX_BYTES = 3 * 1024 * 1024
-/** The app shows a week of finished issues; a wider window keeps late listing dates attached to them. */
-const RECENT_DAYS = 90
+/** The app shows a week of finished issues. */
+const RECENT_DAYS = 14
 const MAX_LOT_LOOKUPS = 12
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
 type Row = Record<string, unknown>
 
-export interface NseIpoDirectory {
-  issues: IpoIssue[]
-  /** Latest opening date of every company NSE has listed, so another source cannot call a finished issue upcoming. */
-  known: Map<string, string>
-}
-
 const text = (value: unknown): string => typeof value === 'string' ? value.trim().slice(0, 200) : ''
 
-export function normalizeIpoName(value: string): string {
-  return value.toLowerCase().replace(/&/g, 'and').replace(/\b(?:limited|ltd)\b/g, '').replace(/[^a-z0-9]/g, '')
-}
-
-export function istDay(at: number): string { return new Date(at + 19_800_000).toISOString().slice(0, 10) }
+function istDay(at: number): string { return new Date(at + 19_800_000).toISOString().slice(0, 10) }
 
 /** NSE dates read `18-Dec-2026` or `21-DEC-2026`, and `-` while unknown. */
 export function nseDate(value: unknown): string | null {
@@ -46,16 +36,17 @@ function boardOf(row: Row): IpoBoard | null {
   return kind === 'SME' ? 'SME' : kind === 'EQ' || kind === 'Equity' ? 'MAINBOARD' : null
 }
 
-export function issueStatusOn(day: string, open: string, close: string, listing: string | null): IpoStatus {
+function issueStatusOn(day: string, open: string, close: string, listing: string | null): IpoStatus {
   if (listing && listing <= day) return 'LISTED'
   if (open > day) return 'UPCOMING'
   return close < day ? 'CLOSED' : 'OPEN'
 }
 
-export function parseNseIpos(current: unknown, upcoming: unknown, past: unknown, at: number): NseIpoDirectory {
+export function parseNseIpos(current: unknown, upcoming: unknown, past: unknown, at: number): IpoIssue[] {
   if (!Array.isArray(current) || !Array.isArray(past)) throw new Error('NSE IPO format changed.')
   const day = istDay(at), recentFrom = istDay(at - RECENT_DAYS * 86_400_000)
-  const known = new Map<string, string>(), issues = new Map<string, IpoIssue>()
+  const issues = new Map<string, IpoIssue>()
+  let recognised = 0
   // Finished issues come first so a listing date is kept when an issue is briefly in both lists.
   for (const input of [...past, ...current, ...(Array.isArray(upcoming) ? upcoming : [])]) {
     if (!input || typeof input !== 'object' || Array.isArray(input)) continue
@@ -63,8 +54,7 @@ export function parseNseIpos(current: unknown, upcoming: unknown, past: unknown,
     const name = text(row.companyName) || text(row.company), symbol = text(row.symbol).toUpperCase(), board = boardOf(row)
     const open = nseDate(row.issueStartDate ?? row.ipoStartDate), close = nseDate(row.issueEndDate ?? row.ipoEndDate)
     if (!name || !board || !open || !close || open > close) continue
-    const key = normalizeIpoName(name)
-    if (open > (known.get(key) ?? '')) known.set(key, open)
+    recognised += 1
     if (!/^[A-Z0-9][A-Z0-9&-]{0,24}$/.test(symbol) || /withdrawn/i.test(`${name} ${text(row.issueType)}`)) continue
     const id = `nse:${symbol}`, earlier = issues.get(id)
     const reported = nseDate(row.listingDate) ?? (earlier?.openDate === open ? earlier.listingDate : null)
@@ -73,13 +63,12 @@ export function parseNseIpos(current: unknown, upcoming: unknown, past: unknown,
     if ((listing ?? close) < recentFrom || earlier && earlier.openDate! > open) continue
     const band = nsePriceBand(row.priceRange ?? row.issuePrice)
     const status = issueStatusOn(day, open, close, listing)
-    issues.set(id, { id, name, board, status, openDate: open, closeDate: close, listingDate: listing, allotmentDate: null,
+    issues.set(id, { id, name, board, status, openDate: open, closeDate: close, listingDate: listing,
       priceMin: band?.low ?? null, priceMax: band?.high ?? null, lotSize: null,
-      sourceUrl: `${NSE}/market-data/issue-information?symbol=${encodeURIComponent(symbol)}&series=${board === 'SME' ? 'SME' : 'EQ'}&type=${status === 'OPEN' || status === 'UPCOMING' ? 'Active' : 'Past'}`,
-      gmp: null })
+      sourceUrl: `${NSE}/market-data/issue-information?symbol=${encodeURIComponent(symbol)}&series=${board === 'SME' ? 'SME' : 'EQ'}&type=${status === 'OPEN' || status === 'UPCOMING' ? 'Active' : 'Past'}` })
   }
-  if (!known.size && current.length + past.length > 0) throw new Error('NSE IPO identities changed.')
-  return { issues: [...issues.values()], known }
+  if (!recognised && current.length + past.length > 0) throw new Error('NSE IPO identities changed.')
+  return [...issues.values()]
 }
 
 export function parseNseLot(value: unknown): number | null {
@@ -91,11 +80,11 @@ export function parseNseLot(value: unknown): number | null {
 }
 
 /**
- * NSE's own public issue lists: official dates and prices, but no grey-market premium.
+ * NSE's own public issue lists: official dates, prices and mainboard lot sizes.
  * NSE usually answers within a second but can take six, so lot sizes are kept in `lots` between refreshes and
  * `lotsMissing` says when some are still to come. Everything settles within eight seconds.
  */
-export async function fetchNseIpos(fetcher: typeof fetch, at: number, signal: AbortSignal, lots: Map<string, number>): Promise<NseIpoDirectory & { lotsMissing: boolean }> {
+export async function fetchNseIpos(fetcher: typeof fetch, at: number, signal: AbortSignal, lots: Map<string, number>): Promise<{ issues: IpoIssue[]; lotsMissing: boolean }> {
   const overall = AbortSignal.any([signal, AbortSignal.timeout(8_000)])
   const read = async (path: string, milliseconds: number): Promise<unknown> => {
     const deadline = AbortSignal.any([overall, AbortSignal.timeout(milliseconds)])
@@ -106,9 +95,9 @@ export async function fetchNseIpos(fetcher: typeof fetch, at: number, signal: Ab
   const [current, upcoming, past] = await Promise.all([
     read('/api/ipo-current-issue', 7_000), read('/api/all-upcoming-issues?category=ipo', 7_000).catch(() => []), read('/api/public-past-issues', 7_000),
   ])
-  const directory = parseNseIpos(current, upcoming, past, at)
+  const issues = parseNseIpos(current, upcoming, past, at)
   // SME bids need more than one lot, so only mainboard quantities can stand for the minimum investment.
-  const open = directory.issues.filter((issue) => issue.status === 'OPEN' && issue.board === 'MAINBOARD')
+  const open = issues.filter((issue) => issue.status === 'OPEN' && issue.board === 'MAINBOARD')
   await Promise.all(open.filter((issue) => !lots.has(issue.id)).slice(0, MAX_LOT_LOOKUPS).map(async (issue) => {
     try {
       const lot = parseNseLot(await read(`/api/ipo-detail?symbol=${encodeURIComponent(issue.id.slice(4))}&series=EQ`, 4_000))
@@ -117,5 +106,5 @@ export async function fetchNseIpos(fetcher: typeof fetch, at: number, signal: Ab
   }))
   for (const issue of open) issue.lotSize = lots.get(issue.id) ?? null
   for (const id of lots.keys()) if (!open.some((issue) => issue.id === id)) lots.delete(id)
-  return { ...directory, lotsMissing: open.some((issue) => issue.lotSize === null) }
+  return { issues, lotsMissing: open.some((issue) => issue.lotSize === null) }
 }

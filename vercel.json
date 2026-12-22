@@ -4,10 +4,6 @@
   "fluid": true,
   "rewrites": [
     {
-      "source": "/api/ipoGmpHistory",
-      "destination": "/api/ipos"
-    },
-    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

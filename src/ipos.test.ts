@@ -4,7 +4,7 @@ import type { IpoFeed } from './ipoProtocol'
 
 const NOW = Date.parse('2026-11-07T15:00:00Z')
 function feed(): IpoFeed {
-  return { issues: [{ id: 'one', name: 'Example', board: 'MAINBOARD', status: 'OPEN', openDate: null, closeDate: null, listingDate: null, allotmentDate: null, priceMin: 100, priceMax: 100, lotSize: 100, sourceUrl: 'https://www.xflot.com/ipo/example', gmp: null }], fetchedAt: NOW, stale: false, warnings: [], sources: [] }
+  return { issues: [{ id: 'one', name: 'Example', board: 'MAINBOARD', status: 'OPEN', openDate: null, closeDate: null, listingDate: null, priceMin: 100, priceMax: 100, lotSize: 100, sourceUrl: 'https://www.nseindia.com/market-data/issue-information?symbol=EXAMPLE' }], fetchedAt: NOW, stale: false, warnings: [], sources: [] }
 }
 
 beforeEach(() => { vi.resetModules(); vi.useFakeTimers(); vi.setSystemTime(NOW); sessionStorage.clear() })
