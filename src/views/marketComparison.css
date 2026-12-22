@@ -44,16 +44,6 @@
 
 .insight-panel--benchmark .insight-chart > .chart-empty { min-height: 420px; border: 0; }
 .insight-panel--benchmark .insight-chart:has(.chart-empty) { height: auto; }
-.comparison-sketch { width: min(320px, 100%); margin-bottom: 12px; overflow: visible; }
-.comparison-sketch-grid { stroke: var(--hairline); }
-.comparison-sketch-line { stroke-width: 2; stroke-linecap: round; opacity: .55; }
-.comparison-sketch-line--portfolio { stroke: var(--chart-portfolio); }
-.comparison-sketch-line--benchmark { stroke: var(--chart-benchmark); }
-.comparison-sketch[data-loading='false'] .comparison-sketch-line { stroke: var(--ink-tertiary); }
-.comparison-sketch[data-loading='true'] .comparison-sketch-line { stroke-dasharray: 1; animation: comparison-draw 2.4s cubic-bezier(.65, 0, .35, 1) infinite; }
-.comparison-sketch[data-loading='true'] .comparison-sketch-line--portfolio { animation-delay: 140ms; }
-@keyframes comparison-draw { 0% { stroke-dashoffset: 1; } 60%, 80% { stroke-dashoffset: 0; opacity: .55; } 100% { stroke-dashoffset: 0; opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .comparison-sketch[data-loading='true'] .comparison-sketch-line { animation: none; } }
 
 /* Narrow pages: the picker stays beside the title and the periods take a row of their own. */
 @media (max-width: 1000px) {
@@ -68,7 +58,5 @@
   .insight-panel--benchmark .insight-chart > .chart-empty { min-height: 360px; }
 }
 
-.interactive-trend-tag text { fill: #0b0b0c; font: 650 12px var(--font-body); font-variant-numeric: tabular-nums; }
-[data-mode='light'] .interactive-trend-tag text { fill: #fff; }
 .insight-panel--benchmark .interactive-trend-gap--gain { fill: color-mix(in srgb, var(--semantic-success) 16%, transparent); }
 .insight-panel--benchmark .interactive-trend-gap--loss { fill: color-mix(in srgb, var(--semantic-danger) 18%, transparent); }

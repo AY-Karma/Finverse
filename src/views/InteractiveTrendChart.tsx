@@ -53,7 +53,6 @@ interface InteractiveTrendChartProps {
   differenceLabel?: string
   yAxisLabel: string
   includeZero?: boolean
-  onReachStart?: () => void
   /** Show every row instead of the default recent window, so the view matches a headline computed over all rows. */
   fitAll?: boolean
   markers?: TrendMarker[]
@@ -63,6 +62,8 @@ interface InteractiveTrendChartProps {
   shadeGap?: boolean
   /** Print each line's closing value on the scale, in the line's colour. */
   endTags?: boolean
+  /** Shorter amounts for the closing tags, when the full value would crowd the scale. */
+  tagFormatter?: (value: number) => string
   appearance: 'price' | 'insight'
 }
 
@@ -164,6 +165,16 @@ export function signedGapPaths(points: { x: number; first: number; second: numbe
 
 const TAG_HEIGHT = 22
 
+/** Tags compare like with like: the last day every line has a value, or each line's own latest when they never meet. */
+function closingValues(rows: TrendRow[], lines: TrendLine[]): { line: TrendLine; value: number }[] {
+  const latestFirst = [...rows].reverse()
+  const shared = latestFirst.find((row) => lines.every((line) => Number.isFinite(row[line.key])))
+  return lines.flatMap((line) => {
+    const value = (shared ?? latestFirst.find((row) => Number.isFinite(row[line.key])))?.[line.key]
+    return value == null ? [] : [{ line, value }]
+  })
+}
+
 export function InteractiveTrendChart({
   rows,
   lines,
@@ -173,13 +184,13 @@ export function InteractiveTrendChart({
   differenceLabel = 'Difference',
   yAxisLabel,
   includeZero = false,
-  onReachStart,
   fitAll = false,
   markers = NO_MARKERS,
   referenceLines = NO_REFERENCES,
   showArea = true,
   shadeGap = false,
   endTags = false,
+  tagFormatter = valueFormatter,
   appearance,
 }: InteractiveTrendChartProps) {
   const chartId = useId().replace(/:/g, '')
@@ -238,7 +249,8 @@ export function InteractiveTrendChart({
   const priceTagLength = typeof lastPrice === 'number' ? valueFormatter(lastPrice).length : 0
   // Right-scale charts fill their card: the line starts at the left edge and the scale ends at the right one.
   const plotLeft = isRightScaleChart ? 0 : axisWidth
-  const plotRight = isRightScaleChart ? Math.max(...labels.map((label) => label.length), priceTagLength) * 7 + (endTags ? 24 : 16) : PLOT_RIGHT
+  const closing = useMemo(() => endTags ? closingValues(chartRows, lines) : [], [endTags, chartRows, lines])
+  const plotRight = isRightScaleChart ? Math.max(...labels.map((label) => label.length), priceTagLength, ...closing.map(({ value }) => tagFormatter(value).length)) * 7 + (endTags ? 24 : 16) : PLOT_RIGHT
   const plotWidth = Math.max(0, chartWidth - plotLeft - plotRight)
   const plotHeight = chartHeight - PLOT_TOP - PLOT_BOTTOM
   const preferredViewport = createChartViewport(chartRows.length, fitAll ? Math.max(chartRows.length, 1) : undefined)
@@ -345,12 +357,7 @@ export function InteractiveTrendChart({
   const latestDifference = primaryLine && secondaryLine && typeof latest?.[primaryLine.key] === 'number' && typeof latest?.[secondaryLine.key] === 'number'
     ? (latest[primaryLine.key] as number) - (latest[secondaryLine.key] as number)
     : null
-  // Tags compare like with like: the last day every line has a value, or each line's own latest when they never meet.
-  const closing = endTags ? [...chartRows].reverse().find((row) => lines.every((line) => Number.isFinite(row[line.key]))) : undefined
-  const tags = endTags && viewStart >= maxViewportStart - 0.01 ? lines.flatMap((line) => {
-    const value = (closing ?? [...chartRows].reverse().find((row) => Number.isFinite(row[line.key])))?.[line.key]
-    return value == null ? [] : [{ line, value, y: yAt(value) }]
-  }).sort((a, b) => a.y - b.y) : []
+  const tags = viewStart >= maxViewportStart - 0.01 ? closing.map((tag) => ({ ...tag, y: yAt(tag.value) })).sort((a, b) => a.y - b.y) : []
   if (tags.length === 2) {
     const overlap = TAG_HEIGHT + 2 - (tags[1].y - tags[0].y)
     if (overlap > 0) { tags[0].y -= overlap / 2; tags[1].y += overlap / 2 }
@@ -411,13 +418,17 @@ export function InteractiveTrendChart({
       setHoveredIndex(null)
       const nextStart = shiftViewportStart(viewStart, rawDelta * scale / pointSpacing, chartRows.length, visiblePointCount)
       setViewStart(nextStart)
-      if (nextStart <= 0.01) onReachStart?.()
-    }
+      }
     svg.addEventListener('wheel', onWheel, { passive: false })
     return () => svg.removeEventListener('wheel', onWheel)
-  }, [hasHistoryToPan, pointSpacing, chartWidth, viewStart, chartRows.length, visiblePointCount, onReachStart])
+  }, [hasHistoryToPan, pointSpacing, chartWidth, viewStart, chartRows.length, visiblePointCount])
+
+  // With nothing to pan, a finger reads values as it moves, the way a mouse does.
+  const readsOnTouch = (event: PointerEvent<SVGSVGElement>) => event.pointerType === 'touch' && !hasHistoryToPan && chartRows.length > 0 && plotWidth > 0
+  const readAt = (event: PointerEvent<SVGSVGElement>) => setHoveredIndex(indexAtClientX(event.clientX, event.currentTarget.getBoundingClientRect()))
 
   const onPointerDown = (event: PointerEvent<SVGSVGElement>) => {
+    if (readsOnTouch(event)) readAt(event)
     if (!hasHistoryToPan || (event.pointerType === 'mouse' && event.button !== 0)) return
     if ((event.target as Element).closest('.interactive-trend-marker.is-comparable')) return
     event.currentTarget.setPointerCapture(event.pointerId)
@@ -428,6 +439,7 @@ export function InteractiveTrendChart({
   }
 
   const onPointerMove = (event: PointerEvent<SVGSVGElement>) => {
+    if (readsOnTouch(event)) return readAt(event)
     const pan = panRef.current
     if (!pan || pan.pointerId !== event.pointerId || pointSpacing <= 0) return
     const deltaX = event.clientX - pan.startX
@@ -442,7 +454,6 @@ export function InteractiveTrendChart({
       pan.startX = event.clientX
       pan.startViewStart = nextStart
     }
-    if (nextStart <= 0.01) onReachStart?.()
   }
 
   const finishPointerPan = (event: PointerEvent<SVGSVGElement>) => {
@@ -473,7 +484,6 @@ export function InteractiveTrendChart({
     if (event.key === 'Home') {
       event.preventDefault()
       setViewStart(0)
-      onReachStart?.()
     } else if (event.key === 'End') {
       event.preventDefault()
       setViewStart(maxViewportStart)
@@ -617,7 +627,7 @@ export function InteractiveTrendChart({
       })}
       {tags.map(({ line, value, y }) => <g key={line.key} className="interactive-trend-tag" aria-hidden="true">
         <rect x={chartWidth - plotRight + 8} y={y - TAG_HEIGHT / 2} width={plotRight - 8} height={TAG_HEIGHT} rx="6" fill={line.color} />
-        <text x={chartWidth - (plotRight - 8) / 2} y={y + 4} textAnchor="middle">{valueFormatter(value)}</text>
+        <text x={chartWidth - (plotRight - 8) / 2} y={y + 4} textAnchor="middle">{tagFormatter(value)}</text>
       </g>)}
       {isPriceChart && atLatest && primaryLine && typeof latestPrice === 'number' && latestPriceY != null && <g className="interactive-trend-current" aria-hidden="true">
         <circle cx={chartWidth - plotRight} cy={latestPriceY} r="8" fill={primaryLine.color} fillOpacity="0.2" />

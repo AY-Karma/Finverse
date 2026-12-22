@@ -796,7 +796,7 @@ body {
   /* The two panels end level: the chart takes whatever height is left beside market mood. */
   .overview-pair > .panel--portfolio { display: flex; flex-direction: column; align-self: stretch; }
   .overview-pair .portfolio-performance { display: flex; flex: 1; flex-direction: column; }
-  .overview-pair .portfolio-performance > .insight-chart { flex: 1 1 320px; }
+  .overview-pair .portfolio-performance > :is(.performance-chart, .chart-empty) { flex: 1 1 250px; }
 }
 
 .panel {
@@ -1284,22 +1284,6 @@ body {
   gap: var(--sp-lg);
   container-type: inline-size;
 }
-.portfolio-performance { min-width: 0; }
-.portfolio-performance .panel-head { margin-bottom: 18px; }
-.portfolio-performance .panel-head-titles { padding-right: 0; }
-.portfolio-performance .insight-chart { height: 320px; min-height: 0; }
-.chart-open .insight-chart-readout {
-  gap: 14px 18px;
-  margin: 0 0 12px;
-  overflow: visible;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-.chart-open .insight-chart-metric,
-.chart-open .insight-chart-metric:nth-child(3) { grid-column: auto; padding: 0; gap: 6px; border: 0; background: transparent; }
-.portfolio-performance .insight-chart-metric strong { font-size: clamp(17px, 4cqi, 26px); font-weight: 550; }
-.portfolio-performance .insight-chart-metric small { font-size: 12px; line-height: 1.5; }
 .chart-open .interactive-trend-chart { border: 0; border-radius: 0; background: transparent; }
 .chart-open .interactive-trend-chart .interactive-trend-toolbar { min-height: 34px; padding: 0; border: 0; }
 .chart-open .interactive-trend-context { display: none; }
@@ -1315,19 +1299,12 @@ body {
 .chart-open .interactive-trend-area { opacity: 0.65; }
 .chart-open .interactive-trend-endpoint circle:first-child { opacity: 0; }
 .chart-open .interactive-trend-endpoint circle:last-child { r: 3px; }
-.portfolio-performance .performance-method-note { margin-bottom: 10px; }
 .portfolio-performance-placeholder {
   display: grid;
   place-items: center;
   min-height: 300px;
   color: var(--ink-subtle);
   font-size: 12px;
-}
-@container (max-width: 380px) {
-  .portfolio-performance .insight-chart { height: 300px; }
-  .portfolio-performance .insight-chart-readout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .portfolio-performance .insight-chart-metric--value { grid-column: 1 / -1; }
-  .portfolio-performance .insight-chart-metric--value strong { font-size: 30px; }
 }
 .view-loading {
   display: grid;
@@ -1366,61 +1343,6 @@ body {
 .insight-panel { min-width: 0; }
 .insight-panel--wide { grid-column: span 2; }
 .insight-chart { height: 390px; min-height: 340px; }
-.insight-chart-readout {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 0 0 14px;
-  overflow: hidden;
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--r-md);
-  background: var(--surface-1);
-}
-.insight-chart-metric {
-  display: grid;
-  align-content: start;
-  gap: 5px;
-  min-width: 0;
-  padding: 14px 18px;
-}
-.insight-chart-metric + .insight-chart-metric { border-left: 1px solid var(--hairline); }
-.chart-open .insight-chart-metric + .insight-chart-metric { border-left: 0; }
-.insight-chart-metric > span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  overflow: hidden;
-  color: var(--ink-muted);
-  font-size: 12px;
-  font-weight: 550;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.insight-chart-metric > span i {
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-}
-.insight-chart-metric strong {
-  overflow: hidden;
-  color: var(--ink);
-  font-size: 24px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.035em;
-  line-height: 1.15;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.insight-chart-metric small { color: var(--ink-subtle); font-size: 12px; }
-.insight-chart-metric--value > span i,
-.insight-chart-metric--value strong { color: var(--chart-value); }
-.insight-chart-metric--invested > span i,
-.insight-chart-metric--invested strong { color: var(--chart-invested); }
-.insight-chart-metric--gap { background: var(--surface-2); }
-.insight-chart-metric--gap strong.up { color: var(--pct-up); }
-.insight-chart-metric--gap strong.down { color: var(--pct-down); }
 .insight-chart-footnote { display: block; margin-top: 10px; }
 .benchmark-menu {
   position: relative;
@@ -1692,6 +1614,8 @@ body {
 .interactive-trend-axis-text { fill: var(--ink-subtle); font: 12px var(--font-body); font-variant-numeric: tabular-nums; }
 .interactive-trend-area { pointer-events: none; }
 .interactive-trend-gap { pointer-events: none; }
+.interactive-trend-tag text { fill: #0b0b0c; font: 650 12px var(--font-body); font-variant-numeric: tabular-nums; }
+[data-mode='light'] .interactive-trend-tag text { fill: #fff; }
 .interactive-trend-gap--gain { fill: color-mix(in srgb, var(--semantic-success) 10%, transparent); }
 .interactive-trend-gap--loss { fill: color-mix(in srgb, var(--semantic-danger) 10%, transparent); }
 .interactive-trend-line {
@@ -2041,7 +1965,6 @@ body {
   min-height: 140px;
 }
 
-.performance-method-note { margin: 0 0 16px; color: var(--ink-subtle); font-size: 12px; line-height: 1.4; }
 .risk-help {
   display: inline-grid;
   flex: none;
@@ -2688,8 +2611,6 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
   .insight-grid { grid-template-columns: 1fr; }
   .insight-panel--wide { grid-column: auto; }
   .insight-chart { height: 280px; min-height: 240px; }
-  .insight-chart-metric { padding: 12px; }
-  .insight-chart-metric strong { font-size: 19px; }
   .interactive-trend-chart--insight .interactive-trend-toolbar { gap: 8px; }
   .interactive-trend-chart--insight .interactive-trend-context { width: auto; }
   .interactive-trend-chart--insight .interactive-trend-toolbar-tools {
@@ -2772,14 +2693,6 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
   .page-sub { text-align: left; }
   .history-tools, .history-range { width: 100%; }
   .history-range > .range-btn { padding-inline: 6px; }
-  .insight-chart-readout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .chart-open .insight-chart-metric { align-content: start; border: 0; }
-  .chart-open .insight-chart-metric:first-child { grid-column: 1 / -1; }
-  .insight-chart-metric:nth-child(3) {
-    grid-column: 1 / -1;
-    border-top: 1px solid var(--hairline);
-    border-left: 0;
-  }
   .interactive-trend-chart--price .interactive-trend-toolbar { gap: 7px; }
   .interactive-trend-chart--price .interactive-trend-toolbar-tools { display: none; }
   .history-chart { height: 320px; }
@@ -3036,9 +2949,6 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
 @media (max-width: 768px) {
   :root .main .score-foot { font-size: 13px; }
   :root .main .seg button { font-size: 14px; }
-  :root .main .insight-chart-metric > span,
-  :root .main .portfolio-performance .insight-chart-metric small,
-  :root .main .insight-chart-metric small { font-size: 14px; }
   :root .main .interactive-trend-latest { font-size: 13px; }
   :root .main .section-index { font-size: 12.5px; }
   :root .main .comparison-periods .scope-btn { font-size: 14px; }

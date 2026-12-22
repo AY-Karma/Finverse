@@ -1,3 +1,5 @@
+import './comparisonSketch.css'
+
 /** Two faint lines standing in for the chart while there is nothing to plot. */
 export function ComparisonSketch({ loading }: { loading: boolean }) {
   return <svg className="comparison-sketch" data-loading={loading} viewBox="0 0 320 96" fill="none" aria-hidden="true" focusable="false">

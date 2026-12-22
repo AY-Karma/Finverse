@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { dateFormatter } from './formatters'
 import { marketData } from './marketData'
 import { applyPortfolioQuoteOverlay, buildPortfolioBackcast, type PortfolioBackcastHistory } from './portfolioBackcast'
 import type { LiveQuote, Position } from './types'
 
 const INITIAL_DAYS = 366
-const PAGE_DAYS = 366
 const MAX_DAYS = 3 * 366
 const HISTORY_REUSE_MS = 5 * 60_000
 const MAX_REUSABLE_SERIES = 9
@@ -94,13 +92,8 @@ export function usePortfolioBackcast({ positions, quotes, allowExternalData }: {
     ? applyPortfolioQuoteOverlay(source, positions, quotes)
     : null, [allowExternalData, source, positions, quotes])
   const history = backcast?.points ?? EMPTY_HISTORY
-  const latest = history[history.length - 1]
-  const observationDate = latest ? dateFormatter({ day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(latest.at) : null
-  const observationLabel = observationDate ? `${backcast?.currentObservation ? 'Provider observations' : 'Historical close'} · ${observationDate} IST` : 'Latest observation'
-  const requestMore = () => {
-    if (loading || days >= MAX_DAYS) return
-    setDays((current) => Math.min(MAX_DAYS, current + PAGE_DAYS))
-  }
+  /** Reach back as far as the history goes. A request already under way is replaced. */
+  const requestAll = () => setDays(MAX_DAYS)
 
   const retry = () => {
     if (loading || !allowExternalData || positions.length === 0) return
@@ -109,5 +102,5 @@ export function usePortfolioBackcast({ positions, quotes, allowExternalData }: {
   }
   const cancel = () => cancelRequest.current?.()
 
-  return { backcast, history, loading, error, refreshing: loading && history.length >= 2, retry, cancel, days, key, requestMore, observationLabel }
+  return { backcast, history, loading, error, refreshing: loading && history.length >= 2, retry, cancel, days, key, requestAll }
 }
