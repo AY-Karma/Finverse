@@ -64,10 +64,10 @@ export function HoldingMarketMoves({ positions, quotes, allowExternalData, range
   if (!allowExternalData) return <p className="hint">Market data is paused because this workspace changed in another tab. Reload to continue.</p>
   if (!period) return <p className="hint">Choose a valid start date through today.</p>
   if (active.loading && !result.rows.length) return <p className="hint" role="status">Loading market prices…</p>
-  return <>
+  return <div className="period-moves">
     <HoldingMarketMoveResults result={result} from={period.from} />
     {result.coveredCount < result.totalCount && <button type="button" className="benchmark-retry" disabled={active.loading} onClick={() => setRetryAttempt((attempt) => attempt + 1)}>{active.loading ? 'Retrying missing prices…' : 'Retry period prices'}</button>}
-  </>
+  </div>
 }
 
 export function HoldingMarketMoveResults({ result, from, compact = false }: {
@@ -86,11 +86,12 @@ export function HoldingMarketMoveResults({ result, from, compact = false }: {
   const movers = (rows: HoldingMarketMove[]) => rows.slice(0, 5).map((row) => ({
     id: row.key, label: row.label, name: row.label, size: Math.abs(row.change) / maximum * 100, text: signedCurrency(row.change), detail: formatPercent(row.changePct),
   }))
+  const table = <div className="holding-move-table-scroll"><table>
+        <thead><tr><th scope="col">Holding</th><th scope="col">Price change</th><th scope="col">Impact</th></tr></thead>
+        <tbody>{rowsByChange.map((row) => <tr key={row.key}><td title={`Price observations: ${row.from} to ${row.through}`}>{row.label}</td><td>{formatPercent(row.changePct)}</td><td className={row.change > 0 ? 'up' : row.change < 0 ? 'down' : undefined}>{formatCurrency(row.change)}</td></tr>)}</tbody>
+      </table></div>
   return <div className={`holding-market-moves${compact ? ' holding-market-moves--compact' : ''}`}>
-    {compact ? <div className="movement-breakdown-head"><span className="score-label">Largest contributors</span><MovementCalculationHelp /></div> : <>
-      <div className="holding-move-summary"><strong className={result.totalChange > 0 ? 'up' : result.totalChange < 0 ? 'down' : undefined}>{signedCurrency(result.totalChange)}</strong><MovementCalculationHelp /><span className="hint">Since {dateFormatter({ day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(`${from}T00:00:00`))}</span></div>
-      <p className="hint">{result.coveredCount} of {result.totalCount} holdings covered</p>
-    </>}
+    {compact && <div className="movement-breakdown-head"><span className="score-label">Largest contributors</span><MovementCalculationHelp /></div>}
     {compact ? <>
       {largest.length > 0 ? <ol className="holding-move-ranked-list" aria-label="Largest period contributions by amount">
         {largest.map((row) => <li className="holding-move-ranked-row" key={row.key}>
@@ -104,14 +105,14 @@ export function HoldingMarketMoveResults({ result, from, compact = false }: {
       gainers={movers(ranked.filter((row) => row.change > 0))}
       losers={movers(ranked.filter((row) => row.change < 0))}
       summary={{ gainers: 'Added the most to your value.', losers: 'Took the most from your value.' }}
+      aside={<div className="holding-move-summary"><strong className={result.totalChange > 0 ? 'up' : result.totalChange < 0 ? 'down' : undefined}>{signedCurrency(result.totalChange)}</strong><MovementCalculationHelp /></div>}
+      more={{ key: 'all', label: 'All', count: result.coveredCount, content: <div className="holding-move-all"><div tabIndex={0} role="group" aria-label="All holding moves">{table}{result.unavailable.length > 0 && <p className="hint">Unavailable for this period: {result.unavailable.join(', ')}</p>}</div></div> }}
     /> : <p className="hint">No rise or fall over this period.</p>}
-    <details className="holding-move-details" onToggle={(event) => { if (event.target === event.currentTarget) setDetailsOpen(event.currentTarget.open) }}>
+    {!compact && <p className="hint">Since {dateFormatter({ day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(`${from}T00:00:00`))} · {result.coveredCount} of {result.totalCount} holdings covered</p>}
+    {compact && <details className="holding-move-details" onToggle={(event) => { if (event.target === event.currentTarget) setDetailsOpen(event.currentTarget.open) }}>
       <summary>All holding moves <span>{result.coveredCount}</span></summary>
-      {detailsOpen && <div className="holding-move-table-scroll"><table>
-        <thead><tr><th scope="col">Holding</th><th scope="col">Price change</th><th scope="col">Impact</th></tr></thead>
-        <tbody>{rowsByChange.map((row) => <tr key={row.key}><td title={`Price observations: ${row.from} to ${row.through}`}>{row.label}</td><td>{formatPercent(row.changePct)}</td><td className={row.change > 0 ? 'up' : row.change < 0 ? 'down' : undefined}>{formatCurrency(row.change)}</td></tr>)}</tbody>
-      </table></div>}
+      {detailsOpen && table}
       {result.unavailable.length > 0 && <details className="holding-move-unavailable"><summary>Unavailable for this period <span>{result.unavailable.length}</span></summary><p className="hint">{result.unavailable.join(', ')}</p></details>}
-    </details>
+    </details>}
   </div>
 }

@@ -6,7 +6,7 @@ import { getCachedMarketCapReference, loadMarketCapReference } from '../marketCa
 import { isIsin } from '../nsePricingProtocol'
 import { formatCurrency } from '../valuation'
 import { HiddenValuesState } from './HiddenValuesState'
-import { InsightCard } from './InsightCard'
+import { InsightReading } from './InsightSlides'
 import { RiskHelp } from './RiskHelp'
 import { ShareBreakdown } from './ShareBreakdown'
 import './MarketCapExposure.css'
@@ -29,12 +29,10 @@ interface MarketCapExposureProps {
   quotes: Record<string, LiveQuote>
   hideValues: boolean
   allowExternalData?: boolean
-  paired?: boolean
-  onBandCount?: (count: number) => void
   onHighlight?: (selection: MarketCapSelection | null) => void
 }
 
-export function MarketCapExposure({ positions, quotes, hideValues, allowExternalData = false, paired = false, onBandCount, onHighlight }: MarketCapExposureProps) {
+export function MarketCapExposure({ positions, quotes, hideValues, allowExternalData = false, onHighlight }: MarketCapExposureProps) {
   const resolved = useMarketCapPositions(positions, quotes, allowExternalData, hideValues)
   const [reference, setReference] = useState<MarketCapReference | null>(() => allowExternalData && !hideValues ? getCachedMarketCapReference() : null)
   const [activeBand, setActiveBand] = useState<string | null>(null)
@@ -68,8 +66,6 @@ export function MarketCapExposure({ positions, quotes, hideValues, allowExternal
   const result = useMemo(() => calculateMarketCapExposure(resolved.positions, resolved.quotes, allowExternalData ? reference?.records ?? [] : []), [resolved.positions, resolved.quotes, reference, allowExternalData])
   const visibleBuckets = result.buckets.filter((bucket) => bucket.value > 0)
   const selected = visibleBuckets.find((bucket) => bucket.band === activeBand)
-  const bandCount = visibleBuckets.length
-  useEffect(() => { onBandCount?.(bandCount) }, [bandCount, onBandCount])
   useEffect(() => {
     onHighlight?.(!hideValues && selected ? { label: selected.label, positionIds: [...new Set(selected.members.map((member) => member.positionId))] } : null)
   }, [selected, hideValues, onHighlight])
@@ -83,15 +79,15 @@ export function MarketCapExposure({ positions, quotes, hideValues, allowExternal
       : unavailable ? <span role="status">AMFI classifications are temporarily unavailable</span>
         : visibleBuckets.length === 1 ? 'All in one group.' : largest ? `Largest of ${visibleBuckets.length}.` : 'No valued exposure yet.'
 
-  return <InsightCard className="market-cap-exposure" label="Market cap" reading={largest ? `${largest.weight.toFixed(1)}%` : '—'} note={largest?.label} summary={summary}
+  return <InsightReading className="market-cap-exposure" reading={largest ? `${largest.weight.toFixed(1)}%` : '—'} note={largest?.label} summary={summary}
     help={<RiskHelp id="market-cap-source" label="Market cap" actionLabel="Where market cap groups come from" open={helpOpen} onOpenChange={setHelpOpen}>
       <strong>Market cap</strong>
       <span>Stocks match by exact ISIN against <a className="market-cap-source-link" href={AMFI_CLASSIFICATION_PAGE} target="_blank" rel="noreferrer">AMFI's published classifications</a>.</span>
     </RiskHelp>}>
-    <ShareBreakdown className="market-cap-bands" tilesClassName="market-cap-ribbon" label="Market-cap allocation" paired={paired} active={activeBand} onActive={setActiveBand}
+    <ShareBreakdown className="market-cap-bands" tilesClassName="market-cap-ribbon" label="Market-cap allocation" active={activeBand} onActive={setActiveBand}
       tilesLabel={`Market-cap exposure: ${visibleBuckets.map((bucket) => `${bucket.label} ${bucket.weight.toFixed(1)}%`).join(', ')}`}
       groups={visibleBuckets.map((bucket) => ({
         key: bucket.band, label: bucket.label, weight: bucket.weight, value: formatCurrency(bucket.value), color: BAND_COLORS[bucket.band], rowClassName: `market-cap-band market-cap-band--${bucket.band}`,
       }))} />
-  </InsightCard>
+  </InsightReading>
 }

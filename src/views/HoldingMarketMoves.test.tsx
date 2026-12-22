@@ -107,8 +107,10 @@ it('splits the full view into the five biggest gains and falls on one scale', as
   expect(fall.querySelector('.mover-value')?.textContent).toBe('−₹150.00−15.00%')
   expect(container.querySelector('.holding-move-summary strong')?.textContent).toBe('+₹155.00')
   expect(container.textContent).toContain('8 of 8 holdings covered')
-  await toggleDetails()
-  expect(container.querySelectorAll('tbody tr')).toHaveLength(8)
+  await act(async () => container.querySelectorAll<HTMLButtonElement>('.slide-switch button')[2].click())
+  const all = container.querySelector('.insight-slide:not([inert])')!
+  expect(all.getAttribute('aria-label')).toBe('All')
+  expect(all.querySelectorAll('tbody tr')).toHaveLength(8)
 })
 
 it('says so when no holding rose or fell over the period', async () => {

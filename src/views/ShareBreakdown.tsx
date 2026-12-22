@@ -26,13 +26,9 @@ export function shareTiles(weights: readonly number[]): number[] {
   return tiles
 }
 
-/** Lines the list takes in a paired card, where more than four groups split into two columns. */
-export const shareRows = (count: number) => count > 4 ? Math.ceil(count / 2) : count
-
 /** One hundred tiles, one per cent each, over the list they stand for. */
-export function ShareBreakdown({ groups, paired, active, onActive, label, className = '', tilesClassName = '', tilesLabel }: {
+export function ShareBreakdown({ groups, active, onActive, label, className = '', tilesClassName = '', tilesLabel }: {
   groups: ShareGroup[]
-  paired: boolean
   active: string | null
   onActive: (key: string | null) => void
   label: string
@@ -46,7 +42,7 @@ export function ShareBreakdown({ groups, paired, active, onActive, label, classN
   useEffect(() => { onActive(shown) }, [shown, onActive])
   const tiles = shareTiles(groups.map((group) => group.weight))
   const hover = (key: string) => ({ onMouseEnter: () => setHovered(key), onMouseLeave: () => setHovered(null) })
-  const split = groups.length > 4 || (!paired && groups.length > 1)
+  const split = groups.length > 4
 
   return <div className={`share-breakdown ${className}`.trim()} aria-label={label} role="group">
     <div className={`share-tiles ${tilesClassName}`.trim()} {...(tilesLabel ? { role: 'img', 'aria-label': tilesLabel } : { 'aria-hidden': true })}>

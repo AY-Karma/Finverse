@@ -1,5 +1,5 @@
-import type { CSSProperties } from 'react'
-import { InsightCard } from './InsightCard'
+import type { CSSProperties, ReactNode } from 'react'
+import { InsightReading, InsightSlides, type InsightSlide } from './InsightSlides'
 import './moverCards.css'
 
 export interface MoverItem {
@@ -14,21 +14,27 @@ export interface MoverItem {
 
 const MAX_MOVERS = 5
 
-/** The biggest rises and falls, side by side. The picture keeps one height however many holdings moved. */
-export function MoverCards({ gainers, losers, summary }: { gainers: MoverItem[]; losers: MoverItem[]; summary: { gainers: string; losers: string } }) {
-  const paired = gainers.length > 0 && losers.length > 0
+/** The biggest rises and falls on one card. The picture keeps one height however many holdings moved. */
+export function MoverCards({ gainers, losers, summary, aside, more }: {
+  gainers: MoverItem[]
+  losers: MoverItem[]
+  summary: { gainers: string; losers: string }
+  aside?: ReactNode
+  /** A further view after the two, such as the full list. */
+  more?: InsightSlide
+}) {
   if (!gainers.length && !losers.length) return null
-  return <div className="insight-cards-frame">
-    <div className={`insight-cards${paired ? ' insight-cards--paired' : ''}`}>
-      {gainers.length > 0 && <MoverCard label="Gainers" tone="up" items={gainers} summary={paired ? summary.gainers : `${summary.gainers} No falls reported.`} />}
-      {losers.length > 0 && <MoverCard label="Losers" tone="down" items={losers} summary={paired ? summary.losers : `${summary.losers} No rises reported.`} />}
-    </div>
-  </div>
+  return <InsightSlides label="Movers view" start={gainers.length ? 'gainers' : 'losers'} aside={aside} slides={[
+    { key: 'gainers', label: 'Gainers', count: Math.min(gainers.length, MAX_MOVERS), content: <Movers tone="up" items={gainers} summary={summary.gainers} empty="No rises reported." /> },
+    { key: 'losers', label: 'Losers', count: Math.min(losers.length, MAX_MOVERS), content: <Movers tone="down" items={losers} summary={summary.losers} empty="No falls reported." /> },
+    ...(more ? [more] : []),
+  ]} />
 }
 
-function MoverCard({ label, tone, items, summary }: { label: string; tone: 'up' | 'down'; items: MoverItem[]; summary: string }) {
+function Movers({ tone, items, summary, empty }: { tone: 'up' | 'down'; items: MoverItem[]; summary: string; empty: string }) {
+  if (!items.length) return <p className="movers-empty">{empty}</p>
   const shown = [...items].sort((left, right) => right.size - left.size).slice(0, MAX_MOVERS)
-  return <InsightCard label={label} tone={tone} chip={String(shown.length)} reading={shown[0].text} note={shown[0].label} summary={summary}>
+  return <InsightReading tone={tone} reading={shown[0].text} note={shown[0].label} summary={summary}>
     <div className={`movers movers--${tone}`}>
       {shown.map((item) => <div key={item.id} className="mover" tabIndex={0} role="img" aria-label={`${item.name}: ${item.text}`}
         style={{ '--size': `${item.size > 0 ? Math.min(Math.max(item.size, 3), 100) : 0}%` } as CSSProperties}>
@@ -37,5 +43,5 @@ function MoverCard({ label, tone, items, summary }: { label: string; tone: 'up' 
         <span className="mover-value">{item.text}{item.detail && <small>{item.detail}</small>}</span>
       </div>)}
     </div>
-  </InsightCard>
+  </InsightReading>
 }

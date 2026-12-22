@@ -12,7 +12,7 @@ type Shot = { src: string; width: number; height: number; alt: string }
 const SHOTS = {
   overview: { src: overviewShot, width: 2880, height: 1888, alt: 'Overview with today’s move, two market indices, a portfolio performance chart and market mood' },
   comparison: { src: comparisonShot, width: 1568, height: 1228, alt: 'Market comparison: a sample portfolio 4.9 points ahead of NIFTY 50 over one year' },
-  exposure: { src: exposureShot, width: 1728, height: 1200, alt: 'Exposure mix by sector and market cap, with weights and values' },
+  exposure: { src: exposureShot, width: 1328, height: 966, alt: 'Exposure mix by sector, with weights and values and a switch to market cap' },
   monitor: { src: monitorShot, width: 1308, height: 1990, alt: 'Monitor with market news and the economic calendar' },
   settings: { src: settingsShot, width: 1520, height: 1128, alt: 'Settings with the imported portfolio, listing and scheme review, and recurring SIPs' },
   highlights: { src: highlightsShot, width: 1170, height: 2532, alt: 'Portfolio highlights on a phone: your holdings gained more than NIFTY 50 this month' },

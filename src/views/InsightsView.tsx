@@ -219,6 +219,7 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
   const mask = (value: string) => privateValue(value, hide)
   const value = (amount: number) => mask(formatCurrency(amount))
   const hasDailyData = contributionColumns.tailwinds.length > 0 || contributionColumns.headwinds.length > 0
+  const moverDisplay = <div className="seg" aria-label="Mover display"><button type="button" onClick={() => setContributionDisplay('price')} aria-pressed={contributionDisplay === 'price'}>Price Δ</button><button type="button" onClick={() => setContributionDisplay('percent')} aria-pressed={contributionDisplay === 'percent'}>% Δ</button></div>
   const mover = (item: ContributionBarItem) => ({
     id: item.id, label: item.label, name: item.name, size: item.width,
     text: contributionDisplay === 'percent' ? formatPercent(item.metric) : signedCurrency(item.metric),
@@ -349,15 +350,21 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
             coverage={backcastCoverage(backcast)} />
         </section>
 
-        <section className="panel insight-panel insight-panel--wide insight-panel--exposure">
+        <section className="panel insight-panel insight-panel--half insight-panel--exposure">
           <div className="panel-head"><div className="panel-head-titles"><span className="panel-title">Exposure mix</span></div></div>
           {hide ? <HiddenValuesState /> : <ExposureCards sectors={exposureSectors} positions={snapshot.positions} quotes={snapshot.quotes} allowExternalData={settings.allowExternalData} formatValue={value} />}
         </section>
 
-        <section className="panel insight-panel insight-panel--wide insight-panel--movers" aria-label="What moved your portfolio">
-          <div className="panel-head market-contribution-head"><div className="panel-head-titles"><span className="panel-title">What moved your portfolio</span><span className="section-index">{appliedRange === 'today' ? 'Latest price changes' : 'Current holdings at market prices'}</span></div>{appliedRange === 'today' && <div className="seg" aria-label="Mover display"><button type="button" onClick={() => setContributionDisplay('price')} aria-pressed={contributionDisplay === 'price'}>Price Δ</button><button type="button" onClick={() => setContributionDisplay('percent')} aria-pressed={contributionDisplay === 'percent'}>% Δ</button></div>}<div className="performance-controls contribution-period-control"><label><span className="sr-only">Period</span><select aria-label="Return contribution period" value={contributionRange} onChange={(event) => selectContributionRange(event.target.value as ContributionRange)}><option value="today">Today</option><option value="month">This month</option><option value="year">This year</option><option value="custom">Custom</option></select></label>{contributionRange === 'custom' && <label className="contribution-date-control"><span>From</span><input type="date" aria-label="Contribution start date" min="1900-01-01" max={today} value={customFrom} onChange={(event) => changeCustomStart(event.currentTarget)} onBlur={(event) => applyCustomStart(event.currentTarget.value)} /></label>}</div></div>
-          {!hide && appliedRange === 'today' && <p className="hint">{dataLabels.sessionLabel} · {dataLabels.coverageLabel}</p>}
-          {hide ? <HiddenValuesState /> : appliedRange !== 'today' ? <HoldingMarketMoves positions={snapshot.positions} quotes={snapshot.quotes} range={appliedRange} customFrom={appliedContribution.from} allowExternalData={settings.allowExternalData} /> : hasDailyData ? <MoverCards gainers={contributionColumns.tailwinds.map(mover)} losers={contributionColumns.headwinds.map(mover)} summary={{ gainers: 'Biggest rise in price.', losers: 'Biggest fall in price.' }} /> : <div className="chart-empty contributor-empty">{settings.allowExternalData ? 'No price changes reported for this measure. Refresh quotes to try again.' : 'Market data is paused because this workspace changed in another tab. Reload to continue.'}</div>}
+        <section className="panel insight-panel insight-panel--half insight-panel--movers" aria-label="What moved your portfolio">
+          <div className="panel-head market-contribution-head"><div className="panel-head-titles"><span className="panel-title">What moved your portfolio</span></div><div className="performance-controls contribution-period-control"><label><span className="sr-only">Period</span><select aria-label="Return contribution period" value={contributionRange} onChange={(event) => selectContributionRange(event.target.value as ContributionRange)}><option value="today">Today</option><option value="month">This month</option><option value="year">This year</option><option value="custom">Custom</option></select></label>{contributionRange === 'custom' && <label className="contribution-date-control"><span>From</span><input type="date" aria-label="Contribution start date" min="1900-01-01" max={today} value={customFrom} onChange={(event) => changeCustomStart(event.currentTarget)} onBlur={(event) => applyCustomStart(event.currentTarget.value)} /></label>}</div></div>
+          {appliedRange !== 'today'
+            ? hide ? <HiddenValuesState /> : <HoldingMarketMoves positions={snapshot.positions} quotes={snapshot.quotes} range={appliedRange} customFrom={appliedContribution.from} allowExternalData={settings.allowExternalData} />
+            : <div className="today-moves">
+              {!hide && hasDailyData
+                ? <MoverCards gainers={contributionColumns.tailwinds.map(mover)} losers={contributionColumns.headwinds.map(mover)} summary={{ gainers: 'Biggest rise in price.', losers: 'Biggest fall in price.' }} aside={moverDisplay} />
+                : <>{moverDisplay}{hide ? <HiddenValuesState /> : <div className="chart-empty contributor-empty">{settings.allowExternalData ? 'No price changes reported for this measure. Refresh quotes to try again.' : 'Market data is paused because this workspace changed in another tab. Reload to continue.'}</div>}</>}
+              {!hide && <p className="hint">{dataLabels.sessionLabel} · {dataLabels.coverageLabel}</p>}
+            </div>}
         </section>
       </div>
     </div>

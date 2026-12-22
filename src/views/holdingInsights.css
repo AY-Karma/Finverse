@@ -8,13 +8,10 @@
 .contribution-period-control input { width: 134px; }
 .contribution-period-control .contribution-date-control { display: flex; align-items: center; gap: 8px; }
 .contribution-period-control input, .contribution-period-control select { box-sizing: border-box; height: 36px; }
-.market-contribution-head .panel-head-titles { flex: 1 1 260px; padding-right: 0; }
-.insight-panel--movers > .hint { margin-bottom: 16px; }
+.market-contribution-head .panel-head-titles { flex: 1 1 auto; padding-right: 0; }
+.today-moves { display: grid; grid-template-rows: 1fr auto; gap: 16px; min-width: 0; }
+.today-moves:has(> .seg) { grid-template-rows: auto 1fr auto; justify-items: start; }
+.today-moves > :not(.seg) { width: 100%; margin: 0; }
 .contributor-empty { height: auto; min-height: 96px; padding: 24px 16px; }
 @media (max-width: 600px) { .contribution-period-control input, .contribution-period-control select { font-size: 16px; height: 40px; } .contribution-period-control input { width: 160px; } }
-
-/* Beside the sidebar on a small tablet the title takes its own row, with the switch and period sharing the next. */
-@media (min-width: 769px) and (max-width: 940px) {
-  .market-contribution-head .panel-head-titles { flex-basis: 100%; }
-  .market-contribution-head > .contribution-period-control { margin-left: auto; }
-}
+.insight-panel--half > .panel-head { min-height: 36px; margin-bottom: 12px; }

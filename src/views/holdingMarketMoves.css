@@ -35,3 +35,12 @@
   .holding-move-table-scroll th:first-child, .holding-move-table-scroll td:first-child { padding-left: 0; }
   .holding-move-table-scroll th:last-child, .holding-move-table-scroll td:last-child { padding-right: 0; }
 }
+.holding-market-moves:not(.holding-market-moves--compact) { grid-template-rows: 1fr auto; gap: 16px; }
+/* The full list scrolls inside the slide, so a long portfolio never makes the card taller. */
+.holding-move-all { position: relative; min-height: 220px; }
+.holding-move-all > div { position: absolute; inset: 0; overflow: auto; }
+.holding-move-all > div:focus-visible { outline: 2px solid var(--primary-focus); outline-offset: -2px; }
+.holding-move-all .holding-move-table-scroll { width: 100%; max-height: none; margin: 0; overflow: visible; }
+.holding-move-all th { position: sticky; top: 0; background: var(--surface-1); }
+.period-moves { display: grid; grid-template-rows: 1fr auto; gap: 12px; min-width: 0; }
+.period-moves > .benchmark-retry { justify-self: start; }
