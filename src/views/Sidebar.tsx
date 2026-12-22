@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { useStore, type View } from '../useStore'
 import { useMediaQuery } from '../useMediaQuery'
 import { holdingMoveToday } from '../holdingMarketMoves'
@@ -6,25 +6,29 @@ import { isMarketOpen } from '../live'
 import { portfolioDataLabels } from '../portfolioDataLabels'
 import { privateValue } from '../privacy'
 import { formatCurrency, gainTone, signedCurrency, signedPercent } from '../valuation'
+import { useYearRanges, yearRangeText } from '../yearRange'
 import { ActionIcon } from './ActionIcon'
 import './sidebar.css'
 
 // Phones held sideways are wide enough for the desktop shell but too short for its sidebar: show it as an icon rail.
 const LANDSCAPE_PHONE = '(min-width: 769px) and (max-height: 500px) and (pointer: coarse)'
 const COLLAPSED_KEY = 'finverse:sidebar-collapsed'
-const MAX_MOVES = 5
+/** Matches sidebar.css, which leaves the list out on phones and short windows. */
+const ROOM_FOR_RANGES = '(min-width: 769px) and (min-height: 721px)'
+const MAX_RANGES = 4
 
 function savedCollapsed(): boolean {
   try { return localStorage.getItem(COLLAPSED_KEY) === '1' } catch { return false }
 }
 
-export function Sidebar({ items, view, navigate, onReselect, preload, highlightsEntry, children }: {
+export function Sidebar({ items, view, navigate, onReselect, preload, openHolding, highlightsEntry, children }: {
   items: readonly { id: View; label: string }[]
   view: View
   navigate: (view: View, anchor?: string) => void
   /** The open screen was picked again. */
   onReselect: () => void
   preload: (view: View, externalEnabled: boolean) => void
+  openHolding: (id: string) => void
   highlightsEntry: ReactNode
   children: ReactNode
 }) {
@@ -65,7 +69,7 @@ export function Sidebar({ items, view, navigate, onReselect, preload, highlights
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M9 3v18" /><path className="sidebar-toggle-chevron" d="m16 8-4 4 4 4" /></svg>
           </button>}
         </div>
-        {!collapsed && <SidebarPortfolio />}
+        {!collapsed && settings.sidebarValue !== false && <SidebarPortfolio />}
 
         <nav className="nav" id="workspace-navigation" aria-label="Workspace" style={{ '--nav-active': items.findIndex((item) => item.id === view) } as CSSProperties}>
           <i className="nav-thumb" aria-hidden="true" />
@@ -86,7 +90,7 @@ export function Sidebar({ items, view, navigate, onReselect, preload, highlights
             </button>
           ))}
         </nav>
-        {!collapsed && <SidebarMoves onOpen={() => open('insights')} />}
+        {!collapsed && settings.sidebarYearRange !== false && <SidebarYearRange onOpen={openHolding} />}
         {highlightsEntry}
       </aside>
       {children}
@@ -119,15 +123,18 @@ function SidebarPortfolio() {
   </section>
 }
 
-/** The holdings whose price moved most in the latest session; hidden with the rest of the portfolio's details. */
-function SidebarMoves({ onOpen }: { onOpen: () => void }) {
+/** Holdings closest to their highest or lowest close of the past year; hidden with the rest of the portfolio's details. */
+function SidebarYearRange({ onOpen }: { onOpen: (id: string) => void }) {
   const { snapshot, settings } = useStore()
-  const moves = useMemo(() => snapshot.contributions
-    .flatMap((item) => item.dailyPriceChangePct ? [{ id: item.id, label: item.symbol, change: item.dailyPriceChangePct }] : [])
-    .sort((a, b) => Math.abs(b.change) - Math.abs(a.change)).slice(0, MAX_MOVES), [snapshot.contributions])
-  if (settings.hideValues || !moves.length) return null
-  return <button type="button" className="sidebar-moves" onClick={onOpen} aria-label={`Biggest moves: ${moves.map((move) => `${move.label} ${signedPercent(move.change)}`).join(', ')}. Open Insights`}>
-    <span className="sidebar-caption">Biggest moves</span>
-    {moves.map((move) => <span className="sidebar-moves-row" key={move.id}><span title={move.label}>{move.label}</span><b className={move.change > 0 ? 'up' : 'down'}>{signedPercent(move.change)}</b></span>)}
-  </button>
+  const room = useMediaQuery(ROOM_FOR_RANGES)
+  const ranges = useYearRanges(snapshot.positions, snapshot.quotes, room && settings.allowExternalData && !settings.hideValues)
+  if (!ranges.length) return null
+  return <section className="sidebar-ranges" aria-label="Closest to a 1-year high or low">
+    <span className="sidebar-caption">1-year highs and lows</span>
+    {ranges.slice(0, MAX_RANGES).map((range) => <button type="button" key={range.id} className={`sidebar-range sidebar-range--${range.edge}`} title={`Open ${range.label} in Research`} onClick={() => onOpen(range.id)}>
+      <span className="sidebar-range-name">{range.label}</span>
+      <b>{yearRangeText(range)}</b>
+      <span className="sidebar-range-track" aria-hidden="true"><i style={{ left: `${range.position.toFixed(1)}%` }} /></span>
+    </button>)}
+  </section>
 }

@@ -162,6 +162,8 @@ function parseSettings(value: unknown): Settings {
     mode: choice(row.mode, ['dark', 'default', 'light'], 'theme'), hideValues: boolean(row.hideValues, 'hidden-values preference'),
     ...(row.marketIndices !== undefined ? { marketIndices: normalizeMarketIndexIds(row.marketIndices) } : {}),
     focusRings: row.focusRings === undefined ? true : boolean(row.focusRings, 'focus outline preference'),
+    sidebarValue: row.sidebarValue === undefined ? true : boolean(row.sidebarValue, 'sidebar value preference'),
+    sidebarYearRange: row.sidebarYearRange === undefined ? true : boolean(row.sidebarYearRange, 'sidebar year range preference'),
   }
   return settings
 }

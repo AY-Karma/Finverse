@@ -85,10 +85,12 @@ export function SettingsView({ onRequestImport }: { onRequestImport: (accountId?
                 return <MarketIndexPreference key={slot} label={label} value={id} onChange={(next) => updateMarketIndex(slot, next)} />
               })}
             </SettingRow>
-            <SettingRow label="Keyboard focus outlines" description="Outline the selected control when moving with Tab." className="setting-row--switch">
-              <button type="button" role="switch" className="settings-switch" aria-label="Keyboard focus outlines" aria-checked={settings.focusRings !== false}
-                onClick={() => update({ focusRings: settings.focusRings === false })}><span className="settings-switch-thumb" aria-hidden="true" /></button>
-            </SettingRow>
+            <SwitchRow label="Portfolio value in sidebar" description="Your total and its latest move." className="setting-row--sidebar"
+              checked={settings.sidebarValue !== false} onChange={(sidebarValue) => update({ sidebarValue })} />
+            <SwitchRow label="1-year highs and lows in sidebar" description="The holdings closest to either one." className="setting-row--sidebar"
+              checked={settings.sidebarYearRange !== false} onChange={(sidebarYearRange) => update({ sidebarYearRange })} />
+            <SwitchRow label="Keyboard focus outlines" description="Outline the selected control when moving with Tab."
+              checked={settings.focusRings !== false} onChange={(focusRings) => update({ focusRings })} />
           </div>
         </section>
         <section className="settings-data" aria-labelledby="data-handling-title">
@@ -117,6 +119,12 @@ function SettingRow({ label, description, children, className = '' }: {
       <div className="setting-control-wrap">{children}</div>
     </div>
   )
+}
+
+function SwitchRow({ label, description, checked, onChange, className = '' }: { label: string; description: string; checked: boolean; onChange: (checked: boolean) => void; className?: string }) {
+  return <SettingRow label={label} description={description} className={`setting-row--switch ${className}`}>
+    <button type="button" role="switch" className="settings-switch" aria-label={label} aria-checked={checked} onClick={() => onChange(!checked)}><span className="settings-switch-thumb" aria-hidden="true" /></button>
+  </SettingRow>
 }
 
 function MarketIndexPreference({ label, value, onChange }: { label: string; value: string; onChange: (id: string) => void }) {

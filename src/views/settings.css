@@ -289,3 +289,5 @@
 }
 @media (max-width: 480px) {
 }
+/* Phones have a tab bar instead of the sidebar. */
+@media (max-width: 768px) { .setting-row--sidebar { display: none; } }

@@ -19,7 +19,7 @@ describe('settings persistence', () => {
   it('removes retired connection settings and browser data while preserving preferences and portfolios', () => {
     const preferences = {
       currency: 'INR', allowExternalData: true, density: 'compact', accent: 'cobalt',
-      mode: 'light', hideValues: true, focusRings: false, marketIndices: ['nifty-bank', 'nifty-50'],
+      mode: 'light', hideValues: true, focusRings: false, sidebarValue: false, sidebarYearRange: false, marketIndices: ['nifty-bank', 'nifty-50'],
     }
     localStorage.setItem('finverse:settings', JSON.stringify({
       ...preferences, accent: 'custom', customAccent: '#7c6cff', provider: 'openai', apiKey: 'retired-key', model: 'retired-model',
@@ -57,7 +57,7 @@ describe('settings persistence', () => {
         const preferences = loadSettings()
         expect(preferences).toEqual({
           currency: 'INR', allowExternalData: true, density: 'comfortable',
-          accent: 'cobalt', mode: 'default', hideValues: false, focusRings: true, marketIndices: ['nifty-bank', 'nifty-50'],
+          accent: 'cobalt', mode: 'default', hideValues: false, focusRings: true, sidebarValue: true, sidebarYearRange: true, marketIndices: ['nifty-bank', 'nifty-50'],
         })
         expect(JSON.parse(localStorage.getItem('finverse:settings')!)).toEqual(preferences)
       }, raw).not.toThrow()
@@ -70,7 +70,7 @@ describe('settings persistence', () => {
     vi.stubGlobal('sessionStorage', { removeItem: blocked })
     expect(loadSettings()).toEqual({
       currency: 'INR', allowExternalData: true, density: 'comfortable',
-      accent: 'cobalt', mode: 'default', hideValues: false, focusRings: true, marketIndices: ['nifty-bank', 'nifty-50'],
+      accent: 'cobalt', mode: 'default', hideValues: false, focusRings: true, sidebarValue: true, sidebarYearRange: true, marketIndices: ['nifty-bank', 'nifty-50'],
     })
     expect(saveSettings(loadSettings())).toBe(false)
   })

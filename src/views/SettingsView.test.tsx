@@ -139,7 +139,7 @@ describe('workspace settings', () => {
   it('keeps keyboard focus outlines on by default and saves the opt-out', async () => {
     const render = () => act(async () => root.render(<SettingsView onRequestImport={vi.fn()} />))
     await render()
-    const toggle = container.querySelector<HTMLButtonElement>('[role="switch"]')!
+    const toggle = container.querySelector<HTMLButtonElement>('[aria-label="Keyboard focus outlines"]')!
     expect(toggle.getAttribute('aria-checked')).toBe('true')
     await act(async () => toggle.click())
     expect(state.setSettings).toHaveBeenLastCalledWith({ ...state.settings, focusRings: false })
@@ -148,4 +148,16 @@ describe('workspace settings', () => {
     expect(toggle.getAttribute('aria-checked')).toBe('false')
   })
 
+  it.each([['Portfolio value in sidebar', 'sidebarValue'], ['1-year highs and lows in sidebar', 'sidebarYearRange']] as const)('turns "%s" off and on again', async (label, key) => {
+    const render = () => act(async () => root.render(<SettingsView onRequestImport={vi.fn()} />))
+    await render()
+    const toggle = container.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)!
+    for (const next of [false, true]) {
+      expect(toggle.getAttribute('aria-checked')).toBe(String(!next))
+      await act(async () => toggle.click())
+      expect(state.setSettings).toHaveBeenLastCalledWith({ ...state.settings, [key]: next })
+      state.settings = state.setSettings.mock.lastCall![0]
+      await render()
+    }
+  })
 })

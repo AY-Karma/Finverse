@@ -37,14 +37,17 @@
   .sidebar .nav-item--active .nav-item-icon { color: var(--primary-hover); }
   .sidebar .nav-item-label { min-width: 0; transition: opacity 90ms ease; }
 
-  .sidebar-moves { display: grid; gap: 2px; min-width: 0; margin-top: 4px; padding: 14px 14px 10px; border: 0; border-top: 1px solid var(--hairline); border-radius: 0; background: transparent; font-family: var(--font-body); text-align: left; cursor: pointer; }
-  .sidebar-moves > .sidebar-caption { margin-bottom: 4px; }
-  .sidebar-moves-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 26px; color: var(--ink-muted); font-size: 13px; }
-  .sidebar-moves-row > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .sidebar-moves-row > b { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .sidebar-moves-row > b.up { color: var(--semantic-success); }
-  .sidebar-moves-row > b.down { color: var(--semantic-danger); }
-  .sidebar-moves:focus-visible { outline: 2px solid var(--primary-focus); outline-offset: -2px; }
+  .sidebar-ranges { display: grid; min-width: 0; margin-top: 4px; padding-top: 14px; border-top: 1px solid var(--hairline); }
+  .sidebar-ranges > .sidebar-caption { padding: 0 14px 4px; }
+  .sidebar-range { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 7px 10px; min-width: 0; padding: 8px 14px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--ink-muted); font: 400 13px/1.4 var(--font-body); text-align: left; cursor: pointer; }
+  .sidebar-range-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sidebar-range > b { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .sidebar-range--high { --edge: var(--semantic-success); }
+  .sidebar-range--low { --edge: var(--semantic-danger); }
+  .sidebar-range > b { color: var(--edge); }
+  .sidebar-range-track { grid-column: 1 / -1; position: relative; height: 4px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 14%, transparent); }
+  .sidebar-range-track > i { position: absolute; top: 50%; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--edge); transform: translateY(-50%); }
+  .sidebar-range:focus-visible { outline: 2px solid var(--primary-focus); outline-offset: -2px; }
 
   .sidebar > .stories-entry { gap: 12px; margin-top: auto; padding: 10px 12px; border: 1px solid var(--hairline-strong); border-radius: 14px; background: var(--surface-1); }
   .sidebar .stories-avatar { flex-basis: 36px; height: 36px; }
@@ -59,7 +62,7 @@
     .sidebar .nav-item:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); }
     .sidebar .nav-item--active:hover { background: transparent; }
     .sidebar > .stories-entry:hover { background: var(--surface-2); }
-    .sidebar-moves:hover .sidebar-caption { color: var(--ink); }
+    .sidebar-range:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); }
   }
 
   /* Icon rail */
@@ -75,8 +78,9 @@
   .app-shell--collapsed .sidebar :is(.stories-entry-copy, .stories-entry-dot, .stories-entry-go) { display: none; }
 }
 /* Shorter windows keep the menu and highlights in view and shorten the list first. */
-@media (min-width: 769px) and (max-height: 860px) { .sidebar-moves-row:nth-of-type(n + 5) { display: none; } }
-@media (min-width: 769px) and (max-height: 700px) { .app-shell > .sidebar { gap: 12px; } .sidebar-moves { display: none; } }
+@media (min-width: 769px) and (max-height: 820px) { .sidebar-range:nth-of-type(n + 4) { display: none; } }
+@media (min-width: 769px) and (max-height: 770px) { .sidebar-range:nth-of-type(n + 3) { display: none; } }
+@media (min-width: 769px) and (max-height: 720px) { .app-shell > .sidebar { gap: 12px; } .sidebar-ranges { display: none; } }
 @media (min-width: 769px) and (max-height: 500px) and (pointer: coarse) {
   .app-shell > .sidebar { padding: max(8px, env(safe-area-inset-top, 0px)) 8px 8px max(8px, env(safe-area-inset-left, 0px)); gap: 8px; }
   .app-shell--collapsed .sidebar-head { height: 76px; }

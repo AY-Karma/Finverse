@@ -114,6 +114,18 @@ export default function App({ initialView }: { initialView: View }) {
     })
   }
 
+  const openHolding = (id: string) => {
+    const url = `/app/research?holding=${encodeURIComponent(id)}`
+    if (view === 'research') {
+      window.history.pushState({}, '', url)
+      window.dispatchEvent(new PopStateEvent('popstate'))
+      scrollToTop()
+      return
+    }
+    researchUrl.current = url
+    navigate('research')
+  }
+
   const openPortfolioImport = (accountId?: string) => {
     setImportAccountId(accountId)
     setImportVisited(true)
@@ -188,7 +200,7 @@ export default function App({ initialView }: { initialView: View }) {
   </div>
 
   return (
-    <MarketStoriesEntry navigate={navigate}>{(highlightsEntry) => <Sidebar items={NAV} view={view} navigate={navigate} onReselect={scrollToTop} preload={preloadView} highlightsEntry={highlightsEntry}>
+    <MarketStoriesEntry navigate={navigate}>{(highlightsEntry) => <Sidebar items={NAV} view={view} navigate={navigate} onReselect={scrollToTop} preload={preloadView} openHolding={openHolding} highlightsEntry={highlightsEntry}>
       <main className="main" id="main-content" tabIndex={-1}>
         {researchReturn && view !== 'research' && <button className="btn btn--ghost btn--small" type="button" onClick={() => navigate('research')}><ActionIcon name="research" />Back to Research</button>}
         {NAV.filter((item) => item.id !== 'settings' && visitedViews.has(item.id)).map((item) => (

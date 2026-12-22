@@ -99,6 +99,9 @@ export interface Settings {
   hideValues: boolean
   /** Keyboard focus outlines; enabled by default for accessibility. */
   focusRings?: boolean
+  /** Sidebar sections on larger screens; shown unless turned off. */
+  sidebarValue?: boolean
+  sidebarYearRange?: boolean
 }
 
 export interface LiveQuote {
