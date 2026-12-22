@@ -190,10 +190,10 @@ function MonitorNewsContent({ initialQuery = '', selectedIdentity, selectedRevis
   }, [current.items, readOnly, settings.hideValues])
 
   const save = useCallback((next: MonitorReadingState) => {
-    if (readOnly || !onReadingChange(next)) { setSaveError('News preferences could not be saved. Try again after reloading.'); return false }
+    if (readOnly || !onReadingChangeRef.current(next)) { setSaveError('News preferences could not be saved. Try again after reloading.'); return false }
     setSaveError('')
     return true
-  }, [readOnly, onReadingChange])
+  }, [readOnly])
   const selectQuery = (query: string, region?: NewsRegion) => {
     setSearchDraft(query); setActiveQuery(query); setHoldingIdentity(''); setQueryRegion(region)
   }
@@ -202,10 +202,14 @@ function MonitorNewsContent({ initialQuery = '', selectedIdentity, selectedRevis
     selectQuery(holding ? holding.name || holding.ticker : '', holding?.region)
     setHoldingIdentity(holding?.identity ?? '')
   }
-  const update = useCallback((item: NewsItem, patch: ReadingPatch) => save(updateArticleReading(reading, item, patch)), [save, reading])
+  const update = useCallback((item: NewsItem, patch: ReadingPatch) => save(updateArticleReading(readingRef.current, item, patch)), [save])
   const dismiss = useCallback((item: NewsItem) => {
     update(item, { dismissedAt: Date.now() })
   }, [update])
+  // Prices re-render the page every few seconds; stable handlers keep unchanged headlines out of that.
+  const onOpenHoldingRef = useRef(onOpenHolding)
+  onOpenHoldingRef.current = onOpenHolding
+  const openHolding = useCallback((identity: string) => onOpenHoldingRef.current?.(identity), [])
   const toggleFollow = () => {
     if (!activeQuery.trim()) return
     if (!followed && reading.follows.length >= MAX_NEWS_FOLLOWS) { setSaveError('Remove a followed topic before adding another.'); return }
@@ -215,7 +219,7 @@ function MonitorNewsContent({ initialQuery = '', selectedIdentity, selectedRevis
     group, state: articles.get(group.key), isNew: returning.current && !initialSeen.current.has(group.key), readOnly,
     onUpdate: update, onDismiss: dismiss,
     holding: settings.hideValues || !onOpenHolding ? undefined : group.item.matches.map((ticker) => uniqueHoldings.get(ticker)).find(Boolean),
-    onOpenHolding,
+    onOpenHolding: openHolding,
   })
 
   return <section className="mn-panel" aria-labelledby="monitor-news-heading" aria-busy={loading}>

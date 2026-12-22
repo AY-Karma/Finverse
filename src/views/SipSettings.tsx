@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { dateFormatter, numberFormatter } from '../formatters'
 import { useStore } from '../useStore'
 import { useMonitor } from '../useMonitor'
 import { privateValue } from '../privacy'
@@ -16,11 +17,11 @@ import { randomId } from '../randomId'
 type Scheme = { code: number; name: string; usesEquityCalendar: boolean }
 type Draft = { schemeCode: number; amount: string; day: number; start: string; provider: string; method: string }
 
-const money = (value: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(value)
-const longDate = (value: string) => new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${value}T12:00:00Z`))
+const money = (value: number) => numberFormatter({ style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(value)
+const longDate = (value: string) => dateFormatter({ day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${value}T12:00:00Z`))
 const ordinal = (day: number) => `${day}${day % 100 >= 11 && day % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[day % 10] ?? 'th')}`
-const navMoney = (value: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(value)
-const unitCount = (value: number) => new Intl.NumberFormat('en-IN', { maximumFractionDigits: 3 }).format(value)
+const navMoney = (value: number) => numberFormatter({ style: 'currency', currency: 'INR', minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(value)
+const unitCount = (value: number) => numberFormatter({ maximumFractionDigits: 3 }).format(value)
 const providerName = (id: string) => SIP_PROVIDERS.find((provider) => provider.id === id)?.name ?? 'Other provider'
 // The exchange calendar suits domestic equity schemes; liquid and overnight funds follow different allotment rules.
 const usesEquityCalendar = (name: string, category = '') => !/\b(liquid|overnight)\b/i.test(`${name} ${category}`)
@@ -78,7 +79,7 @@ export function SipSettings() {
   /** "5 Dec", or "5 Jan 2027" outside the current year. */
   function shortDate(value: string): string {
     const sameYear = value.slice(0, 4) === today.slice(0, 4)
-    return new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }), timeZone: 'UTC' }).format(new Date(`${value}T12:00:00Z`))
+    return dateFormatter({ day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }), timeZone: 'UTC' }).format(new Date(`${value}T12:00:00Z`))
   }
 
   function openEditor(plan?: SipPlan) {

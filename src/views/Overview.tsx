@@ -2,7 +2,8 @@ import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, type Ke
 import { PullToRefresh } from './PullToRefresh'
 import { combinedPositionMembers, computePortfolioStats, effectivePrice as livePriceOf, formatCurrency, formatPercent, gainTone, hasSupportedValuationCurrency, isLiveQuote, positionPnl, positionPnlPct, positionValue, quoteKey, signedCurrency } from '../valuation'
 import { useStore } from '../useStore'
-import { numberFormatter } from '../formatters'
+import { dateFormatter, numberFormatter } from '../formatters'
+import { useResponsiveLayout } from '../useMediaQuery'
 import { privateValue } from '../privacy'
 import { portfolioDataLabels } from '../portfolioDataLabels'
 import { investmentWorkspace } from '../investmentWorkspace'
@@ -24,6 +25,8 @@ const PortfolioPerformance = lazy(() => import('./PortfolioPerformance').then((m
 
 const LEDGER_PAGE_SIZE = 25
 const EMPTY_QUOTES: Record<string, LiveQuote> = {}
+// Matches the breakpoint in overviewQuality.css that swaps the ledger table for the mobile list.
+const NARROW_LEDGER = '(max-width: 768px)'
 const SESSION_DATE_FORMAT = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
 function formatCost(value: number, supported: boolean): string {
   return supported ? formatCurrency(value) : 'Unavailable'
@@ -163,6 +166,7 @@ interface LedgerRow {
 
 export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo: (view: View, anchor?: string) => void; onRequestImport: () => void; highlightsEntry?: ReactNode }) {
   const { positions, rawPositions, settings, refreshNow, snapshot, marketDataResult } = useStore()
+  const layout = useResponsiveLayout(NARROW_LEDGER)
   const [scope, setScope] = useState<Scope>('all')
   const [sort, setSort] = useState<{ field: SortField; dir: SortDir } | null>(null)
   const [refreshing, setRefreshing] = useState(false)
@@ -495,7 +499,7 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
                   }
                 }}
                 page={ledgerPage} total={sortedRows.length} onPage={setLedgerPage} pagesLabel="Ledger pages" />)}
-            <div className="ledger-table-scroll" tabIndex={0} role="region" aria-label="Holdings ledger">
+            {layout.wide && <div className="ledger-table-scroll" tabIndex={0} role="region" aria-label="Holdings ledger">
             <table className="table table--ledger">
               <thead>
                 <tr>
@@ -535,8 +539,8 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
                 })}
               </tbody>
             </table>
-            </div>
-            <div className="ledger-mobile-list">
+            </div>}
+            {layout.narrow && <div className="ledger-mobile-list">
               {visibleLedgerRows.map((row) => {
                 const pnlTone = gainTone(row.pnl)
                 const fund = row.position.type === 'mutual-fund'
@@ -563,7 +567,7 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
                   </div>
                 )
               })}
-            </div>
+            </div>}
             </>
           )}
         </div>
@@ -596,6 +600,7 @@ function MFLedger({
   summary: ReactNode
   renderHeader: (toolbar: ReactNode) => ReactNode
 }) {
+  const layout = useResponsiveLayout(NARROW_LEDGER)
   const [sort, setSort] = useState<{ field: string; dir: SortDir } | null>(null)
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [page, setPage] = useState(0)
@@ -674,7 +679,7 @@ function MFLedger({
         }}
         page={page} total={sorted.length} onPage={setPage} pagesLabel="Mutual fund ledger pages" />)}
     {summary}
-    <div className="ledger-table-scroll" tabIndex={0} role="region" aria-label="Mutual fund ledger">
+    {layout.wide && <div className="ledger-table-scroll" tabIndex={0} role="region" aria-label="Mutual fund ledger">
     <table className="table">
       <thead>
         <tr>
@@ -714,7 +719,7 @@ function MFLedger({
                 <td>{mask(fmtUnits(p.quantity))}{p.sipEstimate && !hideValues && <SipEstimateMarker fund={p} />}</td>
                 <td>{mask(formatCost(p.invested, hasSupportedValuationCurrency(p)))}</td>
                 <td>{mask(livePriceOf(p, live) == null ? 'Unpriced' : formatCurrency(value))}</td>
-                <td className={livePriceOf(p, live) == null ? 'muted' : value >= p.invested ? 'up' : 'down'}>
+                <td className={livePriceOf(p, live) == null ? 'muted' : gainTone(value - p.invested)}>
                   {returns == null ? '—' : mask(formatPercent(returns))}
                 </td>
                 {hasImportedXirr && <td className={p.xirr != null ? gainTone(p.xirr) : 'muted'} title={expandable ? 'Merged XIRR requires dated cash flows. Expand to view imported entry XIRRs.' : undefined}>
@@ -736,8 +741,8 @@ function MFLedger({
         })}
       </tbody>
     </table>
-    </div>
-    <div className="ledger-mobile-list">
+    </div>}
+    {layout.narrow && <div className="ledger-mobile-list">
       {visibleRows.map((fund) => {
         const value = positionValue(fund, live)
         const returns = positionPnlPct(fund, live)
@@ -762,14 +767,14 @@ function MFLedger({
           </div>
         )
       })}
-    </div>
+    </div>}
     </>
   )
 }
 
 function sipEstimateText(estimate: NonNullable<Position['sipEstimate']>): string {
   const count = `${estimate.instalments} SIP instalment${estimate.instalments === 1 ? '' : 's'}`
-  const since = estimate.since ? ` after your ${new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${estimate.since}T12:00:00Z`))} import` : ''
+  const since = estimate.since ? ` after your ${dateFormatter({ day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${estimate.since}T12:00:00Z`))} import` : ''
   return `Includes ${count} you added${since}: +${fmtUnits(estimate.units)} units, ${formatCurrency(estimate.amount)}. Estimated from published NAVs until your next import confirms them.`
 }
 
@@ -802,7 +807,7 @@ function FundDetails({ fund, members, live, hideValues }: { fund: Position; memb
 }
 
 type SipEntriesProps = { rows: SipEntry[]; fund: Position; readOnly: boolean; onChange: (rows: SipEntry[], added: boolean) => void }
-const sipEntryDate = (date: string) => new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`))
+const sipEntryDate = (date: string) => dateFormatter({ day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`))
 
 /** Original import entries behind a combined holding. */
 function LedgerMembers({

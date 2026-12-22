@@ -40,6 +40,20 @@ function newsStory(article: MarketBriefingStory, edition: StoryEdition): ViewerS
   return { id: `news:${article.id}`, kind: 'news', eyebrow: `${week}${article.region} · ${TOPIC_LABELS[article.topic]}`, title: article.title, metric: '', metricLabel: '', tone: 'neutral', rows: [], article }
 }
 
+/** Fills the current story's bar and moves on when full. Kept apart so its ten updates a second redraw only the bar. */
+function StoryTimer({ stopped, onDone }: { stopped: boolean; onDone: () => void }) {
+  const [elapsed, setElapsed] = useState(0)
+  useEffect(() => {
+    if (stopped) return
+    const timer = window.setInterval(() => setElapsed((current) => Math.min(STORY_DURATION, current + 100)), 100)
+    return () => window.clearInterval(timer)
+  }, [stopped])
+  useEffect(() => {
+    if (elapsed >= STORY_DURATION && !stopped) onDone()
+  }, [elapsed, stopped])
+  return <span style={{ width: `${elapsed / STORY_DURATION * 100}%` }} />
+}
+
 export function MarketStories({ today = holdingMoveToday(), editions: availableEditions, prepared, onClose, onComplete, onNavigate }: {
   today?: string
   editions?: StoryEdition[]
@@ -75,7 +89,7 @@ export function MarketStories({ today = holdingMoveToday(), editions: availableE
     return rotateStories<ViewerStory>([...articles, ...recapData], (story) => leadingNews.has(story.id) || ANCHORS.has(story.kind), seed, MAX_STORIES)
   }, [ready, snapshot, history.histories, history.benchmarks, settings.hideValues, today, edition, recap, news.items, news.loading, news.failed, events.feed.events, positioning.data, mood.mood])
   const [selectedIds, setSelectedIds] = useState<Record<string, string>>({})
-  const [elapsed, setElapsed] = useState(0)
+  const [restarts, setRestarts] = useState(0)
   const [paused, setPaused] = useState(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
   const [held, setHeld] = useState(false)
   const [background, setBackground] = useState(document.hidden)
@@ -89,7 +103,7 @@ export function MarketStories({ today = holdingMoveToday(), editions: availableE
   const stopped = paused || held || background || loading || !story
   const followingEdition = editions[editions.findIndex((item) => item.key === edition.key) + 1]
 
-  const changeEdition = (id: string) => { setActiveEdition(id); setElapsed(0); setHeld(false) }
+  const changeEdition = (id: string) => { setActiveEdition(id); setRestarts((count) => count + 1); setHeld(false) }
   const retry = () => { if (history.failed) history.retry(); if (news.failed) news.retry(); if (events.feed.sourceFailed) events.refresh(); if (positioning.failed) positioning.retry(); if (mood.failed) mood.retry() }
 
   const select = (next: number) => {
@@ -106,7 +120,7 @@ export function MarketStories({ today = holdingMoveToday(), editions: availableE
       changeEdition(followingEdition.id)
       return
     }
-    setElapsed(0)
+    setRestarts((count) => count + 1)
     setSelectedIds((current) => ({ ...current, [edition.key]: stories[next].id }))
     if (next === stories.length - 1 && !loading) onComplete(edition.key)
   }
@@ -116,7 +130,6 @@ export function MarketStories({ today = holdingMoveToday(), editions: availableE
     const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const overflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    setElapsed(0)
     dialog.showModal()
     dialog.querySelector<HTMLButtonElement>('[aria-label="Close highlights"]')?.focus()
     const visibility = () => setBackground(document.hidden)
@@ -128,18 +141,6 @@ export function MarketStories({ today = holdingMoveToday(), editions: availableE
       if (focused?.isConnected) focused.focus()
     }
   }, [])
-
-  useEffect(() => setElapsed(0), [story?.id])
-
-  useEffect(() => {
-    if (stopped) return
-    const timer = window.setInterval(() => setElapsed((current) => Math.min(STORY_DURATION, current + 100)), 100)
-    return () => window.clearInterval(timer)
-  }, [stopped, story?.id])
-
-  useEffect(() => {
-    if (elapsed >= STORY_DURATION && !stopped) select(index + 1)
-  }, [elapsed, stopped])
 
   const privatePortfolio = settings.hideValues && edition.id === 'portfolio'
   const empty = privatePortfolio ? 'Your highlights are private.'
@@ -170,7 +171,9 @@ export function MarketStories({ today = holdingMoveToday(), editions: availableE
     <div className={`story-frame story-frame--${story?.kind ?? 'empty'}`}>
       <div className="story-progress" aria-label="Highlights">
         {stories.map((item, i) => <button type="button" key={item.id} aria-label={`Highlight ${i + 1}: ${item.eyebrow}`} aria-current={i === index ? 'step' : undefined} onClick={() => select(i)}>
-          <span style={{ width: `${i < index ? 100 : i === index ? elapsed / STORY_DURATION * 100 : 0}%` }} />
+          {i === index
+            ? <StoryTimer key={`${edition.key}:${item.id}:${restarts}`} stopped={stopped} onDone={() => select(index + 1)} />
+            : <span style={{ width: i < index ? '100%' : '0%' }} />}
         </button>)}
       </div>
       <header className="story-header">

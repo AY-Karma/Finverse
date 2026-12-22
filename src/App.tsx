@@ -1,3 +1,4 @@
+import { useMediaQuery } from './useMediaQuery'
 import { Activity, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { loadedView, loadView } from './viewModules'
 import { NAVIGATE_ANCHOR_EVENT } from './views/MonitorCalendar'
@@ -204,19 +205,6 @@ export default function App({ initialView }: { initialView: View }) {
 
 // Phones held sideways are wide enough for the desktop shell but too short for its sidebar: show it as an icon rail.
 const LANDSCAPE_PHONE = '(min-width: 769px) and (max-height: 500px) and (pointer: coarse)'
-
-function useMediaQuery(query: string) {
-  const [matches, setMatches] = useState(() => window.matchMedia?.(query).matches ?? false)
-  useEffect(() => {
-    const list = window.matchMedia?.(query)
-    if (!list) return
-    const update = () => setMatches(list.matches)
-    update()
-    list.addEventListener('change', update)
-    return () => list.removeEventListener('change', update)
-  }, [query])
-  return matches
-}
 
 function AppShell({ view, navigate, highlightsEntry, children }: { view: View; navigate: (view: View, anchor?: string) => void; highlightsEntry: ReactNode; children: ReactNode }) {
   const [collapsedByUser, setSidebarCollapsed] = useState(false)

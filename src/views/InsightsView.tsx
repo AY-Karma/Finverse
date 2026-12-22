@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { effectivePrice, formatCurrency, formatPercent, gainTone, signedCurrency, signedPercent, signedPoints } from '../valuation'
 import { privateValue } from '../privacy'
 import { BENCHMARKS, marketData } from '../marketData'
@@ -346,18 +346,7 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
           />}
           <div className="insight-chart insight-chart--benchmark">
             {benchmarkSeries.length >= 2 ? (
-              <InteractiveTrendChart
-                key={`${benchmarkId}-${activePeriod}`}
-                rows={benchmarkSeries.map((item) => ({ at: item.ts, portfolio: item.portfolio, benchmark: item.benchmark }))}
-                lines={[{ key: 'portfolio', label: 'Portfolio', color: 'var(--chart-portfolio)' }, { key: 'benchmark', label: selectedBenchmark.label, color: 'var(--chart-benchmark)', connectGaps: true }]}
-                valueFormatter={(amount) => mask(signedPercent(amount, 1))}
-                differenceFormatter={(amount) => mask(signedPoints(amount))}
-                differenceLabel="Return gap"
-                yAxisLabel="Return (%)"
-                includeZero
-                appearance="insight"
-                fitAll
-              />
+              <BenchmarkChart key={`${benchmarkId}-${activePeriod}`} series={benchmarkSeries} benchmarkLabel={selectedBenchmark.label} />
             ) : <div className="chart-empty chart-empty--tracking"><ComparisonBuilding loading={comparisonLoading} /><strong>{comparisonTitle}</strong><span>{comparisonDescription}</span></div>}
           </div>
           <span className="hint insight-chart-footnote">{selectedBenchmark.unavailableReason ?? (!settings.allowExternalData ? 'Market data paused' : comparisonLoading ? 'Building the historical comparison…' : benchmarkError || backcastError ? <>{benchmarkError ? `Could not load ${selectedBenchmark.label} history.` : 'Historical portfolio prices are unavailable.'} <button type="button" className="benchmark-retry" onClick={retryComparison}>Retry</button></> : backcastHistory.length >= 2 && backcast ? `Current-holdings backcast · ${mask(`${backcast.coveragePct.toFixed(0)}%`)} priced INR value coverage · shared dates` : 'Historical market data is unavailable')}</span>
@@ -390,6 +379,28 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
     </div>
   )
 }
+
+const formatReturn = (amount: number) => signedPercent(amount, 1)
+
+/** Its inputs change with new closes, not with every price update, so the chart is not redrawn in between. */
+const BenchmarkChart = memo(function BenchmarkChart({ series, benchmarkLabel }: { series: BenchmarkPoint[]; benchmarkLabel: string }) {
+  const rows = useMemo(() => series.map((item) => ({ at: item.ts, portfolio: item.portfolio, benchmark: item.benchmark })), [series])
+  const lines = useMemo(() => [
+    { key: 'portfolio', label: 'Portfolio', color: 'var(--chart-portfolio)' },
+    { key: 'benchmark', label: benchmarkLabel, color: 'var(--chart-benchmark)', connectGaps: true },
+  ], [benchmarkLabel])
+  return <InteractiveTrendChart
+    rows={rows}
+    lines={lines}
+    valueFormatter={formatReturn}
+    differenceFormatter={signedPoints}
+    differenceLabel="Return gap"
+    yAxisLabel="Return (%)"
+    includeZero
+    appearance="insight"
+    fitAll
+  />
+})
 
 function ExposureMix({ items, formatValue, activeLabel, onHover, onFocus }: {
   items: SectorAllocation[]
