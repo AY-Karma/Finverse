@@ -443,7 +443,7 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
           </div>
           <div className="score-foot score-session-basis" title={hideValues ? undefined : dataLabels.coverageLabel}>
             {sessionDate ? <time dateTime={sessionSnapshot.dailyChangeDate!}><span className="session-weekday">{sessionDate.split(' ')[0]} </span>{sessionDate.slice(sessionDate.indexOf(' ') + 1)}</time> : fundSession ? 'Awaiting published NAVs' : listingsNeedConfirmation ? 'Confirm listings for live prices' : 'Awaiting updates'}
-            {!hideValues && dataLabels.sessionTotal > 0 && (mfCount > 0 || dataLabels.isPartialSession || dataLabels.sessionTotal < sessionSnapshot.positions.length) && <span>{sessionSnapshot.dailyChangeCount} of {dataLabels.sessionTotal} {fundSession ? 'published NAVs' : mfCount > 0 ? 'stocks + ETFs' : dataLabels.sessionHoldings}</span>}
+            {!hideValues && dataLabels.sessionTotal > 0 && (mfCount > 0 || dataLabels.isPartialSession || dataLabels.sessionTotal < sessionSnapshot.positions.length) && <span className="session-coverage">{sessionSnapshot.dailyChangeCount} of {dataLabels.sessionTotal} <span className="session-scope-long">{fundSession ? 'published NAVs' : mfCount > 0 ? 'stocks + ETFs' : dataLabels.sessionHoldings}</span><span className="session-scope-short" aria-hidden="true">{fundSession ? 'NAVs' : mfCount > 0 ? 'equity' : 'holdings'}</span></span>}
           </div>
         </div>
         </section>
