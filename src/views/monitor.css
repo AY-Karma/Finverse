@@ -121,10 +121,10 @@
   .mp-rule-row { padding-left: 17px; padding-right: 17px; }
 }
 @media (max-width: 640px) {
-  .mp-section-links { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
+  .mp-section-links { gap: 28px; }
   .mp-hero { margin-bottom: var(--sp-md); }
   .mp-section-links { margin-bottom: var(--sp-md); }
-  .mp-section-links a { justify-content: center; min-height: 44px; padding: 8px 2px; border-radius: 6px 6px 0 0; }
+  .mp-section-links a { min-height: 44px; padding: 8px 0; border-radius: 6px 6px 0 0; }
   .mp-section-head { padding: 14px 14px 12px; }
   @media (hover: hover) and (pointer: fine) { .mp-section-links a:hover { background: var(--surface-2); } }
   #monitor-news-heading, #monitor-calendar, #monitor-watch-rules { scroll-margin-top: 128px; }

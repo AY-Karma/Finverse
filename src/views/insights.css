@@ -110,6 +110,28 @@
   .insights-summary-pnl .insights-summary-reading > strong,
   .insights-summary-session .insights-summary-reading > strong { font-size: 16px; }
 }
+/* Four columns leave no room for lakh values on a phone, so they become two rows of two. */
+@media (max-width: 480px) {
+  .insights-summary-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow-x: visible; }
+  .insights-summary-current,
+  .insights-summary-session,
+  .insights-summary-invested,
+  .insights-summary-pnl { --summary-label-height: 22px; --summary-padding-y: 12px; grid-template-rows: auto 1fr; padding: 12px 8px; }
+  .insights-summary-metrics--partial > * { --summary-label-height: 22px; }
+  .insights-summary-metrics > :is(.insights-summary-current, .insights-summary-session, .insights-summary-invested, .insights-summary-pnl)::after { display: none; }
+  .insights-summary-invested { border-left: 0; }
+  .insights-summary-invested,
+  .insights-summary-pnl { border-top: 1px solid var(--hairline); }
+  .insights-summary-reading { align-content: start; gap: 2px; min-height: 0; padding: 4px 0 0; }
+  .insights-summary-current .score-label,
+  .insights-summary-invested .score-label,
+  .insights-summary-pnl .score-label,
+  .insights-summary-session-label { max-width: none; white-space: nowrap; }
+  .insights-summary-current .insights-summary-reading > strong,
+  .insights-summary-invested .insights-summary-reading > strong,
+  .insights-summary-pnl .insights-summary-reading > strong,
+  .insights-summary-session .insights-summary-reading > strong { font-size: 18px; }
+}
 
 [data-mode='light'] .insights-page {
   --insight-positive: #08712f;

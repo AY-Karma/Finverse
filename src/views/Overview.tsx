@@ -442,7 +442,7 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
             {mask(dailyMove == null ? '—' : dailyMoveText)}
           </div>
           <div className="score-foot score-session-basis" title={hideValues ? undefined : dataLabels.coverageLabel}>
-            {sessionDate ? <time dateTime={sessionSnapshot.dailyChangeDate!}>{sessionDate}</time> : fundSession ? 'Awaiting published NAVs' : listingsNeedConfirmation ? 'Confirm listings for live prices' : 'Awaiting updates'}
+            {sessionDate ? <time dateTime={sessionSnapshot.dailyChangeDate!}><span className="session-weekday">{sessionDate.split(' ')[0]} </span>{sessionDate.slice(sessionDate.indexOf(' ') + 1)}</time> : fundSession ? 'Awaiting published NAVs' : listingsNeedConfirmation ? 'Confirm listings for live prices' : 'Awaiting updates'}
             {!hideValues && dataLabels.sessionTotal > 0 && (mfCount > 0 || dataLabels.isPartialSession || dataLabels.sessionTotal < sessionSnapshot.positions.length) && <span>{sessionSnapshot.dailyChangeCount} of {dataLabels.sessionTotal} {fundSession ? 'published NAVs' : mfCount > 0 ? 'stocks + ETFs' : dataLabels.sessionHoldings}</span>}
           </div>
         </div>

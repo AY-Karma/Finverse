@@ -146,3 +146,4 @@
   .risk-timeline-date { grid-row: 2 / 4; }
   .risk-timeline-date:last-child { grid-column: 2; }
 }
+@media (pointer: coarse) { .risk-help { font-size: 12px; } }

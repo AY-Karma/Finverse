@@ -102,3 +102,9 @@
 @media (max-width: 480px) {
   .mn-panel .mn-search-submit { display: none; }
 }
+@media (max-width: 768px) {
+  /* The company link keeps its 44px touch area (design.css) without making its row taller than the others. */
+  .mp-page .mn-panel .mn-company { min-height: 24px; padding-block: 0; }
+}
+/* The time wraps under the source here, where a leading dot separates nothing. */
+@media (max-width: 340px) { .mn-story-meta time::before { content: none; } }

@@ -3015,6 +3015,7 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
   .history-range { justify-content: space-between; gap: 2px; }
   .history-range .range-btn { flex: 1 1 0; padding-inline: 6px; }
   .insight-chart-readout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chart-open .insight-chart-metric { align-content: start; border: 0; }
   .chart-open .insight-chart-metric:first-child { grid-column: 1 / -1; }
   .insight-chart-metric:nth-child(3) {
     grid-column: 1 / -1;
@@ -3257,8 +3258,8 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
    Compact controls keep their look; on touch screens an invisible pseudo-element grows each hit area to
    44px (Apple HIG) without moving anything. The inset only expands sides that are shorter than 44px. */
 @media (pointer: coarse) {
-  :where(.brand--home, .scope-btn, .segmented-control button, .interactive-trend-latest, .risk-help, .icon-btn, .benchmark-menu summary, .market-calendar-details summary) { position: relative; }
-  :is(.brand--home, .scope-btn, .segmented-control button, .interactive-trend-latest, .risk-help, .icon-btn, .benchmark-menu summary)::after,
+  :where(.brand--home, .session-insights-link, .mn-company, .scope-btn, .segmented-control button, .interactive-trend-latest, .risk-help, .icon-btn, .benchmark-menu summary, .market-calendar-details summary) { position: relative; }
+  :is(.brand--home, .session-insights-link, .mn-company, .scope-btn, .segmented-control button, .interactive-trend-latest, .risk-help, .icon-btn, .benchmark-menu summary)::after,
   .market-calendar-details summary::before {
     content: '';
     position: absolute;
@@ -3268,6 +3269,7 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
   .segmented-control { overflow: visible; }
   .segmented-control button:first-child { border-radius: 5px 0 0 5px; }
   .segmented-control button:last-child { border-radius: 0 5px 5px 0; }
+  .benchmark-menu-group button { min-height: 44px; }
   /* A narrow scrolling pill must not scroll vertically because of the taller hit areas. */
   .panel-head .scope-switch { overflow-y: hidden; }
   :is(select, input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'])) { min-height: 44px; }

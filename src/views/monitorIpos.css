@@ -163,3 +163,5 @@
 @container (min-width: 680px) {
 }
 @media (prefers-reduced-motion: reduce) { .mi-chevron, .mi-row, .mi-board-trigger > svg, .mi-disclaimer-chevron { transition: none; } }
+/* The date wraps to its own line here, where a leading dot separates nothing. */
+@media (max-width: 340px) { .mi-meta > span + span:last-child::before { content: none; } }

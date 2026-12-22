@@ -120,6 +120,16 @@
   .scoreboard--session-only .score-value,
   .overview-market-strip .ticker-delta { font-weight: 400; }
   .scoreboard--session-only .score-foot { font-size: 12px; }
+  /* Three narrow columns: start every column on one line and leave out the weekday, which wrapped the date. */
+  .scoreboard--session-only .score { justify-content: flex-start; }
+  .scoreboard--session-only .score-foot { text-wrap: balance; }
+  .session-weekday { display: none; }
+  .overview-market-strip .ticker { grid-template-rows: auto 1fr; }
+  .overview-market-strip .ticker-item { align-items: start; }
+  .overview-market-strip .ticker-sym { align-self: start; }
+  /* The page range lines up with the list below it, and the arrows with the right edge. */
+  :root .main .panel--ledger .ledger-toolbar-pages { justify-self: stretch; justify-content: space-between; margin: 0 -14px -8px 0; padding: 0; }
+  .ledger-mobile-last-trade .ltp-arrow { font-size: 10px; }
   .ledger-table-scroll { display: none; }
   .ledger-mobile-row { grid-template-columns: minmax(0, 1fr) max-content; gap: 12px; padding: 12px 14px; }
   .ledger-mobile-value { overflow: visible; text-overflow: clip; font-size: 15px; letter-spacing: 0; }
@@ -146,6 +156,8 @@
   .span-grid > .panel--portfolio { order: 1; }
 }
 @media (max-width: 380px) {
+  .ledger-head .scope-btn { padding-inline: 8px; white-space: nowrap; }
+  .session-insights-link svg { display: none; }
   .scoreboard--session-only .score,
   .overview-market-strip .ticker-item { padding-inline: 4px; }
   .scoreboard--session-only .score-value,
