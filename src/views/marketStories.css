@@ -29,6 +29,7 @@
   background: var(--surface-1); color: var(--ink); box-shadow: 0 24px 100px #0005; overflow: hidden;
 }
 .market-stories::backdrop { background: rgb(0 0 0 / .78); backdrop-filter: blur(8px); }
+[data-mode='dark'] .market-stories { --story-data: #5ca3ff; }
 [data-mode='light'] .market-stories { --story-data: #235bb4; }
 .story-frame { height: 100%; display: flex; flex-direction: column; min-height: 0; container-type: size; --story-gap: clamp(10px, 2cqh, 18px); }
 .story-progress { display: flex; gap: 3px; padding: 10px 28px 0; flex-shrink: 0; }

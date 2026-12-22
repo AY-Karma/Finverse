@@ -5,6 +5,13 @@
   --holding-chart-negative: #ff827b;
 }
 
+[data-mode='dark'] .history-panel {
+  --holding-chart-line: #5ca3ff;
+  --holding-chart-cost: var(--chart-invested);
+  --holding-chart-positive: var(--semantic-success);
+  --holding-chart-negative: var(--semantic-danger);
+}
+
 [data-mode='light'] .history-panel {
   --holding-chart-line: #275dba;
   --holding-chart-cost: #8b5b0e;

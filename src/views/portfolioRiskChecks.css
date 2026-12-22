@@ -6,6 +6,7 @@
   min-width: 0;
   container-type: inline-size;
 }
+[data-mode='dark'] .portfolio-risk-checks { --risk-watch: #ffc233; --risk-high: #ff5c50; }
 [data-mode='light'] .portfolio-risk-checks { --risk-positive: #08712f; --risk-watch: #8b5610; --risk-high: #ad3030; }
 
 /* Four checks of equal size on the section's own surface, each built the same way: name and rating, reading, picture, facts. */
@@ -27,6 +28,9 @@
 .risk-status--lower { color: var(--risk-positive); background: color-mix(in srgb, var(--risk-positive) 12%, transparent); }
 .risk-status--watch { color: var(--risk-watch); background: color-mix(in srgb, var(--risk-watch) 12%, transparent); }
 .risk-status--high { color: var(--risk-high); background: color-mix(in srgb, var(--risk-high) 12%, transparent); }
+[data-mode='dark'] .risk-status--lower { background: color-mix(in srgb, var(--risk-positive) 20%, transparent); }
+[data-mode='dark'] .risk-status--watch { background: color-mix(in srgb, var(--risk-watch) 20%, transparent); }
+[data-mode='dark'] .risk-status--high { background: color-mix(in srgb, var(--risk-high) 22%, transparent); }
 .risk-status--hidden { color: var(--ink-subtle); background: var(--surface-3); }
 .risk-reading { display: flex; grid-column: 1 / -1; align-items: baseline; gap: 8px; margin-top: 8px; }
 .risk-reading > strong { color: var(--ink); font: 650 28px/1.15 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }

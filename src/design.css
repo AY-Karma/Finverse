@@ -88,6 +88,26 @@
   --trend-zero: rgba(255, 255, 255, 0.22);
 }
 
+/* ============ Pure black mode — vivid hues ============ */
+/* On true black muted tones sink into the background, so every hue here is brighter and more saturated. */
+[data-mode='dark'] {
+  --primary: #4d94ff;
+  --primary-hover: #74afff;
+  --primary-focus: #3b82f6;
+  --spark: rgba(77, 148, 255, 0.2);
+  --semantic-success: #12e05c;
+  --semantic-danger: #ff4a3d;
+  --chart-benchmark: #ffd21f;
+  --chart-value: #1fe0c0;
+  --chart-invested: #ffc233;
+  --chart-orange: #ff8416;
+  --chart-pink: #ff4fa3;
+  --chart-purple: #9d7bff;
+  --chart-teal: #1fd8ec;
+  --chart-brown: #e3b48a;
+  --chart-grey: #8c8c94;
+}
+
 /* ============ Default mode — warm near-black with grey surfaces ============ */
 [data-mode='default'] {
   --ink: #f4f4f2;
@@ -1792,6 +1812,8 @@ body {
 .interactive-trend-comparison-range--gain { --comparison-color: #78dba0; }
 .interactive-trend-comparison-target--loss,
 .interactive-trend-comparison-range--loss { --comparison-color: #ff8a65; }
+[data-mode='dark'] .interactive-trend-comparison-range--gain { --comparison-color: var(--semantic-success); }
+[data-mode='dark'] .interactive-trend-comparison-range--loss { --comparison-color: var(--semantic-danger); }
 .interactive-trend-comparison-target--flat,
 .interactive-trend-comparison-range--flat { --comparison-color: var(--ink-muted); }
 .interactive-trend-comparison-area { pointer-events: none; }

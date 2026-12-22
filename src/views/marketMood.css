@@ -18,7 +18,8 @@
 .market-mood-section .market-mood-sentence { margin-top: 8px; color: var(--ink-muted); font-size: 16px; line-height: 1.4; }
 .market-mood-scale { position: relative; display: flex; gap: 3px; height: 10px; margin-top: 24px; }
 .market-mood-band { border-radius: 3px; background: var(--mood); opacity: 0.28; }
-.market-mood-band.is-current { opacity: 1; }
+[data-mode='dark'] .market-mood-band { opacity: 0.42; }
+.market-mood-section .market-mood-band.is-current { opacity: 1; }
 .market-mood-scale i { position: absolute; top: -5px; bottom: -5px; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--ink); box-shadow: 0 0 0 2px var(--surface-1); }
 .market-mood-ends { display: flex; justify-content: space-between; margin-top: 10px; color: var(--ink-subtle); font-size: 13px; line-height: 1.4; }
 .market-mood-note { color: var(--ink-subtle); font-size: 13px; line-height: 1.4; }
@@ -32,6 +33,7 @@
 .market-mood-row.is-missing h3 { color: var(--ink-subtle); }
 .market-mood-spark { grid-area: spark; height: 20px; }
 .market-mood-chip { grid-area: chip; padding: 3px 0; border-radius: 999px; background: color-mix(in srgb, var(--mood) 14%, transparent); color: color-mix(in srgb, var(--mood) 72%, var(--ink)); font-size: 13px; font-weight: 600; line-height: 1.4; text-align: center; }
+[data-mode='dark'] .market-mood-chip { background: color-mix(in srgb, var(--mood) 22%, transparent); color: var(--mood); }
 
 .market-mood-spark svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .market-mood-line, .market-mood-reference { fill: none; stroke-linejoin: round; }

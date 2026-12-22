@@ -3,6 +3,7 @@
   --insight-negative: var(--semantic-danger);
   --insight-blue: #8eb8ff;
 }
+[data-mode='dark'] .insights-page { --insight-blue: #5ca3ff; }
 
 .insights-overview-summary { position: relative; z-index: 5; display: grid; margin-bottom: var(--sp-lg); }
 .insights-portfolio-summary {
@@ -166,6 +167,7 @@
 .insights-page .session-contributors-row--compact .session-contributors-track { grid-column: 1 / -1; grid-row: 2; height: 6px; }
 
 .insight-panel--benchmark { --chart-portfolio: #8eb8ff; }
+[data-mode='dark'] .insight-panel--benchmark { --chart-portfolio: #5ca3ff; }
 [data-mode='light'] .insight-panel--benchmark { --chart-portfolio: #275dba; }
 .insight-panel--benchmark .interactive-trend-tooltip { box-shadow: 0 4px 16px #0002; }
 .comparison-building { width: 176px; height: 96px; margin-bottom: 5px; overflow: visible; }
