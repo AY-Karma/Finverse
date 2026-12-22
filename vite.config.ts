@@ -68,7 +68,11 @@ function preloadOverview(): Plugin {
         const pending = (file: string) => !html.includes(`/${file}"`)
         const styles = [...graph].flatMap((file) => [...(chunks.get(file)?.viteMetadata?.importedCss ?? [])])
         const link = (attrs: Record<string, string | true>) => ({ tag: 'link', attrs: { ...attrs, crossorigin: true, fetchpriority: 'low' }, injectTo: 'head' as const })
+        // The app's text font is otherwise found only after the stylesheet, so the first screen would swap fonts.
+        const font = Object.values(bundle ?? {}).find((output) => /\/inter-latin-(?!ext)[\w-]+\.woff2$/.test(output.fileName))
+        if (!font) throw new Error('Text font not found for preloading.')
         return [
+          link({ rel: 'preload', as: 'font', type: 'font/woff2', href: `/${font.fileName}` }),
           ...[...graph].filter(pending).map((file) => link({ rel: 'modulepreload', href: `/${file}` })),
           ...[...new Set(styles)].filter(pending).map((file) => link({ rel: 'preload', as: 'style', href: `/${file}` })),
         ]

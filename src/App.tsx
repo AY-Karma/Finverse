@@ -1,6 +1,7 @@
 import { useMediaQuery } from './useMediaQuery'
 import { Activity, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { loadedView, loadView } from './viewModules'
+import { preloadViewsWhenIdle } from './preloadViews'
 import { NAVIGATE_ANCHOR_EVENT } from './views/MonitorCalendar'
 import type { Position } from './types'
 import type { View } from './useStore'
@@ -103,9 +104,7 @@ export default function App({ initialView }: { initialView: View }) {
   }, [view])
 
   useEffect(() => {
-    // Load the remaining screens in the background so later navigation is instant.
-    const timer = window.setTimeout(() => NAV.forEach((item) => void loadView(item.id).catch(() => {})), 1500)
-    return () => window.clearTimeout(timer)
+    return preloadViewsWhenIdle(NAV.map((item) => item.id))
   }, [])
 
   const openFromResearch = (nextView: View, position?: Position) => {
@@ -175,9 +174,17 @@ export default function App({ initialView }: { initialView: View }) {
   const ResearchView = loadedView('research')
   const InsightsView = loadedView('insights')
   const SettingsView = loadedView('settings')
+  // After a new release the old screen files are gone, so when a retry fails too, only a reload can open the screen.
+  const retryView = (target: View) => {
+    setViewError(null)
+    loadView(target).then(() => navigate(target), () => {
+      if (navigator.onLine === false) setViewError(target)
+      else window.location.assign(pathForView(target))
+    })
+  }
   const unavailable = (target: View, label: string) => <div className="view-loading" role="alert">
     <p>{label} could not be loaded.</p>
-    <button type="button" className="btn btn--secondary btn--small" onClick={() => { setViewError(null); navigate(target) }}>Try again</button>
+    <button type="button" className="btn btn--secondary btn--small" onClick={() => retryView(target)}>Try again</button>
   </div>
 
   return (
