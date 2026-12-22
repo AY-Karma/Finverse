@@ -6,8 +6,21 @@ import { getCachedMarketCapReference, loadMarketCapReference } from '../marketCa
 import { isIsin } from '../nsePricingProtocol'
 import { formatCurrency } from '../valuation'
 import { HiddenValuesState } from './HiddenValuesState'
+import { InsightCard } from './InsightCard'
+import { RiskHelp } from './RiskHelp'
+import { ShareBreakdown } from './ShareBreakdown'
 import './MarketCapExposure.css'
 import { useMarketCapPositions } from '../useMarketCapPositions'
+
+/** Company size runs from the strongest blue to the greyest; funds and unknown companies stay outside that scale. */
+const BAND_COLORS: Record<CapBand, string> = {
+  large: 'var(--primary-hover)',
+  mid: 'color-mix(in srgb, var(--primary-hover) 65%, var(--ink-faint))',
+  small: 'color-mix(in srgb, var(--primary-hover) 25%, var(--ink-faint))',
+  other: 'var(--ink-tertiary)',
+  funds: 'var(--chart-purple)',
+  unclassified: 'repeating-linear-gradient(135deg, var(--ink-faint) 0 1px, var(--surface-3) 1px 4px)',
+}
 
 export interface MarketCapSelection { label: string; positionIds: string[] }
 
@@ -16,15 +29,16 @@ interface MarketCapExposureProps {
   quotes: Record<string, LiveQuote>
   hideValues: boolean
   allowExternalData?: boolean
-  active?: boolean
+  paired?: boolean
+  onBandCount?: (count: number) => void
   onHighlight?: (selection: MarketCapSelection | null) => void
 }
 
-export function MarketCapExposure({ positions, quotes, hideValues, allowExternalData = false, active = true, onHighlight }: MarketCapExposureProps) {
+export function MarketCapExposure({ positions, quotes, hideValues, allowExternalData = false, paired = false, onBandCount, onHighlight }: MarketCapExposureProps) {
   const resolved = useMarketCapPositions(positions, quotes, allowExternalData, hideValues)
   const [reference, setReference] = useState<MarketCapReference | null>(() => allowExternalData && !hideValues ? getCachedMarketCapReference() : null)
-  const [hoveredBand, setHoveredBand] = useState<CapBand | null>(null)
-  const [focusedBand, setFocusedBand] = useState<CapBand | null>(null)
+  const [activeBand, setActiveBand] = useState<string | null>(null)
+  const [helpOpen, setHelpOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [unavailable, setUnavailable] = useState(false)
   const hasEligibleStocks = resolved.positions.some((position) => position.type === 'stock' && !position.identityIssue && isIsin(position.isin))
@@ -50,31 +64,34 @@ export function MarketCapExposure({ positions, quotes, hideValues, allowExternal
     })
     return () => controller.abort()
   }, [allowExternalData, hideValues, hasEligibleStocks])
-  useEffect(() => { if (hideValues || !active) { setHoveredBand(null); setFocusedBand(null) } }, [hideValues, active])
+  useEffect(() => { if (hideValues) { setActiveBand(null); setHelpOpen(false) } }, [hideValues])
   const result = useMemo(() => calculateMarketCapExposure(resolved.positions, resolved.quotes, allowExternalData ? reference?.records ?? [] : []), [resolved.positions, resolved.quotes, reference, allowExternalData])
   const visibleBuckets = result.buckets.filter((bucket) => bucket.value > 0)
-  const selected = visibleBuckets.find((bucket) => bucket.band === (hoveredBand ?? focusedBand))
+  const selected = visibleBuckets.find((bucket) => bucket.band === activeBand)
+  const bandCount = visibleBuckets.length
+  useEffect(() => { onBandCount?.(bandCount) }, [bandCount, onBandCount])
   useEffect(() => {
-    onHighlight?.(active && !hideValues && selected ? { label: selected.label, positionIds: [...new Set(selected.members.map((member) => member.positionId))] } : null)
-  }, [selected, active, hideValues, onHighlight])
+    onHighlight?.(!hideValues && selected ? { label: selected.label, positionIds: [...new Set(selected.members.map((member) => member.positionId))] } : null)
+  }, [selected, hideValues, onHighlight])
   useEffect(() => () => onHighlight?.(null), [onHighlight])
 
-  return <div className="market-cap-exposure">
-    {hideValues ? <HiddenValuesState /> : <>
-      <div className="market-cap-ribbon" role="img" aria-label={`Market-cap exposure: ${visibleBuckets.map((bucket) => `${bucket.label} ${bucket.weight.toFixed(1)}%`).join(', ')}`}>
-        {visibleBuckets.map((bucket) => <span key={bucket.band} className={`market-cap-tone--${bucket.band}${selected && selected.band !== bucket.band ? ' is-dim' : ''}`} style={{ flexGrow: bucket.weight }} onMouseEnter={() => setHoveredBand(bucket.band)} onMouseLeave={() => setHoveredBand(null)} />)}
-      </div>
-      <div className="market-cap-bands" aria-label="Market-cap allocation">
-        {visibleBuckets.map((bucket) => <button type="button" key={bucket.band} className={`market-cap-band market-cap-band--${bucket.band}`} aria-pressed={selected?.band === bucket.band} onMouseEnter={() => setHoveredBand(bucket.band)} onMouseLeave={() => setHoveredBand(null)} onFocus={() => setFocusedBand(bucket.band)} onBlur={() => setFocusedBand(null)} onClick={() => setFocusedBand(bucket.band)}>
-          <span className="market-cap-band-label"><i className={`market-cap-tone--${bucket.band}`} aria-hidden="true" />{bucket.label}</span>
-          <span className="market-cap-band-weight">{bucket.weight.toFixed(1)}%</span>
-          <span className="market-cap-band-value">{formatCurrency(bucket.value)}</span>
-        </button>)}
-      </div>
-      {(loading || resolved.loading) && <p className="market-cap-note" role="status">Loading market classifications</p>}
-      {!allowExternalData && <p className="market-cap-note">Market data paused · reload this tab</p>}
-      {unavailable && <p className="market-cap-note" role="status">AMFI classifications are temporarily unavailable</p>}
-      <div className="market-cap-source"><span>Source</span><p className="market-cap-note">Stocks match by exact ISIN against <a href={AMFI_CLASSIFICATION_PAGE} target="_blank" rel="noreferrer">AMFI's published classifications </a>.</p></div>
-    </>}
-  </div>
+  if (hideValues) return <div className="market-cap-exposure"><HiddenValuesState /></div>
+
+  const largest = visibleBuckets.length ? visibleBuckets.reduce((top, bucket) => bucket.weight > top.weight ? bucket : top) : null
+  const summary = loading || resolved.loading ? <span role="status">Loading market classifications</span>
+    : !allowExternalData ? 'Market data paused · reload this tab'
+      : unavailable ? <span role="status">AMFI classifications are temporarily unavailable</span>
+        : visibleBuckets.length === 1 ? 'All in one group.' : largest ? `Largest of ${visibleBuckets.length}.` : 'No valued exposure yet.'
+
+  return <InsightCard className="market-cap-exposure" label="Market cap" reading={largest ? `${largest.weight.toFixed(1)}%` : '—'} note={largest?.label} summary={summary}
+    help={<RiskHelp id="market-cap-source" label="Market cap" actionLabel="Where market cap groups come from" open={helpOpen} onOpenChange={setHelpOpen}>
+      <strong>Market cap</strong>
+      <span>Stocks match by exact ISIN against <a className="market-cap-source-link" href={AMFI_CLASSIFICATION_PAGE} target="_blank" rel="noreferrer">AMFI's published classifications</a>.</span>
+    </RiskHelp>}>
+    <ShareBreakdown className="market-cap-bands" tilesClassName="market-cap-ribbon" label="Market-cap allocation" paired={paired} active={activeBand} onActive={setActiveBand}
+      tilesLabel={`Market-cap exposure: ${visibleBuckets.map((bucket) => `${bucket.label} ${bucket.weight.toFixed(1)}%`).join(', ')}`}
+      groups={visibleBuckets.map((bucket) => ({
+        key: bucket.band, label: bucket.label, weight: bucket.weight, value: formatCurrency(bucket.value), color: BAND_COLORS[bucket.band], rowClassName: `market-cap-band market-cap-band--${bucket.band}`,
+      }))} />
+  </InsightCard>
 }

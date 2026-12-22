@@ -1402,7 +1402,6 @@ body {
   font-size: 12px;
 }
 
-
 /* ============ Insights ============ */
 .insight-grid {
   display: grid;
@@ -2052,108 +2051,6 @@ body {
   stroke-dasharray: 6 6;
 }
 
-/* Bar families: contribution / risk */
-.expo-empty { padding: 24px 0; font-size: 13px; }
-.expo-mix {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: 16px;
-  min-height: 0;
-}
-.expo-ribbon {
-  display: flex;
-  gap: 2px;
-  height: 10px;
-}
-.expo-seg {
-  flex-basis: 0;
-  min-width: 4px;
-  border-radius: 2px;
-  cursor: default;
-  transition: opacity 140ms ease;
-}
-.expo-seg.is-active {
-  outline: 1px solid var(--ink-subtle);
-  outline-offset: 2px;
-}
-.expo-seg.is-dim {
-  opacity: 0.65;
-}
-.expo-list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-content: start;
-  column-gap: 28px;
-}
-.expo-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-content: center;
-  align-items: baseline;
-  gap: 5px 12px;
-  min-width: 0;
-  min-height: 80px;
-  padding: 12px 0;
-  border: 0;
-  border-bottom: 1px solid var(--hairline);
-  background: transparent;
-  color: inherit;
-  text-align: left;
-  transition: background-color 120ms ease;
-}
-.expo-row.is-active {
-  background: var(--surface-2);
-}
-.expo-row:focus-visible {
-  outline: 2px solid var(--ink-subtle);
-  outline-offset: 2px;
-}
-.expo-identity {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-.expo-identity .legend-swatch { flex: none; width: 6px; height: 6px; }
-.expo-name {
-  overflow-wrap: anywhere;
-  font-size: 13px;
-  font-weight: 550;
-  line-height: 1.4;
-  color: var(--ink);
-}
-.expo-weight {
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.025em;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  white-space: nowrap;
-}
-.expo-value {
-  color: var(--ink-muted);
-  font: 400 12px/1.5 var(--font-body);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  white-space: nowrap;
-}
-
-.insight-panel--exposure {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  container-type: inline-size;
-}
-@container (max-width: 480px) {
-  .expo-list { grid-template-columns: minmax(0, 1fr); }
-}
-.insight-panel--exposure .panel-title {
-  font-size: 14px;
-}
-.insight-panel--exposure .section-index {
-  color: var(--ink-subtle);
-}
-
 .chart-empty {
   display: grid;
   place-items: center;
@@ -2188,30 +2085,6 @@ body {
   height: auto;
   min-height: 140px;
 }
-
-.contribution-columns {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
-}
-.contribution-title {
-  margin-bottom: 8px;
-  color: var(--ink-subtle);
-  font-size: 12px;
-  font-weight: 500;
-}
-.contribution-bars { display: grid; gap: 14px; }
-.contribution-row { display: grid; gap: 5px; }
-.contribution-row > div:first-child {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 14px;
-}
-.contribution-row > div:first-child span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.contribution-row strong { flex: none; font: 500 13px var(--font-body); font-variant-numeric: tabular-nums; }
-.contribution-track { height: 5px; overflow: hidden; border-radius: 999px; background: var(--surface-3); }
 
 .performance-method-note { margin: 0 0 16px; color: var(--ink-subtle); font-size: 12px; line-height: 1.4; }
 .risk-help {
@@ -2859,7 +2732,6 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
   .import-source-grid > :first-child { grid-column: 1 / -1; }
   .insight-grid { grid-template-columns: 1fr; }
   .insight-panel--wide { grid-column: auto; }
-  .contribution-columns { grid-template-columns: 1fr; }
   .insight-chart { height: 280px; min-height: 240px; }
   .insight-chart-metric { padding: 12px; }
   .insight-chart-metric strong { font-size: 19px; }
@@ -3219,7 +3091,6 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
   :root .main .benchmark-menu summary { font-size: 14px; }
   :root .main .benchmark-menu-group > span { font-size: 13px; }
   :root .main .benchmark-menu-group button { font-size: 15px; }
-  :root .main .contribution-title { font-size: 14px; }
   :root .main .hint { font-size: 13px; }
 }
 

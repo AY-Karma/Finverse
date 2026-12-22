@@ -1,0 +1,22 @@
+/* Cards on Insights share the risk checks' shape. Two sit side by side once there is room; a group with too much to pair stacks. */
+.insight-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
+.insight-cards-frame { min-width: 0; container-type: inline-size; }
+@container (min-width: 681px) { .insight-cards--paired { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.insight-card { display: grid; grid-template-rows: auto 1fr; gap: 20px; min-width: 0; padding: 20px; border: 1px solid var(--hairline-strong); border-radius: 12px; container-type: inline-size; }
+.insight-card-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }
+.insight-card-label { display: inline-flex; align-items: center; gap: 8px; min-height: 26px; color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.4; }
+.insight-card-chip { padding: 4px 10px; border-radius: 999px; background: var(--surface-3); color: var(--ink-muted); font-size: 13px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.insight-card-chip--up { background: color-mix(in srgb, var(--insight-positive) 16%, transparent); color: var(--insight-positive); }
+.insight-card-chip--down { background: color-mix(in srgb, var(--insight-negative) 16%, transparent); color: var(--insight-negative); }
+.insight-card-reading { display: flex; grid-column: 1 / -1; align-items: baseline; gap: 8px; min-width: 0; margin-top: 8px; }
+.insight-card-reading > strong { flex: none; color: var(--ink); font: 650 28px/1.15 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.insight-card-reading > strong.up { color: var(--insight-positive); }
+.insight-card-reading > strong.down { color: var(--insight-negative); }
+.insight-card-reading > span { min-width: 0; overflow: hidden; color: var(--ink-muted); font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
+.insight-card-summary { grid-column: 1 / -1; color: var(--ink-muted); font-size: 14px; line-height: 1.5; }
+
+/* Phones: full-width blocks set apart by the same gap as the risk checks. */
+@media (max-width: 768px) {
+  .insight-cards { gap: 10px; margin-inline: calc(-1 * var(--page-gutter)); background: var(--canvas); }
+  .insight-card { padding: 20px var(--page-gutter); border-width: 1px 0; border-color: var(--hairline); border-radius: 0; background: var(--surface-1); }
+}

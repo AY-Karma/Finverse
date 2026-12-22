@@ -2,8 +2,6 @@
 .holding-market-moves > .hint { margin: 0; }
 .holding-move-summary { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .holding-move-summary > strong { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
-.holding-move-column { min-width: 0; }
-.holding-move-column > .score-label { display: block; margin-bottom: 14px; }
 .holding-move-identity { display: inline-flex; align-items: baseline; gap: 12px; min-width: 0; }
 .holding-move-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .holding-move-pct { flex: none; color: var(--ink-muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -31,7 +29,6 @@
 .holding-move-remainder small { margin-left: 6px; color: var(--ink-subtle); font-size: 12px; }
 .holding-move-unavailable { padding-top: 8px; }
 .holding-move-unavailable .hint { margin: 6px 0 0; }
-@media (max-width: 600px) { .holding-move-column .contribution-row > div { gap: 8px; } }
 @media (max-width: 600px) {
   .holding-move-table-scroll th:first-child { width: 46%; }
   .holding-move-table-scroll th, .holding-move-table-scroll td { padding-inline: 8px; }

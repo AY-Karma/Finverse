@@ -1,7 +1,5 @@
 .performance-panel-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
 .performance-comparison > .panel-head { margin-bottom: 16px; }
-.exposure-mode { align-self: start; justify-self: start; margin: 0 0 16px; }
-.insight-panel--exposure { grid-template-rows: auto auto minmax(0, 1fr); }
 .contribution-period-control { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .contribution-period-control label { display: grid; gap: 4px; color: var(--ink-muted); font-size: 12px; min-width: 0; }
 .contribution-period-control input, .contribution-period-control select { min-height: 36px; max-width: 100%; color: var(--ink); background: var(--surface-1); border: 1px solid var(--hairline-strong); border-radius: var(--r-sm); padding: 6px 8px; font: 400 12px var(--font-body); }
@@ -11,14 +9,10 @@
 .contribution-period-control .contribution-date-control { display: flex; align-items: center; gap: 8px; }
 .contribution-period-control input, .contribution-period-control select { box-sizing: border-box; height: 36px; }
 .market-contribution-head .panel-head-titles { flex: 1 1 260px; padding-right: 0; }
-.market-contribution-head + .hint + .contribution-columns { margin-top: 12px; }
+.insight-panel--movers > .hint { margin-bottom: 16px; }
 .contributor-empty { height: auto; min-height: 96px; padding: 24px 16px; }
 @media (max-width: 600px) { .contribution-period-control input, .contribution-period-control select { font-size: 16px; height: 40px; } .contribution-period-control input { width: 160px; } }
 
-/* What moved your portfolio: price movers or period contribution, as its own Insights panel. */
-.insight-panel--movers .contribution-bars { gap: 16px; }
-.insight-panel--movers .contribution-row { gap: 6px; padding-block: 2px; }
-.insights-page .insight-panel--movers .contribution-track { height: 8px; }
 /* Beside the sidebar on a small tablet the title takes its own row, with the switch and period sharing the next. */
 @media (min-width: 769px) and (max-width: 940px) {
   .market-contribution-head .panel-head-titles { flex-basis: 100%; }

@@ -6,26 +6,23 @@ import type { SectorAllocation } from '../investmentWorkspace'
 import { useStore } from '../useStore'
 import { usePortfolioBackcast } from '../usePortfolioBackcast'
 import { portfolioDataLabels } from '../portfolioDataLabels'
-import { assetTypeLabel } from '../instruments'
 import { dateFormatter } from '../formatters'
-import { buildContributionColumns, type ContributionDisplay } from '../contributionBars'
+import { buildContributionColumns, type ContributionBarItem, type ContributionDisplay } from '../contributionBars'
 import { InteractiveTrendChart } from './InteractiveTrendChart'
 import { PortfolioWelcome } from './PortfolioWelcome'
 import { HiddenValuesState } from './HiddenValuesState'
 import { backcastCoverage, PortfolioRiskChecks } from './PortfolioRiskChecks'
 import { SessionContributors } from './SessionContributors'
-import { SegmentBar } from './SegmentBar'
-import { CHART_COLORS, type ChartColor } from '../chartPalette'
 import './insights.css'
 import './holdingInsights.css'
 import { HoldingMarketMoves } from './HoldingMarketMoves'
 import { ComparisonBuilding } from './ComparisonBuilding'
 import { ComparisonPeriodSwitch, MarketComparisonSummary } from './MarketComparisonSummary'
 import { COMPARISON_PERIODS, historyForPeriod, periodAvailable, type ComparisonPeriod } from '../marketComparison'
-import { MarketCapExposure } from './MarketCapExposure'
+import { ExposureCards } from './ExposureCards'
+import { MoverCards } from './MoverCards'
 import { holdingMovePeriod, holdingMoveToday } from '../holdingMarketMoves'
 
-const EXPO_PALETTE: ChartColor[] = ['purple', 'green', 'blue', 'orange', 'teal', 'pink', 'yellow', 'brown', 'red', 'grey']
 const BENCHMARK_REUSE_MS = 5 * 60_000
 
 type BenchmarkPoint = { ts: number; portfolio: number; benchmark?: number }
@@ -62,7 +59,6 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
     const pickerOpen = document.activeElement === input && window.matchMedia?.('(pointer: coarse)').matches
     if (!pickerOpen) applyCustomStart(input.value)
   }
-  const [exposureMode, setExposureMode] = useState<'sector' | 'market-cap'>('sector')
   const [benchmarkId, setBenchmarkId] = useState('nifty-50')
   const [comparisonPeriod, setComparisonPeriod] = useState<ComparisonPeriod>('all')
   const selectedBenchmark = BENCHMARKS.find((item) => item.id === benchmarkId) ?? BENCHMARKS[0]
@@ -71,8 +67,6 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
   const [benchmarkError, setBenchmarkError] = useState(false)
   const [benchmarkReload, setBenchmarkReload] = useState(0)
   const reusableBenchmark = useRef<{ key: string; at: number; points: typeof benchmarkPoints } | null>(null)
-  const [hoveredSector, setHoveredSector] = useState<string | null>(null)
-  const [focusedSector, setFocusedSector] = useState<string | null>(null)
   const [contributionDisplay, setContributionDisplay] = useState<ContributionDisplay>('price')
   const [sessionExpanded, setSessionExpanded] = useState(false)
   const summaryRef = useRef<HTMLDivElement>(null)
@@ -130,12 +124,6 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
   })), contributionDisplay), [contributionDisplay, snapshot.contributions])
   const analyticsHistory = backcastHistory
   const trackedAvailable = snapshot.history.length >= 2
-
-  useEffect(() => {
-    if (!settings.hideValues) return
-    setHoveredSector(null)
-    setFocusedSector(null)
-  }, [settings.hideValues])
 
   useEffect(() => {
     const symbol = selectedBenchmark.symbol
@@ -231,6 +219,10 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
   const mask = (value: string) => privateValue(value, hide)
   const value = (amount: number) => mask(formatCurrency(amount))
   const hasDailyData = contributionColumns.tailwinds.length > 0 || contributionColumns.headwinds.length > 0
+  const mover = (item: ContributionBarItem) => ({
+    id: item.id, label: item.label, name: item.name, size: item.width,
+    text: contributionDisplay === 'percent' ? formatPercent(item.metric) : signedCurrency(item.metric),
+  })
   const comparisonLoading = settings.allowExternalData && (benchmarkLoading || backcastLoading)
   const comparisonTitle = selectedBenchmark.unavailableReason ?? (!settings.allowExternalData
     ? 'Market data paused'
@@ -244,9 +236,7 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
     if (backcastError) retryBackcast()
     if (benchmarkError) setBenchmarkReload((count) => count + 1)
   }
-  const exposureSectors = snapshot.sectors.slice(0, 10)
-  const activeSector = exposureSectors.find((sector) => sector.label === hoveredSector) ?? exposureSectors.find((sector) => sector.label === focusedSector)
-  const activeSectorLabel = !hide && exposureMode === 'sector' ? activeSector?.label ?? null : null
+  const exposureSectors = withOtherSectors(snapshot.sectors)
   const dataLabels = portfolioDataLabels(snapshot)
   const sessionDate = snapshot.dailyChangeDate
     ? dateFormatter({ day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(new Date(`${snapshot.dailyChangeDate}T00:00:00+05:30`))
@@ -361,19 +351,13 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
 
         <section className="panel insight-panel insight-panel--wide insight-panel--exposure">
           <div className="panel-head"><div className="panel-head-titles"><span className="panel-title">Exposure mix</span></div></div>
-          <div className="seg exposure-mode" role="group" aria-label="Exposure view"><button type="button" aria-pressed={exposureMode === 'sector'} onClick={() => setExposureMode('sector')}>Sectors</button><button type="button" aria-pressed={exposureMode === 'market-cap'} onClick={() => { setExposureMode('market-cap'); setHoveredSector(null); setFocusedSector(null) }}>Market cap</button></div>
-          {hide ? <HiddenValuesState /> : <>
-            {exposureMode === 'sector' && <ExposureMix items={exposureSectors} formatValue={value} activeLabel={activeSectorLabel} onHover={setHoveredSector} onFocus={setFocusedSector} />}
-            <div hidden={exposureMode !== 'market-cap'}>
-              <MarketCapExposure positions={snapshot.positions} quotes={snapshot.quotes} hideValues={hide} active={exposureMode === 'market-cap'} allowExternalData={settings.allowExternalData} />
-            </div>
-          </>}
+          {hide ? <HiddenValuesState /> : <ExposureCards sectors={exposureSectors} positions={snapshot.positions} quotes={snapshot.quotes} allowExternalData={settings.allowExternalData} formatValue={value} />}
         </section>
 
         <section className="panel insight-panel insight-panel--wide insight-panel--movers" aria-label="What moved your portfolio">
           <div className="panel-head market-contribution-head"><div className="panel-head-titles"><span className="panel-title">What moved your portfolio</span><span className="section-index">{appliedRange === 'today' ? 'Latest price changes' : 'Current holdings at market prices'}</span></div>{appliedRange === 'today' && <div className="seg" aria-label="Mover display"><button type="button" onClick={() => setContributionDisplay('price')} aria-pressed={contributionDisplay === 'price'}>Price Δ</button><button type="button" onClick={() => setContributionDisplay('percent')} aria-pressed={contributionDisplay === 'percent'}>% Δ</button></div>}<div className="performance-controls contribution-period-control"><label><span className="sr-only">Period</span><select aria-label="Return contribution period" value={contributionRange} onChange={(event) => selectContributionRange(event.target.value as ContributionRange)}><option value="today">Today</option><option value="month">This month</option><option value="year">This year</option><option value="custom">Custom</option></select></label>{contributionRange === 'custom' && <label className="contribution-date-control"><span>From</span><input type="date" aria-label="Contribution start date" min="1900-01-01" max={today} value={customFrom} onChange={(event) => changeCustomStart(event.currentTarget)} onBlur={(event) => applyCustomStart(event.currentTarget.value)} /></label>}</div></div>
-          {!hide && appliedRange === 'today' && <p className="hint">{dataLabels.sessionLabel} · {dataLabels.coverageLabel}. Bars show each holding's price change.</p>}
-          {hide ? <HiddenValuesState /> : appliedRange !== 'today' ? <HoldingMarketMoves positions={snapshot.positions} quotes={snapshot.quotes} range={appliedRange} customFrom={appliedContribution.from} allowExternalData={settings.allowExternalData} /> : hasDailyData ? <div className="contribution-columns"><ContributionBars title="Tailwinds" data={contributionColumns.tailwinds} positive display={contributionDisplay} formatValue={(amount) => mask(signedCurrency(amount))} formatPercent={(amount) => mask(formatPercent(amount))} /><ContributionBars title="Headwinds" data={contributionColumns.headwinds} display={contributionDisplay} formatValue={(amount) => mask(signedCurrency(amount))} formatPercent={(amount) => mask(formatPercent(amount))} /></div> : <div className="chart-empty contributor-empty">{settings.allowExternalData ? 'No price changes reported for this measure. Refresh quotes to try again.' : 'Market data is paused because this workspace changed in another tab. Reload to continue.'}</div>}
+          {!hide && appliedRange === 'today' && <p className="hint">{dataLabels.sessionLabel} · {dataLabels.coverageLabel}</p>}
+          {hide ? <HiddenValuesState /> : appliedRange !== 'today' ? <HoldingMarketMoves positions={snapshot.positions} quotes={snapshot.quotes} range={appliedRange} customFrom={appliedContribution.from} allowExternalData={settings.allowExternalData} /> : hasDailyData ? <MoverCards gainers={contributionColumns.tailwinds.map(mover)} losers={contributionColumns.headwinds.map(mover)} summary={{ gainers: 'Biggest rise in price.', losers: 'Biggest fall in price.' }} /> : <div className="chart-empty contributor-empty">{settings.allowExternalData ? 'No price changes reported for this measure. Refresh quotes to try again.' : 'Market data is paused because this workspace changed in another tab. Reload to continue.'}</div>}
         </section>
       </div>
     </div>
@@ -402,83 +386,12 @@ const BenchmarkChart = memo(function BenchmarkChart({ series, benchmarkLabel }: 
   />
 })
 
-function ExposureMix({ items, formatValue, activeLabel, onHover, onFocus }: {
-  items: SectorAllocation[]
-  formatValue: (value: number) => string
-  activeLabel: string | null
-  onHover: (label: string | null) => void
-  onFocus: (label: string | null) => void
-}) {
-  const active = items.findIndex((sector) => sector.label === activeLabel)
-  if (items.length === 0 || items.every((item) => item.value <= 0)) {
-    return <div className="expo-empty muted">No valued exposure yet.</div>
-  }
-  return (
-    <div className="expo-mix" aria-label="Exposure mix by sector and type">
-      <div className="expo-ribbon" aria-hidden="true">
-        {items.map((sector, index) => (
-          <div
-            key={sector.label}
-            className={`expo-seg${active === index ? ' is-active' : active >= 0 ? ' is-dim' : ''}`}
-            style={{ flexGrow: Math.max(sector.value, 1), background: CHART_COLORS[EXPO_PALETTE[index % EXPO_PALETTE.length]] }}
-            onMouseEnter={() => onHover(sector.label)}
-            onMouseLeave={() => onHover(null)}
-          />
-        ))}
-      </div>
-      <div className="expo-list">
-        {items.map((sector, index) => {
-          const color = EXPO_PALETTE[index % EXPO_PALETTE.length]
-          const type = sector.type === 'mixed' ? 'Mixed' : assetTypeLabel(sector.type)
-          const positionLabel = `${sector.count} ${sector.count === 1 ? 'position' : 'positions'}`
-          const context = sector.label.toLowerCase() === type.toLowerCase() ? positionLabel : `${type} · ${positionLabel}`
-          return (
-            <button
-              key={sector.label}
-              type="button"
-              className={`expo-row${active === index ? ' is-active' : ''}`}
-              onMouseEnter={() => onHover(sector.label)}
-              onMouseLeave={() => onHover(null)}
-              onFocus={() => onFocus(sector.label)}
-              onBlur={() => onFocus(null)}
-              onClick={() => onFocus(sector.label)}
-              aria-pressed={active === index}
-              aria-label={`${sector.label} ${sector.weight.toFixed(1)}% ${context} ${formatValue(sector.value)}`}
-            >
-              <span className="expo-identity">
-                <i className="legend-swatch" style={{ background: CHART_COLORS[color] }} />
-                <span className="expo-name" title={sector.label}>{sector.label}</span>
-              </span>{' '}
-              <span className="expo-weight">{sector.weight.toFixed(1)}%</span>{' '}
-              <span className="expo-value">{formatValue(sector.value)}</span>
-            </button>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
+const MAX_SECTORS = 10
 
-function ContributionBars({
-  title,
-  data,
-  positive = false,
-  display,
-  formatValue,
-  formatPercent,
-}: {
-  title: string
-  data: { id: string; label: string; name: string; width: number; metric: number }[]
-  positive?: boolean
-  display: 'price' | 'percent'
-  formatValue: (amount: number) => string
-  formatPercent: (amount: number) => string
-}) {
-  return <div className="contribution-chart"><div className="contribution-title">{title}</div><div className="contribution-bars">{data.length === 0 && <span className="hint">No reported {positive ? 'gains' : 'declines'}.</span>}{data.map((item) => {
-    const displayValue = display === 'percent' ? formatPercent(item.metric) : formatValue(item.metric)
-    return <div className="contribution-row" key={item.id} tabIndex={0} role="img" aria-label={`${item.name}: ${displayValue}`}>
-      <div><span title={item.name}>{item.label}</span><strong className={positive ? 'up' : 'down'}>{displayValue}</strong></div>
-      <SegmentBar className="contribution-track" segments={[{ value: item.width, color: positive ? 'green' : 'red' }]} scale={100} />
-    </div>
-  })}</div></div>
+/** Small sectors past the limit are added up, so the shares always cover the whole portfolio. */
+function withOtherSectors(sectors: SectorAllocation[]): SectorAllocation[] {
+  if (sectors.length <= MAX_SECTORS) return sectors
+  const rest = sectors.slice(MAX_SECTORS - 1)
+  const sum = (key: 'value' | 'weight' | 'count') => rest.reduce((total, sector) => total + sector[key], 0)
+  return [...sectors.slice(0, MAX_SECTORS - 1), { label: 'Other sectors', value: sum('value'), weight: sum('weight'), count: sum('count'), type: 'mixed' }]
 }

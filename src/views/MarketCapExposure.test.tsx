@@ -34,7 +34,8 @@ it('automatically loads exposure and highlights holdings without a dropdown', as
   expect(container.querySelector('.market-cap-band--large')?.textContent).toContain('100.0%')
   const ribbon = container.querySelector('.market-cap-ribbon')!
   expect(ribbon.getAttribute('aria-label')).toContain('Large cap 100.0%')
-  expect(ribbon.children).toHaveLength(1)
+  expect(ribbon.children).toHaveLength(100)
+  expect([...ribbon.children].every((tile) => tile.getAttribute('data-group') === 'large')).toBe(true)
   expect(container.querySelectorAll('.market-cap-band')).toHaveLength(1)
   expect(container.querySelector('.market-cap-band--other')).toBeNull()
   expect(ribbon.getAttribute('aria-label')).not.toContain('Other assets')
@@ -88,4 +89,13 @@ it('keeps missing and conflicting ISINs unclassified instead of guessing from a 
   await render(false, true, [{ ...position, identityIssue: 'ISIN conflict' }])
   expect(loadMarketCapReference).not.toHaveBeenCalled()
   expect(container.querySelector('.market-cap-band--unclassified')?.textContent).toContain('100.0%')
+})
+
+it('names the classification source behind the info button', async () => {
+  await render()
+  expect(document.body.textContent).not.toContain('Stocks match by exact ISIN')
+  await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Where market cap groups come from"]')!.click())
+  const link = document.body.querySelector<HTMLAnchorElement>('[role="tooltip"] a')!
+  expect(link.closest('[role="tooltip"]')?.textContent).toContain('Stocks match by exact ISIN against AMFI')
+  expect(new URL(link.href).hostname).toMatch(/amfiindia\.com$/)
 })

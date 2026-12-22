@@ -188,54 +188,12 @@
 @media (prefers-reduced-motion: reduce) {
   .comparison-building[data-building='true'] .comparison-building-floor { animation: none; }
 }
-.insights-page .expo-mix { gap: 0; }
-.insights-page .expo-ribbon { height: 8px; margin: 4px 0 16px; background: var(--surface-2); overflow: hidden; }
-.insights-page .expo-seg { min-width: 0; border-radius: 0; }
-.insights-page .expo-list { grid-template-columns: minmax(0, 1fr); gap: 0; }
-.insights-page .expo-row { grid-template-columns: minmax(0, 1fr) 56px minmax(88px, 112px); align-items: center; gap: 12px; min-height: 40px; width: 100%; padding: 8px 0; border-radius: 0; cursor: pointer; font: 400 14px/1.5 var(--font-body); }
-.insights-page .expo-row[aria-pressed='true'] { background: var(--surface-2); }
-@media (hover: hover) and (pointer: fine) { .insights-page .expo-row:hover { background: var(--surface-2); } }
-.insights-page .expo-row:focus-visible { outline-color: var(--primary); }
-.insights-page .expo-identity .legend-swatch { border-radius: 0; }
-.insights-page .expo-name { font-size: 14px; font-weight: 400; }
-.insights-page .expo-weight { font: inherit; letter-spacing: normal; }
-.insights-page .expo-value { color: var(--ink-subtle); font: inherit; }
-@media (pointer: coarse) { .insights-page .expo-row { min-height: 44px; } }
-@media (min-width: 1200px) {
-  /* On a wide page two columns keep every label close to its number. */
-  .insights-page .expo-list { display: block; columns: 2; column-gap: 48px; }
-  .insights-page .expo-row { break-inside: avoid; }
-}
-
-.insights-page .contribution-row {
-  padding: 5px 7px;
-  margin: -5px -7px;
-  border-radius: 4px;
-}
-
-.insights-page .contribution-row:focus-visible {
-  background: var(--surface-2);
-  outline: 1px solid var(--hairline-strong);
-}
-@media (hover: hover) and (pointer: fine) {
-  .insights-page .contribution-row:hover {
-    background: var(--surface-2);
-    outline: 1px solid var(--hairline-strong);
-  }
-}
-
-.insights-page .contribution-row .up { color: var(--insight-positive); }
-.insights-page .contribution-row .down { color: var(--insight-negative); }
-.insights-page .contribution-track { height: 12px; border-radius: 2px; }
 
 @media (max-width: 768px) {
   .insights-summary-current .insights-summary-reading > strong,
   .insights-summary-session .insights-summary-reading > strong,
   .insights-summary-invested .insights-summary-reading > strong,
   .insights-summary-pnl .insights-summary-reading > strong { font-weight: 500; }
-  .insights-page .expo-row { grid-template-columns: minmax(0, 1fr) 52px minmax(72px, 88px); gap: 8px; min-height: 44px; padding: 10px 0; }
-  .insights-page .market-cap-band { grid-template-columns: minmax(0, 1fr) 52px minmax(72px, 88px); gap: 8px; min-height: 44px; padding: 10px 0; font-size: 14px; }
-  .insights-page .market-cap-band-weight { font-weight: 500; }
   .insights-heading { gap: 8px; margin-bottom: 20px; padding-bottom: 0; }
   .insights-heading .page-sub { max-width: none; }
 }

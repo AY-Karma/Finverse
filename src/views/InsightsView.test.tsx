@@ -102,20 +102,15 @@ it('keeps the last applied custom contribution results through incomplete dates 
   expect(state.history).toHaveBeenCalledOnce()
 })
 
-it('loads market cap before selection and retains the request and results across exposure switches', async () => {
+it('shows sectors and market cap together from one classification request', async () => {
   let resolve!: (value: unknown) => void
   state.classification.mockReturnValue(new Promise((done) => { resolve = done }))
   const isin = 'INE002A01018'
   await renderInsights([], [], [{ id: 'stock', ticker: 'STOCK', name: 'Stock', isin, type: 'stock', quantity: 1, buyPrice: 100, invested: 100, lastPrice: 100 }])
-  const control = (label: string) => [...container.querySelectorAll<HTMLButtonElement>('.exposure-mode button')].find((button) => button.textContent === label)!
-  expect(control('Sectors').getAttribute('aria-pressed')).toBe('true')
+  expect(container.querySelector('.expo-mix')).not.toBeNull()
+  expect(container.querySelector('.market-cap-exposure [role="status"]')).not.toBeNull()
   expect(state.classification).toHaveBeenCalledOnce()
-  const signal = state.classification.mock.calls[0][0] as AbortSignal
-  await act(async () => control('Market cap').click())
-  await act(async () => control('Sectors').click())
-  expect(signal.aborted).toBe(false)
   await act(async () => resolve({ records: [{ isin, band: 'large', asOf: '2026-06-30', name: 'Stock', weight: 100, parentIsin: '', source: '' }] }))
-  act(() => control('Market cap').click())
   expect(container.querySelector('.market-cap-band--large')?.textContent).toContain('100.0%')
   expect(container.querySelector('.market-cap-band--unclassified')).toBeNull()
   expect(container.querySelector('.market-cap-exposure [role="status"]')).toBeNull()
@@ -243,6 +238,14 @@ it('does not turn an account addition into benchmark returns', async () => {
   expect(container.querySelector('[data-chart="portfolio,benchmark"]')).toBeNull()
   expect(container.textContent).toContain('Tracked balances include account changes and cash flows')
   expect(container.querySelector('[data-chart="value,invested"]')).toBeNull()
+})
+
+it('adds up the smallest sectors so the shares still cover the whole portfolio', async () => {
+  await renderInsights([], [], Array.from({ length: 12 }, (_, index) => ({ id: `s${index}`, ticker: `S${index}`, name: `S${index}`, type: 'stock' as const, sector: `Sector ${index}`, quantity: 1, buyPrice: 100, invested: 100, lastPrice: 100 + index })))
+  const rows = [...container.querySelectorAll('.expo-row')]
+  expect(rows).toHaveLength(10)
+  expect(rows[9].textContent).toContain('Other sectors')
+  expect(rows[9].textContent).toContain('₹303')
 })
 
 it('hides exposure labels, counts and relative sizes while masked, then restores them', async () => {

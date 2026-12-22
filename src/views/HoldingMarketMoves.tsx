@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { LiveQuote, Position } from '../types'
 import { marketData } from '../marketData'
 import { calculateHoldingMarketMoves, holdingMovePeriod, holdingMoveToday, uniqueMarketHoldings, type HoldingMoveRange, type HoldingPriceHistories, type HoldingMarketMove } from '../holdingMarketMoves'
+import { dateFormatter } from '../formatters'
 import { formatCurrency, formatPercent, hasSupportedValuationCurrency, quoteKey, signedCurrency } from '../valuation'
 import { SegmentBar } from './SegmentBar'
+import { MoverCards } from './MoverCards'
 import { MovementCalculationHelp } from './MovementCalculationHelp'
 import './holdingMarketMoves.css'
 
@@ -81,10 +83,12 @@ export function HoldingMarketMoveResults({ result, from, compact = false }: {
   const others = ranked.slice(5)
   const remainingChange = others.reduce((sum, row) => sum + row.change, 0)
   const maximum = Math.max(...result.rows.map((row) => Math.abs(row.change)), 1)
-  const column = (title: string, rows: HoldingMarketMove[], positive: boolean) => <div className="holding-move-column"><span className="score-label">{title}</span>{rows.slice(0, 5).map((row) => <div className="contribution-row" key={row.key}><div><span className="holding-move-identity"><span className="holding-move-name" title={row.label}>{row.label}</span><span className="holding-move-pct">{formatPercent(row.changePct)}</span></span><strong className={positive ? 'up' : 'down'}>{signedCurrency(row.change)}</strong></div><SegmentBar className="contribution-track" segments={[{ value: Math.abs(row.change), color: positive ? 'green' : 'red' }]} scale={maximum} /></div>)}{!rows.length && <p className="hint">No {positive ? 'positive' : 'negative'} moves.</p>}</div>
+  const movers = (rows: HoldingMarketMove[]) => rows.slice(0, 5).map((row) => ({
+    id: row.key, label: row.label, name: row.label, size: Math.abs(row.change) / maximum * 100, text: signedCurrency(row.change), detail: formatPercent(row.changePct),
+  }))
   return <div className={`holding-market-moves${compact ? ' holding-market-moves--compact' : ''}`}>
     {compact ? <div className="movement-breakdown-head"><span className="score-label">Largest contributors</span><MovementCalculationHelp /></div> : <>
-      <div className="holding-move-summary"><strong className={result.totalChange > 0 ? 'up' : result.totalChange < 0 ? 'down' : undefined}>{signedCurrency(result.totalChange)}</strong><MovementCalculationHelp /><span className="hint">{from} through latest available market prices</span></div>
+      <div className="holding-move-summary"><strong className={result.totalChange > 0 ? 'up' : result.totalChange < 0 ? 'down' : undefined}>{signedCurrency(result.totalChange)}</strong><MovementCalculationHelp /><span className="hint">Since {dateFormatter({ day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(`${from}T00:00:00`))}</span></div>
       <p className="hint">{result.coveredCount} of {result.totalCount} holdings covered</p>
     </>}
     {compact ? <>
@@ -96,7 +100,11 @@ export function HoldingMarketMoveResults({ result, from, compact = false }: {
         </li>)}
       </ol> : <p className="hint">No rise or fall over this period.</p>}
       {others.length > 0 && <div className="holding-move-remainder"><span>Other holdings <small>{others.length}</small></span><strong className={remainingChange > 0 ? 'up' : remainingChange < 0 ? 'down' : undefined}>{signedCurrency(remainingChange)}</strong></div>}
-    </> : <div className="contribution-columns">{column('Positive moves', result.rows.filter((row) => row.change > 0).sort((a, b) => b.change - a.change), true)}{column('Negative moves', result.rows.filter((row) => row.change < 0).sort((a, b) => a.change - b.change), false)}</div>}
+    </> : ranked.length > 0 ? <MoverCards
+      gainers={movers(ranked.filter((row) => row.change > 0))}
+      losers={movers(ranked.filter((row) => row.change < 0))}
+      summary={{ gainers: 'Added the most to your value.', losers: 'Took the most from your value.' }}
+    /> : <p className="hint">No rise or fall over this period.</p>}
     <details className="holding-move-details" onToggle={(event) => { if (event.target === event.currentTarget) setDetailsOpen(event.currentTarget.open) }}>
       <summary>All holding moves <span>{result.coveredCount}</span></summary>
       {detailsOpen && <div className="holding-move-table-scroll"><table>
