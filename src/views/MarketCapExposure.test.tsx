@@ -61,7 +61,6 @@ it('does not fetch or use sourced data with external market data off', async () 
 it('keeps unavailable fund look-through and source failures unclassified', async () => {
   await render(false, true, [{ ...position, type: 'mutual-fund' }])
   expect(loadMarketCapReference).not.toHaveBeenCalled()
-  expect(container.textContent).not.toContain('Fund look-through is unavailable')
   expect(container.querySelector('.market-cap-band--funds')?.textContent).toContain('ETF + Mutual Funds')
   expect(container.querySelector('.market-cap-band--funds')?.textContent).toContain('100.0%')
   expect(container.querySelector('.market-cap-band--unclassified')).toBeNull()

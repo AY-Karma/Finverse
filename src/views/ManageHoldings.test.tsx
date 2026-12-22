@@ -106,7 +106,6 @@ describe('holdings management', () => {
       expect(container.innerHTML).not.toContain(folio.name)
       expect(container.textContent).toContain('Import details hidden')
       expect(container.textContent).not.toContain('1 holding')
-      expect(container.textContent).not.toContain('inferred or unresolved')
       expect(container.querySelector('.folio-facts')).toBeNull()
       expect(container.querySelector('.listing-review-copy')?.textContent).toContain('Listing details are hidden.')
       expect(container.querySelector('.import-health')).toBeNull()

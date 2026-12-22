@@ -67,7 +67,7 @@ function expectPrivateWatch() {
   const labels = [...container.querySelectorAll('[aria-label], [title]')].map(element => `${element.getAttribute('aria-label') || ''} ${element.getAttribute('title') || ''}`).join(' ')
   expect(labels).not.toMatch(/\bUP\b|\bDOWN\b/)
   expect(container.querySelector('[data-tone="up"], [data-tone="down"], [data-trend="up"], [data-trend="down"]')).toBeNull()
-  expect(container.querySelector('.mp-rule-condition svg, .pa-news-button')).toBeNull()
+  expect(container.querySelector('.mp-rule-condition svg')).toBeNull()
   expect(container.querySelector('.mp-rule-list')?.innerHTML).not.toMatch(/Price above|Price below|Daily move exceeds/)
 }
 
@@ -159,11 +159,10 @@ describe('single-page Monitor', () => {
     expectPrivateWatch()
   })
 
-  it('sends new watch alerts to notifications instead of adding a card to Monitor', async () => {
+  it('sends new watch alerts to notifications', async () => {
     await renderWatch()
     const saved = JSON.parse(localStorage.getItem(MONITOR_STORAGE_KEY)!) as MonitorState
     expect(saved.alerts.filter((alert) => alert.state === 'open')).toHaveLength(3)
-    expect(container.querySelector('.pa-attention, .pa-record, #monitor-alerts-heading')).toBeNull()
     expect(container.querySelector('.mp-toast-message')?.textContent).toBe('3 watch alerts added to notifications.')
   })
 

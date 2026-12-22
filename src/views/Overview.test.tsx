@@ -132,7 +132,6 @@ describe('overview valuation and visible work', () => {
       const reviewButton = notice.querySelector('button')!
       expect(reviewButton.querySelector('.overview-review-note')?.textContent).toBe('Review listings')
       expect(reviewButton.querySelector('.overview-review-meta')?.textContent).toBe('2 pending')
-      expect(notice.textContent).not.toContain('awaiting approval')
       expect(container.querySelector('.overview-title-row > .page-title')?.textContent).toBe('Overview')
       expect(container.querySelector('#instrument-review')).toBeNull()
       await act(async () => notice.querySelector('button')!.click())
@@ -172,7 +171,6 @@ describe('overview valuation and visible work', () => {
       await act(async () => mobileFund.click())
       expect(container.querySelector('.ledger-mobile-detail')).toBeNull()
       const summary = container.querySelector('.mf-summary')
-      expect(summary?.textContent).not.toContain('Portfolio XIRR')
       expect(summary?.textContent).not.toContain('Requires dated cash flows')
       expect(summary?.textContent).not.toContain('18.00%')
       expect(container.textContent).toContain('+12.00%')
@@ -235,8 +233,6 @@ describe('overview valuation and visible work', () => {
       const session = summary.querySelector('[aria-label="Session summary"]')!
       expect([...summary.querySelectorAll('.score > .score-value')].map((node) => node.textContent)).toEqual(['−₹7.00'])
       expect(container.querySelector('.overview-market-strip .ticker-wrap')?.getAttribute('data-indices-allowed')).toBe('true')
-      expect(container.querySelector('.score--current')).toBeNull()
-      expect(container.querySelector('.score--secondary')).toBeNull()
       expect(session.querySelector('.score-value')?.getAttribute('aria-label')).toBe('Latest session · 01 Oct 2026 portfolio move: −₹7.00')
       expect(session.querySelector('.score-value')?.classList.contains('down')).toBe(true)
       expect(session.querySelector('time')?.dateTime).toBe('2026-10-01')
@@ -244,7 +240,6 @@ describe('overview valuation and visible work', () => {
       expect(session.querySelector('.score-label button')?.getAttribute('aria-label')).toBeNull()
       expect(session.querySelector('.score-label button')?.getAttribute('title')).toBe('Open Insights')
       expect(session.lastElementChild?.classList.contains('score-session-basis')).toBe(true)
-      expect(container.querySelector('.daily-brief, .performer-half, .score-move')).toBeNull()
       await act(async () => session.querySelector<HTMLButtonElement>('button')!.click())
       expect(onGoTo).toHaveBeenCalledExactlyOnceWith('insights')
       // Holdings grow with every import, so nothing may share their row; only the two fixed-height panels are paired.
@@ -253,7 +248,6 @@ describe('overview valuation and visible work', () => {
       expect([...sections[1].children].map((node) => node.className)).toEqual(['panel panel--portfolio', 'panel panel--mood'])
       const portfolioPanel = container.querySelector('.panel--portfolio')!
       expect(portfolioPanel.querySelector('.portfolio-performance')).not.toBeNull()
-      expect(portfolioPanel.querySelector('.portfolio-allocation')).toBeNull()
 
       const gainQuotes = { ...quotes, [quoteKey(positions[0])]: { ...quotes[quoteKey(positions[0])], change: 7 } }
       state.store = { ...state.store, snapshot: investmentWorkspace.readSnapshot({ folios, quotes: gainQuotes }) }

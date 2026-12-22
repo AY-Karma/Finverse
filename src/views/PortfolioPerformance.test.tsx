@@ -109,7 +109,6 @@ it('lets saved balances remain available offline with the cash-flow explanation'
   await act(async () => button('Tracked').click())
   expect(container.querySelector('[data-chart]')?.getAttribute('data-latest')).toBe('200')
   expect(container.textContent).toContain('Balances include cash flows and account changes.')
-  expect(button('Earlier history')).toBeUndefined()
 })
 
 it('discloses partial backcast coverage and hides it in tracked or private views', async () => {

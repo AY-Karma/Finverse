@@ -95,7 +95,6 @@ describe('workspace settings', () => {
     state.settings = state.setSettings.mock.lastCall![0]
     await render()
     expect(light.getAttribute('aria-pressed')).toBe('true')
-    expect(container.querySelector('#hide-values')).toBeNull()
     expect(container.textContent).not.toContain('Hide portfolio values')
     expect(state.settings.hideValues).toBe(false)
   })

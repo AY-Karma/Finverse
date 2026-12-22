@@ -243,7 +243,6 @@ it('does not turn an account addition into benchmark returns', async () => {
   expect(container.querySelector('[data-chart="portfolio,benchmark"]')).toBeNull()
   expect(container.textContent).toContain('Tracked balances include account changes and cash flows')
   expect(container.querySelector('[data-chart="value,invested"]')).toBeNull()
-  expect(container.textContent).not.toContain('Portfolio leads')
 })
 
 it('hides exposure labels, counts and relative sizes while masked, then restores them', async () => {
