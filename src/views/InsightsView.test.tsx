@@ -62,7 +62,7 @@ it('removes comparison geometry and readouts while masked and restores loaded re
   state.chart.mockClear()
   await act(async () => root!.render(<InsightsView onRequestImport={vi.fn()} />))
   const comparison = container.querySelector('.performance-comparison')!
-  expect(comparison.querySelector('[data-chart], .insight-chart-readout')).toBeNull()
+  expect(comparison.querySelector('[data-chart], .comparison-answer, .comparison-metric, [style]')).toBeNull()
   expect(comparison.textContent).toContain('Values are hidden')
   expect(state.chart).not.toHaveBeenCalled()
   state.store = { ...state.store, settings: { ...state.store.settings, hideValues: false } }
@@ -175,10 +175,10 @@ it('narrows the comparison to the chosen period and rebases both returns on its 
   const periods = [...container.querySelectorAll<HTMLButtonElement>('.comparison-periods button')]
   expect(periods.map((button) => button.textContent)).toEqual(['1M', '3M', 'All'])
   await act(async () => periods[1].click())
-  expect(container.querySelector('.comparison-periods .scope-btn--active')?.textContent).toBe('3M')
+  expect(container.querySelector('.comparison-periods [aria-pressed="true"]')?.textContent).toBe('3M')
   expect(figure('portfolio')).toBe('fell 10.0%')
   expect(figure('benchmark')).toBe('fell 8.3%')
-  expect(figure('result')).toBe('1.7 pts behind')
+  expect(figure('result')).toBe('1.7 points behind')
   expect(verdict()).toBe('You fell more than NIFTY 50')
   const chart = state.chart.mock.lastCall![0] as { rows: unknown[]; fitAll?: boolean }
   expect(chart.rows).toHaveLength(2)
@@ -191,7 +191,7 @@ it('keeps benchmark totals visible when portfolio history extends beyond the lat
   expect(container.querySelector('[data-chart="portfolio,benchmark"]')).not.toBeNull()
   expect(figure('benchmark')).toBe('rose 5.0%')
   expect(figure('portfolio')).toBe('rose 10.0%')
-  expect(figure('result')).toBe('5.0 pts ahead')
+  expect(figure('result')).toBe('5.0 points ahead')
   expect(verdict()).toBe('You gained more than NIFTY 50')
   expect(Number(container.querySelector('[data-chart="portfolio,benchmark"]')?.getAttribute('data-latest-portfolio'))).toBeCloseTo(20)
   expect(state.benchmark).toHaveBeenCalledTimes(1)
@@ -202,7 +202,7 @@ it('keeps benchmark totals unavailable when the series have no shared dates', as
   await renderInsights([200, 220].map((value, index) => ({ at: Date.UTC(2026, 9, 1 + index), value, invested: 100 })))
   expect(figure('portfolio')).toBe('rose 10.0%')
   expect(figure('benchmark')).toBe('—')
-  expect(verdict()).toBe('Waiting for benchmark')
+  expect(verdict()).toBe('Waiting for NIFTY 50')
 })
 
 it('restores a cached benchmark when switching back before another benchmark finishes', async () => {

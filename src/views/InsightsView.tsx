@@ -16,7 +16,7 @@ import { SessionContributors } from './SessionContributors'
 import './insights.css'
 import './holdingInsights.css'
 import { HoldingMarketMoves } from './HoldingMarketMoves'
-import { ComparisonBuilding } from './ComparisonBuilding'
+import { ComparisonSketch } from './ComparisonSketch'
 import { ComparisonPeriodSwitch, MarketComparisonSummary } from './MarketComparisonSummary'
 import { COMPARISON_PERIODS, historyForPeriod, periodAvailable, type ComparisonPeriod } from '../marketComparison'
 import { ExposureCards } from './ExposureCards'
@@ -207,6 +207,8 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
   }, [periodHistory, benchmarkPoints])
   const latestPortfolioPoint = benchmarkSeries[benchmarkSeries.length - 1]
   const benchmarkLatest = [...benchmarkSeries].reverse().find((point) => point.benchmark != null) ?? latestPortfolioPoint
+  // The headline, its dates and its day count all end on the last day both have a price.
+  const comparedSeries = useMemo(() => benchmarkLatest ? benchmarkSeries.slice(0, benchmarkSeries.indexOf(benchmarkLatest) + 1) : benchmarkSeries, [benchmarkSeries, benchmarkLatest])
 
 
   if (snapshot.positions.length === 0) {
@@ -230,9 +232,14 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
     : comparisonLoading ? 'Building your comparison' : 'Historical comparison unavailable')
   const comparisonDescription = selectedBenchmark.unavailableReason ? 'Choose another benchmark to start a comparison.'
     : !settings.allowExternalData ? 'Market data is paused because this workspace changed in another tab. Reload to continue.'
-      : comparisonLoading ? 'Loading historical closes for your holdings and the selected benchmark.'
+      : comparisonLoading ? 'Loading past prices for your holdings and the index.'
         : trackedAvailable ? 'Tracked balances include account changes and cash flows. Investment returns need historical prices or dated transactions.'
           : 'Historical closes could not be loaded for this comparison.'
+  const comparisonFailure = selectedBenchmark.unavailableReason || !settings.allowExternalData || comparisonLoading || !(benchmarkError || backcastError) ? null
+    : benchmarkError ? `Could not load ${selectedBenchmark.label} history.` : 'Historical portfolio prices are unavailable.'
+  const comparisonNote = selectedBenchmark.unavailableReason ?? (!settings.allowExternalData ? 'Market data paused'
+    : comparisonLoading ? 'Loading past prices…'
+      : backcast ? `Prices cover ${mask(`${backcast.coveragePct.toFixed(0)}%`)} of value` : null)
   const retryComparison = () => {
     if (backcastError) retryBackcast()
     if (benchmarkError) setBenchmarkReload((count) => count + 1)
@@ -299,7 +306,7 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
                 && <ComparisonPeriodSwitch period={activePeriod} available={periodAvailability} onChange={setComparisonPeriod} />}
               <details className="benchmark-menu">
                 <summary aria-label={`Compare with ${selectedBenchmark.label}. Choose a benchmark`}>
-                  <span>Compare with</span>{' '}
+                  <span>vs</span>{' '}
                   <strong>{selectedBenchmark.label}</strong>
                   <i aria-hidden="true" />
                 </summary>
@@ -334,13 +341,14 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
             portfolio={benchmarkLatest.portfolio}
             benchmark={benchmarkLatest.benchmark ?? null}
             benchmarkLabel={selectedBenchmark.label}
+            points={comparedSeries}
           />}
           <div className="insight-chart insight-chart--benchmark">
             {benchmarkSeries.length >= 2 ? (
               <BenchmarkChart key={`${benchmarkId}-${activePeriod}`} series={benchmarkSeries} benchmarkLabel={selectedBenchmark.label} />
-            ) : <div className="chart-empty chart-empty--tracking"><ComparisonBuilding loading={comparisonLoading} /><strong>{comparisonTitle}</strong><span>{comparisonDescription}</span></div>}
+            ) : <div className="chart-empty chart-empty--tracking"><ComparisonSketch loading={comparisonLoading} /><strong>{comparisonTitle}</strong><span>{comparisonFailure && <>{comparisonFailure}{trackedAvailable && ' '}</>}{(!comparisonFailure || trackedAvailable) && comparisonDescription}</span>{comparisonFailure && <button type="button" className="benchmark-retry" onClick={retryComparison}>Retry</button>}</div>}
           </div>
-          <span className="hint insight-chart-footnote">{selectedBenchmark.unavailableReason ?? (!settings.allowExternalData ? 'Market data paused' : comparisonLoading ? 'Building the historical comparison…' : benchmarkError || backcastError ? <>{benchmarkError ? `Could not load ${selectedBenchmark.label} history.` : 'Historical portfolio prices are unavailable.'} <button type="button" className="benchmark-retry" onClick={retryComparison}>Retry</button></> : backcastHistory.length >= 2 && backcast ? `Current-holdings backcast · ${mask(`${backcast.coveragePct.toFixed(0)}%`)} priced INR value coverage · shared dates` : 'Historical market data is unavailable')}</span>
+          {benchmarkSeries.length >= 2 && <span className="hint insight-chart-footnote">Today’s holdings at past prices, not your P&amp;L{comparisonFailure ? <> · {comparisonFailure} <button type="button" className="benchmark-retry" onClick={retryComparison}>Retry</button></> : comparisonNote && <> · {comparisonNote}</>}</span>}
           </>}
           </div>
         </section>
@@ -390,6 +398,9 @@ const BenchmarkChart = memo(function BenchmarkChart({ series, benchmarkLabel }: 
     includeZero
     appearance="insight"
     fitAll
+    showArea={false}
+    shadeGap
+    endTags
   />
 })
 
