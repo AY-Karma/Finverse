@@ -116,7 +116,7 @@
   .insights-summary-current,
   .insights-summary-session,
   .insights-summary-invested,
-  .insights-summary-pnl { --summary-label-height: 22px; --summary-padding-y: 12px; grid-template-rows: auto 1fr; padding: 12px 8px; }
+  .insights-summary-pnl { --summary-label-height: 22px; --summary-padding-y: 12px; grid-template-rows: auto 1fr; min-width: 0; padding: 12px 8px; }
   .insights-summary-metrics--partial > * { --summary-label-height: 22px; }
   .insights-summary-metrics > :is(.insights-summary-current, .insights-summary-session, .insights-summary-invested, .insights-summary-pnl)::after { display: none; }
   .insights-summary-invested { border-left: 0; }
@@ -131,6 +131,7 @@
   .insights-summary-invested .insights-summary-reading > strong,
   .insights-summary-pnl .insights-summary-reading > strong,
   .insights-summary-session .insights-summary-reading > strong { font-size: 18px; }
+  .insights-summary-pnl .insights-summary-reading > small { white-space: normal; text-wrap: balance; }
 }
 
 [data-mode='light'] .insights-page {

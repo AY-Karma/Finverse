@@ -38,8 +38,10 @@
 .mi-gmp-group { display: flex; align-items: center; justify-content: flex-end; justify-self: end; gap: 8px; width: max-content; min-width: 0; max-width: 100%; }
 .mi-company { display: grid; gap: 4px; min-width: 0; }
 .mi-name { font-size: 14px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
-.mi-meta { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; color: var(--ink-muted); font-size: 14px; line-height: 1.5; }
-.mi-meta > span + span::before { content: '·'; padding-right: 8px; color: var(--ink-subtle); }
+.mi-meta { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 20px; overflow-x: clip; color: var(--ink-muted); font-size: 14px; line-height: 1.5; }
+/* The dot sits in the gap, so it is clipped when its item wraps to a new line. */
+.mi-meta > span + span { position: relative; }
+.mi-meta > span + span::before { content: '·'; position: absolute; left: -20px; width: 20px; text-align: center; color: var(--ink-subtle); }
 .mi-status[data-status='OPEN'] { color: var(--mp-accent); }
 .mi-price, .mi-gmp { min-width: 0; text-align: right; }
 .mi-gmp { display: grid; flex: 0 0 auto; grid-template-columns: max-content max-content; align-items: baseline; gap: 4px 8px; }
@@ -163,5 +165,3 @@
 @container (min-width: 680px) {
 }
 @media (prefers-reduced-motion: reduce) { .mi-chevron, .mi-row, .mi-board-trigger > svg, .mi-disclaimer-chevron { transition: none; } }
-/* The date wraps to its own line here, where a leading dot separates nothing. */
-@media (max-width: 340px) { .mi-meta > span + span:last-child::before { content: none; } }

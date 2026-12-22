@@ -66,9 +66,11 @@
 .mn-sources li + li { margin-top: 6px; }
 .mn-sources a { display: inline-flex; gap: 6px; align-items: center; min-height: 36px; color: var(--ink-muted); font-size: 12px; text-underline-offset: 3px; }
 .mn-sources svg { width: 13px; height: 13px; }
-.mn-story-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 8px; color: var(--ink-muted); font-size: 12px; line-height: 1.5; }
+.mn-story-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 20px; overflow-x: clip; color: var(--ink-muted); font-size: 12px; line-height: 1.5; }
 .mn-story-meta span { max-width: 100%; overflow-wrap: anywhere; }
-.mn-story-meta time::before { content: '·'; margin-right: 8px; }
+/* The dot sits in the gap, so it is clipped when the time wraps to its own line. */
+.mn-story-meta time { position: relative; }
+.mn-story-meta time::before { content: '·'; position: absolute; left: -20px; width: 20px; text-align: center; }
 .mn-panel .mn-dismiss { border-color: transparent; background: transparent; width: 28px; height: 28px; }
 .mn-dismiss svg { width: 15px; height: 15px; }
 .mn-story-title { display: block; font-size: 14px; line-height: 1.55; font-weight: 500; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
@@ -106,5 +108,3 @@
   /* The company link keeps its 44px touch area (design.css) without making its row taller than the others. */
   .mp-page .mn-panel .mn-company { min-height: 24px; padding-block: 0; }
 }
-/* The time wraps under the source here, where a leading dot separates nothing. */
-@media (max-width: 340px) { .mn-story-meta time::before { content: none; } }
