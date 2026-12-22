@@ -25,7 +25,7 @@ const NAMES: Record<MoodComponentId, string> = {
   momentum: 'Trend',
   breadth: 'Rising stocks',
   'safe-haven': 'Stocks vs gold',
-  'fii-futures': 'Foreign investors',
+  'fii-futures': 'FII position',
 }
 
 /** Rows only say which way a signal leans; the full band and score stay with the overall mood and screen readers. */
@@ -105,7 +105,10 @@ function plainLine({ id, visual, reading }: MoodComponent, lean: Lean): string {
     // The share pools each day's risers, so it describes a typical day, not the gain over the whole period.
     return visual.sessions.length === 1 ? `${rising}% of stocks rose on the latest day` : `On average, ${rising}% of stocks rose each day`
   }
-  if (visual?.kind === 'split') return `${Math.round(share(visual.long, visual.short))}% of their bets expect a rise`
+  if (visual?.kind === 'split') {
+    const long = Math.round(share(visual.long, visual.short))
+    return long === 50 ? 'Evenly long and short on index futures' : long > 50 ? `${long}% long on index futures` : `${100 - long}% short on index futures`
+  }
   return reading
 }
 

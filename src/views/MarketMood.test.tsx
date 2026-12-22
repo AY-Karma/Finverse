@@ -67,7 +67,7 @@ describe('market mood', () => {
     expect(container.querySelector('.market-mood-band.is-current')?.classList.contains('market-mood--fear')).toBe(true)
     expect(container.querySelector('.market-mood-ends')?.textContent).toBe('FearGreed')
 
-    expect(rows().map((row) => row.querySelector('h3')?.textContent)).toEqual(['Market swings', 'Rising stocks', 'Foreign investors'])
+    expect(rows().map((row) => row.querySelector('h3')?.textContent)).toEqual(['Market swings', 'Rising stocks', 'FII position'])
     expect(lines()).toEqual(['Bumpier than usual', 'On average, 42% of stocks rose each day', 'No reading today'])
     expect(rows()[0].querySelector('.market-mood-chip')?.textContent).toBe('Fear')
     expect(rows()[0].querySelector('.sr-only')?.textContent).toBe('Fear, score 26 out of 100')
@@ -97,7 +97,7 @@ describe('market mood', () => {
     ))
     expect(lines()).toEqual([
       'Calmer than usual', 'NIFTY 50 is 7.2% above its 6-month average', '71% of stocks rose on the latest day',
-      'Stocks beat gold by 5.7% this past month', '78% of their bets expect a rise',
+      'Stocks beat gold by 5.7% this past month', '78% long on index futures',
     ])
     expect(rows().map((row) => row.querySelector('.market-mood-chip')?.textContent)).toEqual(['Greed', 'Greed', 'Greed', 'Greed', 'Greed'])
     expect(rows()[0].querySelector('.sr-only')?.textContent).toBe('Extreme greed, score 80 out of 100')
@@ -109,10 +109,13 @@ describe('market mood', () => {
       component('fii-futures', 28, { kind: 'split', long: 28, short: 72 }),
     ))
     expect(lines()).toEqual([
-      'Bumpier than usual', 'NIFTY 50 is 1% below its 6-month average', 'Gold beat stocks by 9.3% this past month', '28% of their bets expect a rise',
+      'Bumpier than usual', 'NIFTY 50 is 1% below its 6-month average', 'Gold beat stocks by 9.3% this past month', '72% short on index futures',
     ])
     expect(rows().map((row) => row.querySelector('.market-mood-chip')?.textContent)).toEqual(['Fear', 'Fear', 'Fear', 'Fear'])
     expect(rows()[0].querySelector('.sr-only')?.textContent).toBe('Extreme fear, score 6 out of 100')
+
+    await show(withComponents(component('fii-futures', 50, { kind: 'split', long: 50, short: 50 })))
+    expect(lines()).toEqual(['Evenly long and short on index futures'])
   })
 
   it('claims no direction when a gap rounds to nothing', async () => {
