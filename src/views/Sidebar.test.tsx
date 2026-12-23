@@ -51,7 +51,9 @@ it('shows the total and its move', async () => {
   await render()
   expect(query('.sidebar-portfolio strong')?.textContent).toBe('₹2,980')
   expect(query('.sidebar-move b')?.textContent).toContain('−₹20.00')
-  expect(query('.sidebar-market')?.textContent).toBe('Market open')
+  expect(query('.sidebar-market')?.title).toBe('Market open')
+  expect(query('.sidebar-market .sr-only')?.textContent).toBe('Market open')
+  expect(query('.sidebar-portfolio .sidebar-caption')).toBeNull()
 })
 
 it('lists the holdings closest to a 1-year high or low and opens the one picked', async () => {

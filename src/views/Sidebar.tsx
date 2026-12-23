@@ -111,15 +111,17 @@ function SidebarPortfolio() {
   const { sessionValue, isPartialSession } = portfolioDataLabels(snapshot)
   const value = snapshot.pricedCount ? formatCurrency(snapshot.currentValue) : '—'
   const when = snapshot.dailyChangeDate === holdingMoveToday() ? 'today' : 'last session'
+  const market = !settings.allowExternalData ? 'Prices paused' : marketOpen ? 'Market open' : 'Market closed'
 
   return <section className="sidebar-portfolio" aria-label="Portfolio value">
-    <span className="sidebar-caption">Portfolio</span>
-    <strong className={value.length > 13 ? 'is-long' : undefined}>{privateValue(value, hidden)}</strong>
+    <div className="sidebar-total">
+      <strong className={value.length > 13 ? 'is-long' : undefined}>{privateValue(value, hidden)}</strong>
+      <span className={`sidebar-market${!settings.allowExternalData ? ' sidebar-market--paused' : marketOpen ? ' is-open' : ''}`} title={market}><span className="sr-only">{market}</span></span>
+    </div>
     {sessionValue != null && <span className="sidebar-move">
       <b className={hidden ? undefined : gainTone(sessionValue)}>{hidden ? privateValue('', true) : `${signedCurrency(sessionValue)}${!isPartialSession && snapshot.dailyChangePct != null ? ` (${signedPercent(snapshot.dailyChangePct)})` : ''}`}</b>
       <span>{isPartialSession ? `${when}, so far` : when}</span>
     </span>}
-    <span className={`sidebar-market${!settings.allowExternalData ? ' sidebar-market--paused' : marketOpen ? ' is-open' : ''}`}><i aria-hidden="true" />{!settings.allowExternalData ? 'Prices paused' : marketOpen ? 'Market open' : 'Market closed'}</span>
   </section>
 }
 
