@@ -22,7 +22,7 @@ let root: Root | undefined
 let container: HTMLDivElement
 let savedReading = emptyMonitorReadingState()
 let saveSucceeds = true
-type RenderProps = { initialQuery?: string; selectedIdentity?: string; selectedRevision?: number; readOnly?: boolean; onOpenHolding?: (identity: string) => void }
+type RenderProps = { initialQuery?: string; selectedIdentity?: string; selectedRevision?: number; refreshRevision?: number; readOnly?: boolean; onOpenHolding?: (identity: string) => void }
 
 function TestPanel(props: RenderProps) {
   const [reading, setReading] = useState(savedReading)
@@ -113,8 +113,22 @@ describe('portfolio news', () => {
     container.remove()
     loadFeed.mockResolvedValue(feed([story('new-only', [])]))
     await renderPanel()
+    await clickButton('Saved 1')
     expect(container.querySelector('.mn-saved')?.textContent).toContain('Headline holding')
     expect(container.querySelector('.mn-saved .mn-story--opened')).not.toBeNull()
+  })
+
+  it('filters to headlines that mention a holding, and reloads when the page is refreshed', async () => {
+    await renderPanel()
+    await clickButton('Holdings 1')
+    expect([...container.querySelectorAll('.mn-story-title')].map((title) => title.textContent)).toEqual(['Headline holding'])
+    await clickButton('Dismiss Headline holding')
+    expect(container.querySelector('.mn-empty')?.textContent).toBe('No current headlines mention your holdings.')
+    await clickButton('All')
+    expect([...container.querySelectorAll('.mn-story-title')].map((title) => title.textContent)).toEqual(['Headline market'])
+    await renderPanel({ refreshRevision: 1 })
+    expect(loadFeed).toHaveBeenCalledTimes(2)
+    expect(loadFeed.mock.lastCall?.[1]?.forceRefresh).toBe(true)
   })
 
   it('refreshes at five minutes, pauses while hidden and catches up once without clearing stories', async () => {

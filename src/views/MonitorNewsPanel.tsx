@@ -12,15 +12,29 @@ import { randomId } from '../randomId'
 const EMPTY_FEED: LoadedMarketFeed = { items: [], issues: [], fetchedAt: 0 }
 const TONE_LABELS: Record<HeadlineTone, string> = { positive: '+ Positive', negative: '− Negative', mixed: '± Mixed', unknown: '? Unclear' }
 const storyDate = dateFormatter({ day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+const storyDay = dateFormatter({ day: 'numeric', month: 'short' })
 const updatedTime = dateFormatter({ hour: 'numeric', minute: '2-digit' })
 type ReadingPatch = Partial<Pick<ArticleReading, 'openedAt' | 'savedAt' | 'dismissedAt'>>
 
 type MonitorNewsPanelProps = {
   initialQuery?: string; selectedIdentity?: string; selectedRevision?: number
+  /** Raised by the page's own refresh button to reload headlines with prices. */
+  refreshRevision?: number
   reading: MonitorReadingState; onReadingChange: (next: MonitorReadingState) => boolean
   onOpenHolding?: (identity: string) => void; readOnly?: boolean
 }
+/** Recent stories read as an age; older ones as a date. The exact time stays in the title. */
+function storyAge(publishedAt: number, now: number): string {
+  const minutes = Math.floor((now - publishedAt) / 60_000)
+  if (minutes < 1) return 'Just now'
+  if (minutes < 60) return `${minutes}m ago`
+  return minutes < 1440 ? `${Math.floor(minutes / 60)}h ago` : storyDay.format(publishedAt)
+}
+type NewsView = 'all' | 'holdings' | 'saved'
 type FeedResult = { key: string; value: LoadedMarketFeed }
+
+/** Wide screens scroll the feed inside its card; elsewhere the page itself scrolls. */
+const scrollsInside = (element: HTMLElement) => getComputedStyle(element).overflowY === 'auto'
 
 export function MonitorNewsPanel(props: MonitorNewsPanelProps) {
   const { positions, settings } = useStore()
@@ -28,7 +42,7 @@ export function MonitorNewsPanel(props: MonitorNewsPanelProps) {
   return <MonitorNewsContent key={settings.hideValues ? 'masked' : 'visible'} {...props} />
 }
 
-function MonitorNewsContent({ initialQuery = '', selectedIdentity, selectedRevision, reading, onReadingChange, onOpenHolding, readOnly = false }: MonitorNewsPanelProps) {
+function MonitorNewsContent({ initialQuery = '', selectedIdentity, selectedRevision, refreshRevision = 0, reading, onReadingChange, onOpenHolding, readOnly = false }: MonitorNewsPanelProps) {
   const { positions, settings } = useStore()
   const holdingsKey = useMemo(() => positions.map((position) => `${position.id}:${position.ticker}:${position.name}:${position.type}:${position.providerSymbol ?? ''}:${position.exchange ?? ''}:${position.currency ?? ''}:${position.instrumentKey ?? ''}:${position.isin ?? ''}`).sort().join('|'), [positions])
   const monitorPositions = useMemo(() => positions, [holdingsKey])
@@ -37,7 +51,9 @@ function MonitorNewsContent({ initialQuery = '', selectedIdentity, selectedRevis
   const startingQuery = settings.hideValues ? '' : selectedHolding ? selectedHolding.name || selectedHolding.ticker : initialQuery
   const [result, setResult] = useState<FeedResult | null>(null)
   const [loading, setLoading] = useState(false)
-  const [refreshCount, setRefreshCount] = useState(0)
+  const [retryCount, setRetryCount] = useState(0)
+  const refreshCount = refreshRevision + retryCount
+  const [view, setView] = useState<NewsView>('all')
   const [searchDraft, setSearchDraft] = useState(startingQuery)
   const [showTools, setShowTools] = useState(false)
   const [activeQuery, setActiveQuery] = useState(startingQuery)
@@ -45,7 +61,7 @@ function MonitorNewsContent({ initialQuery = '', selectedIdentity, selectedRevis
   const [queryRegion, setQueryRegion] = useState<NewsRegion | undefined>(selectedHolding?.region)
   const [saveError, setSaveError] = useState('')
   const requestKey = JSON.stringify([holdingsKey, settings.hideValues, settings.allowExternalData, activeQuery, queryRegion])
-  const handledRefresh = useRef(0)
+  const handledRefresh = useRef(refreshRevision)
   const feedRef = useRef<FeedResult | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const scrollAnchor = useRef<{ key: string; top: number } | null>(null)
@@ -72,6 +88,10 @@ function MonitorNewsContent({ initialQuery = '', selectedIdentity, selectedRevis
   const groups = useMemo(() => currentGroups.filter((group) => !articles.get(group.key)?.dismissedAt), [currentGroups, articles])
   const saved = useMemo(() => settings.hideValues ? [] : reading.articles.filter((article) => article.savedAt).sort((a, b) => b.savedAt! - a.savedAt!), [settings.hideValues, reading.articles])
   const savedGroups = useMemo(() => saved.map((article) => ({ key: article.key, item: { ...article.item, matches: article.item.matches.filter((ticker) => eligibleTickers.has(ticker)) }, sources: [article.item] })), [saved, eligibleTickers])
+  // Searches always list their own results; the filters belong to the general wire.
+  const shownView = activeQuery || settings.hideValues ? 'all' : view
+  const holdingGroups = useMemo(() => groups.filter((group) => group.item.matches.length > 0), [groups])
+  const shownGroups = shownView === 'holdings' ? holdingGroups : groups
   const followed = reading.follows.find((follow) => follow.query.toLowerCase() === activeQuery.toLowerCase() && follow.region === (queryRegion ?? 'IN'))
   const readingRef = useRef(reading)
   const onReadingChangeRef = useRef(onReadingChange)
@@ -107,7 +127,9 @@ function MonitorNewsContent({ initialQuery = '', selectedIdentity, selectedRevis
     scrollAnchor.current = null
     if (!scroll || !anchor) return
     const article = [...scroll.querySelectorAll<HTMLElement>('.mn-stories [data-news-key]')].find((item) => item.dataset.newsKey === anchor.key)
-    if (article) scroll.scrollTop += article.getBoundingClientRect().top - scroll.getBoundingClientRect().top - anchor.top
+    if (!article) return
+    if (scrollsInside(scroll)) scroll.scrollTop += article.getBoundingClientRect().top - scroll.getBoundingClientRect().top - anchor.top
+    else window.scrollBy({ top: article.getBoundingClientRect().top - anchor.top, behavior: 'instant' })
   }, [result])
 
   useEffect(() => {
@@ -141,8 +163,9 @@ function MonitorNewsContent({ initialQuery = '', selectedIdentity, selectedRevis
         if (!next.items.length && next.issues.length) accepted = { ...previous, value: { ...previous.value, issues: next.issues } }
         else accepted = { key: requestKey, value: { ...next, items: dedupeItems([...next.items, ...previous.value.items]).sort((a, b) => (b.publishedAt ?? 0) - (a.publishedAt ?? 0)).slice(0, 500) } }
         const scroll = scrollRef.current
-        if (scroll && scroll.scrollTop > 0) {
-          const top = scroll.getBoundingClientRect().top
+        const inside = scroll && scrollsInside(scroll)
+        if (scroll && (inside ? scroll.scrollTop > 0 : scroll.getBoundingClientRect().top < 0)) {
+          const top = inside ? scroll.getBoundingClientRect().top : 0
           const article = [...scroll.querySelectorAll<HTMLElement>('.mn-stories [data-news-key]')].find((item) => item.getBoundingClientRect().bottom > top)
           if (article) scrollAnchor.current = { key: article.dataset.newsKey!, top: article.getBoundingClientRect().top - top }
         }
@@ -222,7 +245,9 @@ function MonitorNewsContent({ initialQuery = '', selectedIdentity, selectedRevis
     onOpenHolding: openHolding,
   })
 
-  return <section className="mn-panel" aria-labelledby="monitor-news-heading" aria-busy={loading}>
+  const retry = !busy && current.issues.length > 0 && <button className="mn-text-button" type="button" aria-label="Refresh market news" onClick={() => setRetryCount((count) => count + 1)}>Try again</button>
+
+  return <section className="mn-panel" id="monitor-news" aria-labelledby="monitor-news-heading" aria-busy={loading}>
     <header className={`mn-head${showTools ? ' mn-head--searching' : ''}`}><span className="mn-heading-icon"><MonitorNewsIcon /></span><h2 id="monitor-news-heading" tabIndex={-1}>Market news</h2>
       {settings.allowExternalData && <div className="mn-head-actions">
         <div className="mn-search-control" ref={searchRef} onBlur={(event) => {
@@ -249,7 +274,6 @@ function MonitorNewsContent({ initialQuery = '', selectedIdentity, selectedRevis
           </form>
           <button ref={searchToggleRef} className="mn-icon-button" type="button" aria-label="Search market news" title={showTools ? 'Close search' : 'Search market news'} aria-expanded={showTools} aria-controls="monitor-news-tools" onClick={() => setShowTools((value) => !value)}>{showTools ? <CloseIcon /> : <SearchIcon />}</button>
         </div>
-        <button className="mn-icon-button mn-refresh" type="button" aria-label="Refresh market news" title="Refresh market news" disabled={loading} onClick={() => setRefreshCount((count) => count + 1)}><RefreshIcon /></button>
       </div>}
     </header>
     <div className="mn-feed-scroll" ref={scrollRef} role="region" aria-label="Market news feed" tabIndex={0}>
@@ -257,13 +281,21 @@ function MonitorNewsContent({ initialQuery = '', selectedIdentity, selectedRevis
     {!settings.allowExternalData ? <div className="mn-empty"><strong>Market data paused</strong><p>Market data is paused because this workspace changed in another tab. Reload to continue.</p></div> : <>
       {activeQuery && <div className="mn-query"><strong>{activeQuery}</strong>{!settings.hideValues && <button className="mn-text-button" type="button" disabled={readOnly} aria-pressed={Boolean(followed)} onClick={toggleFollow}>{followed ? 'Following' : 'Follow'}</button>}<button className="workspace-action" type="button" onClick={() => selectQuery('')}>Back to wire</button></div>}
       {!settings.hideValues && reading.follows.length > 0 && <details className="mn-following"><summary>Following <span>{reading.follows.length}</span></summary><ul>{reading.follows.map((follow) => <li key={follow.id}><button className="mn-text-button" type="button" onClick={() => selectQuery(follow.query, follow.region)}>{follow.query}<span>{follow.region}</span></button><button className="mn-icon-button" type="button" disabled={readOnly} aria-label={`Unfollow ${follow.query}`} onClick={() => save({ ...reading, follows: reading.follows.filter((item) => item.id !== follow.id) })}><CloseIcon /></button></li>)}</ul></details>}
-      <div className="mn-feed-status" role="status"><span>{busy ? current.items.length ? 'Refreshing…' : 'Loading headlines…' : activeQuery ? 'Company or topic search' : 'Latest headlines'}</span>{current.fetchedAt > 0 && <time dateTime={new Date(current.fetchedAt).toISOString()}>Updated {updatedTime.format(current.fetchedAt)}</time>}</div>
+      <div className="mn-feed-bar">
+        {!activeQuery && !settings.hideValues && <div className="seg" role="group" aria-label="Show headlines">
+          <button type="button" aria-pressed={shownView === 'all'} onClick={() => setView('all')}>All</button>
+          <button type="button" aria-pressed={shownView === 'holdings'} onClick={() => setView('holdings')}>Holdings{holdingGroups.length > 0 && <span> {holdingGroups.length}</span>}</button>
+          <button type="button" aria-pressed={shownView === 'saved'} onClick={() => setView('saved')}>Saved{savedGroups.length > 0 && <span> {savedGroups.length}</span>}</button>
+        </div>}
+        <span className="mn-feed-status" role="status">{busy ? current.items.length ? 'Refreshing…' : 'Loading headlines…' : current.fetchedAt > 0 ? <time dateTime={new Date(current.fetchedAt).toISOString()}>Updated {updatedTime.format(current.fetchedAt)}</time> : null}</span>
+      </div>
       {undo && <div className="mn-undo" role="status"><span>Headline dismissed</span><button className="mn-text-button" type="button" disabled={readOnly} onClick={() => update(undo.item, { dismissedAt: undefined })}>Undo</button></div>}
-      {current.issues.length > 0 && <div className="mn-issues" role="status">{current.items.length > 0 && <p>Showing available headlines.</p>}{current.issues.map((issue) => <p key={`${issue.source}:${issue.message}`}>{issue.source}: {issue.message}</p>)}</div>}
-      {busy && groups.length === 0 ? <div className="mn-loading" aria-label="Loading market news">{[0, 1, 2].map((row) => <div key={row} aria-hidden="true"><i /><i /></div>)}</div> : groups.length > 0 ? <div className="mn-stories">{groups.map((group) => <NewsStory key={group.key} {...storyProps(group)} />)}</div> : <div className="mn-empty"><p>{current.issues.length ? 'Headlines unavailable. Try refreshing.' : activeQuery ? 'No fresh stories found. Try another search or return to the wire.' : 'No fresh stories right now.'}</p></div>}
-      {groups.some((group) => group.item.matches.length > 0) && <p className="mn-match-note">Holding labels are headline matches, not verified links.</p>}
+      {current.issues.length > 0 && <div className="mn-issues" role="status">{current.items.length > 0 && <p>Showing available headlines.</p>}{current.issues.map((issue) => <p key={`${issue.source}:${issue.message}`}>{issue.source}: {issue.message}</p>)}{retry}</div>}
+      {shownView === 'saved' ? savedGroups.length > 0 ? <div className="mn-saved">{savedGroups.map((group) => <NewsStory key={group.key} {...storyProps(group)} />)}</div> : <div className="mn-empty"><p>Save a headline to read it later.</p></div>
+        : busy && groups.length === 0 ? <div className="mn-loading" aria-label="Loading market news">{[0, 1, 2].map((row) => <div key={row} aria-hidden="true"><i /><i /></div>)}</div> : shownGroups.length > 0 ? <div className="mn-stories">{shownGroups.map((group) => <NewsStory key={group.key} {...storyProps(group)} />)}</div> : <div className="mn-empty"><p>{current.issues.length ? 'Headlines unavailable.' : shownView === 'holdings' ? 'No current headlines mention your holdings.' : activeQuery ? 'No fresh stories found. Try another search or return to the wire.' : 'No fresh stories right now.'}</p></div>}
+      {shownView !== 'saved' && holdingGroups.length > 0 && <p className="mn-match-note">Holding labels are headline matches, not verified links.</p>}
     </>}
-    {savedGroups.length > 0 && <details className="mn-saved"><summary>Saved articles <span>{savedGroups.length}</span></summary>{savedGroups.map((group) => <NewsStory key={group.key} {...storyProps(group)} />)}</details>}
+    {!settings.allowExternalData && savedGroups.length > 0 && <details className="mn-saved"><summary>Saved articles <span>{savedGroups.length}</span></summary>{savedGroups.map((group) => <NewsStory key={group.key} {...storyProps(group)} />)}</details>}
     </div>
   </section>
 }
@@ -278,16 +310,21 @@ const NewsStory = memo(function NewsStory({ group, state, isNew, readOnly, onUpd
   const tone = classifyHeadline(item.title)
   const explanation = `Estimated headline tone: ${tone.status === 'unknown' ? 'unclear' : tone.status}. ${tone.reason}`
   return <article data-news-key={group.key} className={`mn-story${state?.openedAt ? ' mn-story--opened' : ''}`}>
-    <div className="mn-story-top"><div className="mn-story-meta"><span>{item.source}</span><time dateTime={item.publishedAt == null ? undefined : new Date(item.publishedAt).toISOString()}>{item.publishedAt == null ? 'Time unavailable' : storyDate.format(item.publishedAt)}</time>{isNew && !state?.openedAt && <span className="mn-new-label">New</span>}</div>
+    <a className="mn-story-title" href={item.sourceUrl} target="_blank" rel="noreferrer" onClick={onOpen}>{item.title}</a>
+    <div className="mn-story-foot">
+      <div className="mn-story-meta">
+        {isNew && !state?.openedAt && <span className="mn-new-label">New</span>}
+        <span>{item.source}</span>
+        <time dateTime={item.publishedAt == null ? undefined : new Date(item.publishedAt).toISOString()} title={item.publishedAt == null ? undefined : storyDate.format(item.publishedAt)}>{item.publishedAt == null ? 'Time unavailable' : storyAge(item.publishedAt, Date.now())}</time>
+        {tone.status !== 'unknown' && <span className={`mn-tone mn-tone-${tone.status}`} role="img" aria-label={explanation} title={explanation}>{TONE_LABELS[tone.status]}</span>}
+        {holding ? <button className="mn-text-button mn-company" type="button" aria-label={`View ${holding.ticker}`} title="Headline match. Open company details." onClick={() => onOpenHolding?.(holding.identity)}>{holding.ticker}</button> : item.matches.length > 0 && <span className="mn-story-tag">Headline match · {item.matches.join(' · ')}</span>}
+      </div>
       <div className="mn-story-actions"><button className="mn-icon-button" type="button" disabled={readOnly} aria-label={`${state?.openedAt ? 'Mark unread' : 'Mark read'}: ${item.title}`} title={state?.openedAt ? 'Mark unread' : 'Mark read'} onClick={() => onUpdate(item, { openedAt: state?.openedAt ? undefined : Date.now() })}><ReadIcon read={Boolean(state?.openedAt)} /></button><button className="mn-icon-button" type="button" disabled={readOnly} aria-label={`${state?.savedAt ? 'Unsave' : 'Save'}: ${item.title}`} aria-pressed={Boolean(state?.savedAt)} title={state?.savedAt ? 'Unsave article' : 'Save article'} onClick={() => onUpdate(item, { savedAt: state?.savedAt ? undefined : Date.now() })}><SaveIcon saved={Boolean(state?.savedAt)} /></button><button className="mn-icon-button mn-dismiss" type="button" disabled={readOnly} aria-label={`Dismiss ${item.title}`} title="Dismiss headline" onClick={() => onDismiss(item)}><CloseIcon /></button></div>
     </div>
-    <a className="mn-story-title" href={item.sourceUrl} target="_blank" rel="noreferrer" onClick={onOpen}>{item.title} <ArrowIcon /></a>
-    {(tone.status !== 'unknown' || holding || item.matches.length > 0) && <div className="mn-story-tags">{tone.status !== 'unknown' && <span className={`mn-tone mn-tone-${tone.status}`} role="img" aria-label={explanation} title={explanation}>{TONE_LABELS[tone.status]}</span>}{holding ? <button className="mn-text-button mn-company" type="button" aria-label={`View ${holding.ticker}`} title="Headline match. Open company details." onClick={() => onOpenHolding?.(holding.identity)}>{holding.ticker} ↗</button> : item.matches.length > 0 && <span className="mn-story-tag">Headline match · {item.matches.join(' · ')}</span>}</div>}
     {group.sources.length > 1 && <details className="mn-sources"><summary>{group.sources.length} sources</summary><ul>{group.sources.map((source) => <li key={source.sourceUrl}><a href={source.sourceUrl} target="_blank" rel="noreferrer" onClick={onOpen}>{source.source} <ArrowIcon /></a></li>)}</ul></details>}
   </article>
 })
 
-function RefreshIcon() { return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M20 12a8 8 0 1 1-8-8 8.5 8.5 0 0 1 5.66 2.34L20 8m0-5v5h-5" strokeLinecap="round" strokeLinejoin="round" /></svg> }
 function SearchIcon() { return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 4 4" strokeLinecap="round" /></svg> }
 function ArrowIcon() { return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10" strokeLinecap="round" strokeLinejoin="round" /></svg> }
 function CloseIcon() { return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" strokeLinecap="round" /></svg> }
