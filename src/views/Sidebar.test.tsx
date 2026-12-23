@@ -56,6 +56,19 @@ it('shows the total and its move', async () => {
   expect(query('.sidebar-portfolio .sidebar-caption')).toBeNull()
 })
 
+it('names the day of the last move when it was not today', async () => {
+  hold({ A: 1 })
+  await render()
+  expect(query('.sidebar-move span')?.textContent).toBe('today')
+  state.snapshot = { ...state.snapshot, dailyChangeDate: new Date(Date.now() + 19_800_000 - 30 * 86_400_000).toISOString().slice(0, 10) }
+  await render()
+  expect(query('.sidebar-move span')?.textContent).toMatch(/^\d{1,2} \w+$/)
+  const past = new Date(Date.now() + 19_800_000 - 3 * 86_400_000)
+  state.snapshot = { ...state.snapshot, dailyChangeDate: past.toISOString().slice(0, 10) }
+  await render()
+  expect(query('.sidebar-move span')?.textContent).toBe(past.toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'UTC' }))
+})
+
 it('lists the holdings closest to a 1-year high or low and opens the one picked', async () => {
   hold({ TOP: 10, LOW: -9, MID: 0, FLAT: 0, NEW: 5, NONE: 0 })
   const history: Record<string, ReturnType<typeof year>> = { TOP: year(70, 105), LOW: year(90, 160), MID: year(50, 125), FLAT: year(99, 101), NEW: year(60, 106, 90) }

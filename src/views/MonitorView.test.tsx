@@ -87,7 +87,7 @@ describe('single-page Monitor', () => {
     const importHoldings = vi.fn()
     await act(async () => root.render(<MonitorView onRequestImport={importHoldings} />))
     expect(container.querySelector('[data-news-identity]')).toBeNull()
-    expect(container.querySelector('.mp-monitor-sidebar')).toBeNull()
+    expect(container.querySelector('.mp-monitor-own')).toBeNull()
     expect(container.querySelector('[role="tab"]')).toBeNull()
     const calendar = container.querySelector('#monitor-calendar')!
     expect(calendar.querySelector('h2')?.textContent).toBe('Economic calendar')
@@ -130,6 +130,42 @@ describe('single-page Monitor', () => {
     expectPrivateWatch()
   })
 
+  it('puts what needs a look first: a summary in the header and triggered watches at the top', async () => {
+    await renderWatch()
+    await restoreSaved(saved => {
+      saved.rules = [
+        { ...saved.rules[0], id: 'paused', active: false },
+        { ...saved.rules[0], id: 'far', threshold: 500 },
+        { ...saved.rules[0], id: 'near', threshold: 121 },
+        { ...saved.rules[1], id: 'hit' },
+      ]
+      saved.events = [
+        { id: 'late', holding: 'UP', holdingId: 'UP', title: 'Late', date: '2000-01-01', kind: 'Reminder', reminder: true },
+        { id: 'later', holding: 'UP', holdingId: 'UP', title: 'Later', date: '2099-01-01', kind: 'Reminder', reminder: true },
+      ]
+    })
+    const rows = () => [...container.querySelectorAll('.mp-rule-row')].map((row) => row.querySelector('.mp-rule-state')?.textContent ?? row.querySelector('.mp-rule-gap')?.textContent)
+    expect(rows()).toEqual(['Triggered', '0.8% away', '316.7% away', 'Paused'])
+    expect(container.querySelector('.mp-hero p')?.textContent).toBe('1 watch triggered · 1 reminder due')
+
+    // Masked, neither the count nor the order may reveal which watch triggered.
+    state.store.settings = { ...state.store.settings, hideValues: true }
+    await rerender()
+    expect(rows()).toEqual(['Paused', undefined, undefined, undefined])
+    expect(container.querySelector('.mp-hero p')?.textContent).toBe('1 reminder due')
+    expect(container.querySelector('.mp-section-links')?.textContent).toBe('WatchesReminders1CalendarNews')
+  })
+
+  it('lists five watches until asked for the rest', async () => {
+    await renderWatch()
+    await restoreSaved(saved => { saved.rules = Array.from({ length: 7 }, (_, index) => ({ ...saved.rules[0], id: `rule-${index}`, threshold: 200 + index })) })
+    expect(container.querySelectorAll('.mp-rule-row')).toHaveLength(5)
+    await clickButton('Show all 7 watches')
+    expect(container.querySelectorAll('.mp-rule-row')).toHaveLength(7)
+    await clickButton('Show fewer watches')
+    expect(container.querySelectorAll('.mp-rule-row')).toHaveLength(5)
+  })
+
   it('sends new watch alerts to notifications', async () => {
     await renderWatch()
     const saved = JSON.parse(localStorage.getItem(MONITOR_STORAGE_KEY)!) as MonitorState
@@ -142,7 +178,7 @@ describe('single-page Monitor', () => {
     state.store.settings = { ...state.store.settings, allowExternalData: false }
     await rerender()
     expect(container.querySelector('.mp-hero')?.textContent).toContain('Market data paused')
-    expect([...container.querySelectorAll<HTMLButtonElement>('button')].find(button => button.getAttribute('aria-label') === 'Refresh prices')?.disabled).toBe(true)
+    expect([...container.querySelectorAll<HTMLButtonElement>('button')].find(button => button.getAttribute('aria-label') === 'Refresh prices and news')?.disabled).toBe(true)
     expect(container.querySelector<HTMLButtonElement>('button[aria-label="Add reminder"]')?.disabled).toBe(false)
     expect(container.querySelector('.mp-rule-list')?.textContent).toContain('UP')
   })

@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
+import { ActionIcon } from './ActionIcon'
 
 export const NAVIGATE_ANCHOR_EVENT = 'finverse:navigate-anchor'
 /** Links into Monitor (for example from Overview notifications) bring one of these cards into view. */
@@ -22,7 +23,9 @@ export function useMonitorAnchors() {
 
 export function MonitorCalendar({ children }: { children: ReactNode }) {
   return <section className="mp-panel mc-panel" id="monitor-calendar" aria-labelledby="monitor-calendar-heading">
-    <div className="mc-head"><h2 className="mc-heading" id="monitor-calendar-heading">Economic calendar</h2></div>
-    <div className="mc-body">{children}</div>
+    <div className="mp-section-head mp-feature-head">
+      <div className="mp-feature-title"><span className="mp-heading-mark" aria-hidden="true"><ActionIcon name="calendar" /></span><h2 id="monitor-calendar-heading">Economic calendar</h2></div>
+    </div>
+    {children}
   </section>
 }
