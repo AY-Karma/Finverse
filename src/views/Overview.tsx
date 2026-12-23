@@ -357,16 +357,16 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
   )
 
   const renderScope = () => (
-    <div className="scope-switch" role="group" aria-label="Portfolio scope">
-      <button type="button" className={`scope-btn${scope === 'all' ? ' scope-btn--active' : ''}`} aria-pressed={scope === 'all'} onClick={() => setScope('all')}>
+    <div className="seg scope-switch" role="group" aria-label="Portfolio scope">
+      <button type="button" className="scope-btn" aria-pressed={scope === 'all'} onClick={() => setScope('all')}>
         All
         <span className="scope-count">{positions.length}</span>
       </button>
-      <button type="button" className={`scope-btn${scope === 'equity' ? ' scope-btn--active' : ''}`} aria-pressed={scope === 'equity'} onClick={() => setScope('equity')}>
+      <button type="button" className="scope-btn" aria-pressed={scope === 'equity'} onClick={() => setScope('equity')}>
         Equity
         <span className="scope-count">{equityCount}</span>
       </button>
-      <button type="button" className={`scope-btn${scope === 'mutual' ? ' scope-btn--active' : ''}`} aria-pressed={scope === 'mutual'} onClick={() => setScope('mutual')}>
+      <button type="button" className="scope-btn" aria-pressed={scope === 'mutual'} onClick={() => setScope('mutual')}>
         Mutual Funds
         <span className="scope-count">{mfCount}</span>
       </button>

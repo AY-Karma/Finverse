@@ -51,6 +51,7 @@
 .panel--ledger .ledger-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
 .ledger-head > .panel-head-titles { grid-area: 1 / 1; min-width: 0; padding-right: 0; }
 .ledger-controls, .ledger-toolbar { display: contents; }
+.ledger-head .scope-switch { grid-auto-columns: auto; }
 .ledger-head .ledger-controls > .scope-switch { grid-area: 2 / 1; justify-self: start; margin-left: 0; }
 .ledger-toolbar .ledger-sort-menu { grid-area: 1 / 2; justify-self: end; margin: 0; min-width: 0; }
 .ledger-toolbar .ledger-sort-menu > summary { display: flex; min-width: 0; max-width: 210px; min-height: 32px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--ink-subtle); font: 400 14px/1.4 var(--font-body); letter-spacing: 0; }
@@ -85,7 +86,6 @@
   .ledger-head .ledger-controls > .scope-switch { flex: none; margin-left: auto; }
   .ledger-toolbar .ledger-sort-menu { flex: none; margin-left: auto; }
   .panel--ledger .ledger-toolbar-pages { flex: 1 0 100%; justify-content: flex-end; }
-  .ledger-head .scope-btn { white-space: nowrap; }
 }
 
 @media (pointer: coarse) {
@@ -183,7 +183,7 @@
   .ledger-mobile-detail-wide > strong { white-space: normal; overflow-wrap: break-word; }
 }
 @media (max-width: 380px) {
-  .ledger-head .scope-btn { padding-inline: 8px; white-space: nowrap; }
+  .ledger-head .scope-btn { padding-inline: 8px; }
 }
 /* Holdings that include SIP instalments estimated since the last import. */
 .sip-est-marker { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px solid var(--hairline-strong); border-radius: 999px; color: var(--ink-muted); font: 500 12px/18px var(--font-body); letter-spacing: 0; vertical-align: 1px; white-space: nowrap; cursor: help; }

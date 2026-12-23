@@ -1162,77 +1162,72 @@ body {
 }
 
 /* ============ Segmented switch ============
-   The one tab style: a soft track with a filled segment. The label's brightness carries the state too. */
+   The one switch for the whole app: a rounded track with a hairline edge and a raised thumb that slides to the
+   selected segment. Screens set only its width and padding. */
 .seg {
-  --seg-thumb: color-mix(in srgb, var(--ink) 20%, transparent);
-  --seg-rest: 55%;
+  --seg-track: var(--surface-2);
+  --seg-thumb: color-mix(in srgb, var(--ink) 15%, var(--surface-2));
+  --seg-edge: inset 0 .5px 0 rgb(255 255 255 / .18), 0 1px 3px rgb(0 0 0 / .4);
+  position: relative;
   display: inline-grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
   flex: none;
   max-width: 100%;
   padding: 3px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  border-radius: 11px;
+  background: var(--seg-track);
+  box-shadow: inset 0 0 0 1px var(--hairline);
 }
-[data-mode='light'] .seg { --seg-thumb: var(--surface-1); --seg-rest: 64%; }
-.seg > button {
+[data-mode='light'] .seg {
+  --seg-track: color-mix(in srgb, var(--ink) 6%, var(--canvas));
+  --seg-thumb: var(--surface-1);
+  --seg-edge: 0 0 0 .5px rgb(0 0 0 / .12), 0 1px 3px rgb(0 0 0 / .14);
+}
+.seg > :is(button, a) {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   min-height: 30px;
   padding: 0 13px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 8px;
   background: transparent;
-  color: color-mix(in srgb, var(--ink) var(--seg-rest), transparent);
+  color: var(--ink-subtle);
   font: 550 13px/1.2 var(--font-body);
+  text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
   touch-action: manipulation;
-  transition: background .18s ease, color .18s ease;
+  transition: color .16s ease;
 }
 /* Extends the touch area to 44px without changing the look. */
-.seg > button::after { content: ''; position: absolute; inset: min(0px, calc((100% - 44px) / 2)) 0; }
-.seg > button:is([aria-selected='true'], [aria-pressed='true']) { background: var(--seg-thumb); color: var(--ink); }
-[data-mode='light'] .seg > button:is([aria-selected='true'], [aria-pressed='true']) { box-shadow: 0 0 0 .5px rgb(0 0 0 / .14), 0 1px 3px rgb(0 0 0 / .12); }
-.seg > button:focus-visible { outline: 2px solid var(--primary-focus); outline-offset: 1px; }
-.seg > button:disabled { opacity: .45; cursor: not-allowed; }
-@media (hover: hover) and (pointer: fine) { .seg > button:hover:not(:disabled) { color: var(--ink); } }
-@media (prefers-reduced-motion: reduce) { .seg > button { transition: none; } }
+.seg > :is(button, a)::after { content: ''; position: absolute; inset: min(0px, calc((100% - 44px) / 2)) 0; }
+.seg > :is([aria-selected='true'], [aria-pressed='true'], [aria-current]) { background: var(--seg-thumb); box-shadow: var(--seg-edge); color: var(--ink); }
+/* Browsers without scoped anchors keep the fill above, which changes place without sliding. */
+@supports (anchor-scope: --seg-selected) {
+  .seg { anchor-scope: --seg-selected; }
+  .seg > :is([aria-selected='true'], [aria-pressed='true'], [aria-current]) { anchor-name: --seg-selected; background: none; box-shadow: none; }
+  .seg:has(> :is([aria-selected='true'], [aria-pressed='true'], [aria-current]))::before {
+    content: '';
+    position: absolute;
+    position-anchor: --seg-selected;
+    inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+    border-radius: 8px;
+    background: var(--seg-thumb);
+    box-shadow: var(--seg-edge);
+    transition: left .26s cubic-bezier(.3, .7, .2, 1), right .26s cubic-bezier(.3, .7, .2, 1);
+  }
+}
+.seg > :is(button, a):focus-visible { outline: 2px solid var(--primary-focus); outline-offset: 1px; }
+.seg > :is(button, a):disabled { opacity: .45; cursor: not-allowed; }
+@media (hover: hover) and (pointer: fine) { .seg > :is(button, a):hover:not(:disabled) { color: var(--ink); } }
+@media (prefers-reduced-motion: reduce) { .seg::before, .seg > :is(button, a) { transition: none; } }
 
-/* ============ Scope switch ============ */
-.scope-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  border: 1px solid var(--hairline-strong);
-  border-radius: 999px;
-  padding: 3px;
-  background: transparent;
-}
-.scope-btn {
-  border: 0;
-  background: none;
-  cursor: pointer;
-  font-family: var(--font-body);
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--ink-subtle);
-  padding: 5px 12px;
-  border-radius: 999px;
-  transition: background 0.12s ease, color 0.12s ease;
-}
-.scope-btn:active:not(.scope-btn--active) { background: var(--surface-2); }
-@media (hover: hover) and (pointer: fine) {
-  .scope-btn:hover { color: var(--ink); }
-}
-.scope-btn--active {
-  background: var(--surface-3);
-  color: var(--ink);
-  font-weight: 600;
-}
 .scope-count {
   color: var(--ink-tertiary);
-  margin-left: 4px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2849,8 +2844,8 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
    Compact controls keep their look; on touch screens an invisible pseudo-element grows each hit area to
    44px (Apple HIG) without moving anything. The inset only expands sides that are shorter than 44px. */
 @media (pointer: coarse) {
-  :where(.brand--home, .session-insights-link, .mn-company, .scope-btn, .benchmark-retry, .interactive-trend-latest, .risk-help, .icon-btn, .benchmark-menu summary, .market-calendar-details summary) { position: relative; }
-  :is(.brand--home, .session-insights-link, .mn-company, .scope-btn, .benchmark-retry, .interactive-trend-latest, .risk-help, .icon-btn, .benchmark-menu summary)::after,
+  :where(.brand--home, .session-insights-link, .mn-company, .benchmark-retry, .interactive-trend-latest, .risk-help, .icon-btn, .benchmark-menu summary, .market-calendar-details summary) { position: relative; }
+  :is(.brand--home, .session-insights-link, .mn-company, .benchmark-retry, .interactive-trend-latest, .risk-help, .icon-btn, .benchmark-menu summary)::after,
   .market-calendar-details summary::before {
     content: '';
     position: absolute;
@@ -2871,7 +2866,6 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
   :root .main .seg button { font-size: 14px; }
   :root .main .interactive-trend-latest { font-size: 13px; }
   :root .main .section-index { font-size: 12.5px; }
-  :root .main .comparison-periods .scope-btn { font-size: 14px; }
   :root .main .benchmark-menu summary { font-size: 14px; }
   :root .main .benchmark-menu-group > span { font-size: 13px; }
   :root .main .benchmark-menu-group button { font-size: 15px; }

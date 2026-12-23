@@ -26,8 +26,7 @@ export function MonitorSections({ triggered, due }: { triggered: number; due: nu
     'monitor-watch-rules': { value: triggered, label: 'triggered' },
     'monitor-reminders': { value: due, label: 'due' },
   }
-  return <nav className="mp-section-links" aria-label="Monitor sections"><div className="mp-section-track">
-    <i className="mp-section-thumb" aria-hidden="true" />
+  return <nav className="mp-section-links" aria-label="Monitor sections"><div className="seg">
     {SECTIONS.map(({ id, label }) => {
       const count = counts[id]
       return <a key={id} href={`#${id}`} aria-current={current === id ? 'location' : undefined} onClick={() => setCurrent(id)}>
