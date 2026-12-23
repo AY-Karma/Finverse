@@ -26,7 +26,7 @@ export function MonitorSections({ triggered, due }: { triggered: number; due: nu
     'monitor-watch-rules': { value: triggered, label: 'triggered' },
     'monitor-reminders': { value: due, label: 'due' },
   }
-  return <nav className="mp-section-links" aria-label="Monitor sections">
+  return <nav className="mp-section-links" aria-label="Monitor sections"><div className="mp-section-track">
     <i className="mp-section-thumb" aria-hidden="true" />
     {SECTIONS.map(({ id, label }) => {
       const count = counts[id]
@@ -34,5 +34,5 @@ export function MonitorSections({ triggered, due }: { triggered: number; due: nu
         {label}{count?.value > 0 && <span className="mp-section-count" aria-label={`${count.value} ${count.label}`}>{count.value}</span>}
       </a>
     })}
-  </nav>
+  </div></nav>
 }

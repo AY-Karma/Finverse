@@ -26,23 +26,27 @@
 /* Refresh matches Overview's round icon control and sits level with the page title. */
 .mp-hero-main > .mp-refresh { flex: none; align-self: flex-start; width: 40px; height: 40px; min-height: 40px; margin-top: -6px; padding: 0; }
 
-/* Section links: one column needs them, so they stay in view there (tucked 4px under the phone header, so no row shows
-   between the two); two columns show everything at once. They move
-   around the page, so they wear the sidebar menu's soft highlight; the filled switch is for filters. */
-.mp-section-links { position: sticky; top: calc(var(--shell-head-h) - 4px); z-index: 5; display: flex; gap: 4px; margin: -4px 0 8px; padding-block: 10px 6px; background: var(--canvas); }
-.mp-section-links > a { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 12px; color: var(--ink-subtle); font-size: 14px; font-weight: 550; text-decoration: none; white-space: nowrap; transition: color 160ms ease; }
-.mp-section-links > a::after { content: ''; position: absolute; inset: -4px 0; }
-.mp-section-links > a[aria-current] { background: var(--section-thumb); color: var(--ink); }
-.mp-section-links { --section-thumb: color-mix(in srgb, var(--ink) 11%, transparent); }
-[data-mode='light'] .mp-section-links { --section-thumb: color-mix(in srgb, var(--ink) 8%, transparent); }
+/* Section switch: one column needs it, so it stays in view there (tucked 4px under the phone header, so no row shows
+   between the two); two columns show everything at once. */
+.mp-section-links { position: sticky; top: calc(var(--shell-head-h) - 4px); z-index: 5; display: flex; margin: -4px 0 8px; padding-block: 10px 6px; background: var(--canvas); }
+.mp-section-track {
+  --track: var(--surface-2);
+  --thumb: color-mix(in srgb, var(--ink) 15%, var(--surface-2));
+  --thumb-edge: inset 0 .5px 0 rgb(255 255 255 / .18), 0 1px 3px rgb(0 0 0 / .4);
+  position: relative; display: flex; padding: 3px; border-radius: 12px; background: var(--track); box-shadow: inset 0 0 0 1px var(--hairline);
+}
+[data-mode='light'] .mp-section-track { --track: color-mix(in srgb, var(--ink) 6%, var(--canvas)); --thumb: var(--surface-1); --thumb-edge: 0 0 0 .5px rgb(0 0 0 / .12), 0 1px 3px rgb(0 0 0 / .14); }
+.mp-section-track > a { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 34px; padding: 0 14px; border-radius: 9px; color: var(--ink-subtle); font-size: 13.5px; font-weight: 550; text-decoration: none; white-space: nowrap; transition: color 160ms ease; }
+.mp-section-track > a::after { content: ''; position: absolute; inset: -5px 0; }
+.mp-section-track > a[aria-current] { background: var(--thumb); box-shadow: var(--thumb-edge); color: var(--ink); }
 .mp-section-thumb { display: none; }
-/* One highlight glides to the current link. Browsers without anchor positioning fill the link itself. */
+/* One thumb slides to the current link. Browsers without anchor positioning fill the link itself. */
 @supports (anchor-name: --monitor-section) {
-  .mp-section-links > a[aria-current] { background: none; anchor-name: --monitor-section; }
-  .mp-section-thumb { display: block; position: absolute; position-anchor: --monitor-section; top: 10px; left: anchor(left); right: anchor(right); height: 36px; border-radius: 12px; background: var(--section-thumb); transition: left 260ms cubic-bezier(.3, .7, .2, 1), right 260ms cubic-bezier(.3, .7, .2, 1); }
+  .mp-section-track > a[aria-current] { background: none; box-shadow: none; anchor-name: --monitor-section; }
+  .mp-section-thumb { display: block; position: absolute; position-anchor: --monitor-section; top: 3px; left: anchor(left); right: anchor(right); height: 34px; border-radius: 9px; background: var(--thumb); box-shadow: var(--thumb-edge); transition: left 260ms cubic-bezier(.3, .7, .2, 1), right 260ms cubic-bezier(.3, .7, .2, 1); }
 }
 .mp-section-count { color: var(--mp-amber); font-variant-numeric: tabular-nums; }
-@media (hover: hover) and (pointer: fine) { .mp-section-links > a:hover { color: var(--ink); } }
+@media (hover: hover) and (pointer: fine) { .mp-section-track > a:hover { color: var(--ink); } }
 :is(#monitor-watch-rules, #monitor-reminders, #monitor-calendar, #monitor-news, #monitor-news-heading) { scroll-margin-top: calc(var(--shell-head-h) + 60px); }
 
 /* Your items on the left, the market on the right. In one column the endless feed comes last. */
@@ -214,9 +218,10 @@
 @media (max-width: 768px) {
   .mp-hero { margin-bottom: 4px; }
   /* Edge to edge like the sections below it (design.css), so rows never show beside it. */
-  .mp-section-links { gap: 2px; margin-inline: calc(-1 * var(--page-gutter)); padding-inline: 10px; }
+  .mp-section-links { margin-inline: calc(-1 * var(--page-gutter)); padding-inline: var(--page-gutter); }
+  .mp-section-track { flex: 1; min-width: 0; }
   /* Spare width is shared, so every label has the same room around it whatever its length. */
-  .mp-section-links > a { flex: 1 1 auto; gap: 5px; padding-inline: 4px; }
+  .mp-section-track > a { flex: 1 1 auto; padding-inline: 3px; }
   .mp-feature-head { padding: 8px 16px; }
   .mp-page button { min-height: 44px; }
   .mp-page .mp-section-head > :is(button, .mp-reminder-action):not(.mp-icon-button) { min-height: 44px; }
