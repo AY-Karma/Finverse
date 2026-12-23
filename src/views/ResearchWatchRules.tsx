@@ -45,6 +45,7 @@ function HoldingWatchRules({ controller, position }: ResearchWatchRulesProps) {
   const [notice, setNotice] = useState(false)
   const addRef = useRef<HTMLButtonElement>(null)
   const levelRef = useRef<HTMLInputElement>(null)
+  const formRef = useRef<HTMLFormElement>(null)
   const returnFocus = useRef(false)
   const id = useId()
   const rules = controller.rules.filter((rule) => rule.holdingId === position.id && !rule.unresolved)
@@ -59,9 +60,27 @@ function HoldingWatchRules({ controller, position }: ResearchWatchRulesProps) {
   const blocked = hide ? 'Turn off Hide values to add a watch rule.' : !supported ? 'Watch rules need a confirmed INR listing.' : undefined
 
   useEffect(() => {
-    if (formOpen) levelRef.current?.focus()
+    if (formOpen) {
+      levelRef.current?.focus({ preventScroll: true })
+      formRef.current?.scrollIntoView?.({ block: 'nearest' })
+    }
     else if (returnFocus.current) { returnFocus.current = false; addRef.current?.focus() }
   }, [formOpen])
+
+  // The confirmation has been read by then; the rule itself stays in the list.
+  useEffect(() => {
+    if (!notice) return
+    const timer = setTimeout(() => setNotice(false), 6000)
+    return () => clearTimeout(timer)
+  }, [notice, controller.statusMessage])
+
+  /** Why a level cannot be saved, or an empty string. */
+  function levelProblem(value: number | null): string {
+    if (value == null) return daily ? 'Enter a percentage, such as 3.' : `Enter a price above zero${price ? `, such as ${level.format(price)}` : ''}.`
+    if (daily && value > 100) return 'Enter a percentage up to 100.'
+    if (!daily && price && value > price * 100) return 'That is over 100 times the current price.'
+    return rules.some((rule) => rule.condition === condition && rule.threshold === value) ? 'You already have this rule.' : ''
+  }
 
   function openForm() {
     setNotice(false)
@@ -95,8 +114,7 @@ function HoldingWatchRules({ controller, position }: ResearchWatchRulesProps) {
   function submit(event: FormEvent) {
     event.preventDefault()
     const value = parseLevel(threshold)
-    const problem = value == null ? 'Enter a positive level.'
-      : rules.some((rule) => rule.condition === condition && rule.threshold === value) ? 'You already have this rule.' : ''
+    const problem = levelProblem(value)
     if (value == null || problem) { setError(problem); levelRef.current?.focus(); return }
     setNotice(true)
     if (controller.saveRule({ holdingId: position.id, condition, threshold: value })) closeForm()
@@ -122,7 +140,7 @@ function HoldingWatchRules({ controller, position }: ResearchWatchRulesProps) {
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9" /></svg>Add rule
       </button>}
     </div>
-    {formOpen && <form className="rd-watch-form" onSubmit={submit} noValidate onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); setNotice(false); closeForm() } }}>
+    {formOpen && <form ref={formRef} className="rd-watch-form" onSubmit={submit} noValidate onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); setNotice(false); closeForm() } }}>
       <label className="rd-watch-field"><span>Alert when</span>
         <span className="rd-watch-control">
           <select value={condition} onChange={(event) => { setCondition(event.target.value as RuleCondition); setError('') }}>
@@ -135,7 +153,7 @@ function HoldingWatchRules({ controller, position }: ResearchWatchRulesProps) {
         <span className="rd-watch-control">
           {!daily && <span className="rd-watch-affix" aria-hidden="true">₹</span>}
           <input ref={levelRef} inputMode="decimal" enterKeyHint="done" autoComplete="off" aria-label={daily ? 'Move in percent' : 'Level in rupees'} aria-invalid={error ? true : undefined}
-            aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined} placeholder={daily ? '3' : price == null ? undefined : level.format(price)}
+            aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined} placeholder={daily ? 'e.g. 3' : price == null ? undefined : `e.g. ${level.format(price)}`}
             value={threshold} onChange={(event) => { setThreshold(event.target.value); setError('') }} />
           {daily && <span className="rd-watch-affix" aria-hidden="true">%</span>}
         </span>
@@ -172,6 +190,6 @@ function HoldingWatchRules({ controller, position }: ResearchWatchRulesProps) {
         </li>
       })}
     </ul> : !formOpen && <p className="rd-watch-empty">{!hide && blocked || `Get an Overview alert when ${hide ? 'a level is crossed' : `the ${subject === 'NAV' ? 'NAV' : 'price'} crosses a level`}.`}</p>}
-    {notice && controller.statusMessage && <p className="rd-watch-status" role="status">{controller.statusMessage}</p>}
+    <p className="rd-watch-status" role="status">{notice ? controller.statusMessage : ''}</p>
   </section>
 }

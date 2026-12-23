@@ -9,7 +9,7 @@
 .history-panel .history-range > .range-btn { padding-inline: 12px; font-size: 13px; font-variant-numeric: tabular-nums; }
 
 /* The chart, its placeholder and the empty states share one height, so changing the range never moves the page. */
-.history-panel .history-stage { position: relative; min-height: calc(var(--history-plot) + 80px); }
+.history-panel .history-stage { position: relative; min-height: calc(var(--history-plot) + 88px); }
 .history-panel .history-chart, .history-skeleton { height: var(--history-plot); }
 .history-panel .interactive-trend-chart { grid-template-rows: minmax(0, 1fr); }
 .history-panel .interactive-trend-chart .interactive-trend-toolbar { display: none; }
@@ -19,7 +19,11 @@
 .history-panel .interactive-trend-current-line { opacity: 0.35; }
 .history-panel .interactive-trend-reference-underlay { stroke-width: 3; }
 .history-panel .interactive-trend-reference-label rect { fill: color-mix(in srgb, var(--surface-2) 88%, transparent); stroke: var(--hairline); }
-.history-panel .interactive-trend-tooltip { box-shadow: 0 4px 16px #0002; }
+/* The reading sits on one line above the plot, so neither it nor a finger covers the point. Cost and alerts are already labelled. */
+.history-panel .interactive-trend-tooltip { top: 0; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 4px 10px; border-radius: 8px; box-shadow: none; white-space: nowrap; }
+.history-panel .interactive-trend-tooltip > strong { padding: 0; border: 0; }
+.history-panel .interactive-trend-tooltip > span { display: flex; gap: 6px; }
+.history-panel .interactive-trend-tooltip > span ~ span { display: none; }
 
 .history-skeleton { padding: 28px 0 48px; animation: history-pulse 1.6s ease-in-out infinite alternate; }
 .history-skeleton svg { display: block; width: 100%; height: 100%; }
@@ -46,6 +50,5 @@
 @media (max-width: 768px) {
   .history-panel { --history-plot: 256px; }
   .history-panel .history-range > .range-btn { min-height: 38px; }
-  .history-panel .interactive-trend-tooltip { min-width: 174px; max-width: calc(100% - 24px); }
 }
 @media (prefers-reduced-motion: reduce) { .history-skeleton { animation: none; } }

@@ -1594,6 +1594,8 @@ body {
   user-select: none;
   cursor: grab;
 }
+/* Browsers ring a focused SVG even after a tap or click. */
+.interactive-trend-chart > svg:focus:not(:focus-visible) { outline: 0; }
 .interactive-trend-chart > svg:focus-visible {
   outline: 1px solid var(--primary-focus);
   outline-offset: -1px;

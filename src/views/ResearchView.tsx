@@ -80,6 +80,10 @@ export function ResearchView({ onRequestImport, onGoTo, active = true, onUrlChan
   const listRef = useRef<HTMLDivElement>(null)
   const dossierRef = useRef<HTMLElement>(null)
   const tabsRef = useRef<HTMLDivElement>(null)
+  const listPanelRef = useRef<HTMLElement>(null)
+  const toolbarRef = useRef<HTMLDivElement>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const backBarRef = useRef<HTMLDivElement>(null)
   const previousHolding = useRef(navigation.holding)
   const listScroll = useRef(0)
   const [headingPassed, setHeadingPassed] = useState(false)
@@ -109,7 +113,11 @@ export function ResearchView({ onRequestImport, onGoTo, active = true, onUrlChan
     return ordered.filter(({ position }) => (!text || `${position.name} ${position.ticker} ${position.isin || ''} ${groupLabel(position)}`.toLowerCase().includes(text))
       && (asset === 'all' || position.type === asset) && (group === 'all' || groupLabel(position) === group))
   }, [ordered, query, asset, group])
-  const displayName = useMemo(() => shortHoldingNames(positions.map((position) => position.name || position.ticker)), [positions])
+  // Nearly every company ends in "Limited"; dropping it leaves room for the part that tells holdings apart.
+  const displayName = useMemo(() => {
+    const short = shortHoldingNames(positions.map((position) => position.name || position.ticker))
+    return (name: string) => short(name).replace(/\s+(?:Limited|Ltd\.?)$/i, '')
+  }, [positions])
 
   // Beside the list, the first holding is open until one is chosen. Searching and sorting do not swap it.
   const [initialId] = useState(() => ordered[0]?.position.id)
@@ -121,7 +129,7 @@ export function ResearchView({ onRequestImport, onGoTo, active = true, onUrlChan
   const visibleRows = filtered.slice(0, limit)
   const remaining = filtered.length - visibleRows.length
   const filtersApplied = asset !== 'all' || group !== 'all'
-  const importedCount = settings.allowExternalData ? positions.filter((position) => !quotes[quoteKey(position)]).length : 0
+  const importedCount = settings.allowExternalData ? filtered.filter(({ position }) => !quotes[quoteKey(position)]).length : 0
 
   const quote = selected && usableQuote(quotes[quoteKey(selected)])
   const price = selected ? effectivePrice(selected, quotes) : null
@@ -149,14 +157,30 @@ export function ResearchView({ onRequestImport, onGoTo, active = true, onUrlChan
         if (top < 0) window.scrollTo(0, Math.max(0, window.scrollY + top - 20))
       }
     } else if (previousHolding.current) {
-      const row = [...(listRef.current?.querySelectorAll<HTMLButtonElement>('[data-holding-id]') || [])].find((button) => button.dataset.holdingId === previousHolding.current)
-      row?.focus({ preventScroll: true })
+      const rowButtons = [...(listRef.current?.querySelectorAll<HTMLButtonElement>('[data-holding-id]') || [])]
+      // Beside the dossier, focus the row it shows. On a phone, the row that was opened.
+      const row = rowButtons.find((button) => narrow ? button.dataset.holdingId === previousHolding.current : button.getAttribute('aria-current') === 'true')
+      ;(row ?? rowButtons[0])?.focus({ preventScroll: true })
       if (narrow) window.scrollTo(0, listScroll.current)
     }
     previousHolding.current = navigation.holding
   // A resize across the breakpoint must not move the page.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigation.holding, active, positions.length === 0])
+
+  // A new order or a new set of rows is read from its top.
+  const listing = JSON.stringify([query, asset, group, sort])
+  const shownListing = useRef(listing)
+  useLayoutEffect(() => {
+    if (shownListing.current === listing) return
+    shownListing.current = listing
+    if (!active || !listRef.current) return
+    listRef.current.scrollTop = 0
+    const panel = listPanelRef.current, toolbar = toolbarRef.current
+    if (!narrow || !panel || !toolbar) return
+    const top = panel.getBoundingClientRect().top - (parseFloat(getComputedStyle(toolbar).top) || 0)
+    if (top < 0) window.scrollTo(0, Math.max(0, window.scrollY + top))
+  }, [listing, active, narrow])
 
   // Beside the dossier the list scrolls on its own, so keep the open holding's row in sight without moving the page.
   useLayoutEffect(() => {
@@ -174,7 +198,9 @@ export function ResearchView({ onRequestImport, onGoTo, active = true, onUrlChan
     const heading = headingRef.current
     setHeadingPassed(false)
     if (!active || !narrow || !heading || typeof IntersectionObserver !== 'function') return
-    const observer = new IntersectionObserver(([entry]) => setHeadingPassed(!entry.isIntersecting && entry.boundingClientRect.top < 200), { rootMargin: '-96px 0px 0px' })
+    const bar = backBarRef.current
+    const covered = bar ? Math.round((parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight) : 0
+    const observer = new IntersectionObserver(([entry]) => setHeadingPassed(!entry.isIntersecting && entry.boundingClientRect.top < covered), { rootMargin: `-${covered}px 0px 0px` })
     observer.observe(heading)
     return () => observer.disconnect()
   }, [selectedId, narrow, active])
@@ -187,6 +213,7 @@ export function ResearchView({ onRequestImport, onGoTo, active = true, onUrlChan
   })
 
   function openHolding(position: Position) {
+    if (navigation.holding === position.id) { headingRef.current?.focus(); return }
     if (!navigation.holding) listScroll.current = window.scrollY
     updateNavigation({ holding: position.id, tab: narrow ? 'overview' : navigation.tab }, !navigation.holding)
   }
@@ -200,8 +227,14 @@ export function ResearchView({ onRequestImport, onGoTo, active = true, onUrlChan
     if (tabs && tabs.getBoundingClientRect().top < clearance) window.scrollTo(0, Math.max(0, window.scrollY + tabs.getBoundingClientRect().top - clearance))
   }
 
+  function clearFilters() {
+    updateNavigation({ query: '', asset: 'all', group: 'all', page: 0 })
+    // The button goes away with the empty state. On a phone the search box would bring the keyboard up.
+    requestAnimationFrame(() => (narrow ? listRef.current?.querySelector<HTMLButtonElement>('.rd-holding') : searchRef.current)?.focus({ preventScroll: true }))
+  }
+
   function onSearchKey(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === 'Enter' && query && filtered[0]) { event.preventDefault(); event.currentTarget.blur(); openHolding(filtered[0].position) }
+    if (event.key === 'Enter' && query && filtered[0]) { event.preventDefault(); openHolding(filtered[0].position) }
     else if (event.key === 'ArrowDown') { event.preventDefault(); listRef.current?.querySelector<HTMLButtonElement>('.rd-holding')?.focus() }
   }
 
@@ -218,7 +251,7 @@ export function ResearchView({ onRequestImport, onGoTo, active = true, onUrlChan
   const isFund = !hide && selected?.type === 'mutual-fund'
   const links = selected && !hide ? marketLinks(selected) : []
   // Fund-specific questions would reveal the asset type while details are hidden.
-  const questions = selected ? reviewQuestions(hide ? 'other' : selected.type).slice(0, 3) : []
+  const questions = selected ? reviewQuestions(hide ? 'other' : selected.type) : []
   const awaitingNav = isFund && !quote && settings.allowExternalData && Boolean(selected?.mfScheme)
 
   return <div className="research-desk">
@@ -227,9 +260,9 @@ export function ResearchView({ onRequestImport, onGoTo, active = true, onUrlChan
       {!settings.allowExternalData && <span className="rd-page-status"><i className="rd-status-dot" />Market data paused</span>}
     </header>
     <div className="rd-workspace">
-      {showList && <aside className="rd-list-panel" aria-label="Research holdings">
-        <div className="rd-toolbar" role="search" aria-label="Find an investment">
-          <label className="rd-search"><SearchIcon /><input type="search" enterKeyHint="search" autoCapitalize="off" autoCorrect="off" spellCheck={false} value={hide ? '' : navigation.query} disabled={hide} maxLength={200} placeholder={hide ? 'Show values to search' : 'Search holdings'} aria-label="Search research holdings"
+      {showList && <aside className="rd-list-panel" aria-label="Research holdings" ref={listPanelRef}>
+        <div className="rd-toolbar" role="search" aria-label="Find an investment" ref={toolbarRef}>
+          <label className="rd-search"><SearchIcon /><input ref={searchRef} type="search" enterKeyHint="search" autoCapitalize="off" autoCorrect="off" spellCheck={false} value={hide ? '' : navigation.query} disabled={hide} maxLength={200} placeholder={hide ? 'Show values to search' : 'Search holdings'} aria-label="Search research holdings"
             onKeyDown={onSearchKey} onChange={(event) => updateNavigation({ query: event.target.value, page: 0 })} /></label>
           {!hide && types.length > 1 && <div className="seg rd-types" role="group" aria-label="Filter by asset type">
             {(['all', ...types] as const).map((type) => <button type="button" key={type} aria-pressed={asset === type} onClick={() => updateNavigation({ asset: type, group: 'all', page: 0 })}>{type === 'all' ? 'All' : ASSET_FILTERS[type]}</button>)}
@@ -250,14 +283,14 @@ export function ResearchView({ onRequestImport, onGoTo, active = true, onUrlChan
           {!visibleRows.length && <div className="rd-list-empty">
             <strong>{query ? <>No holdings match “{query}”</> : 'No holdings match these filters'}</strong>
             <p>Research covers the investments in your portfolio.</p>
-            <button type="button" className="btn btn--secondary" onClick={() => updateNavigation({ query: '', asset: 'all', group: 'all', page: 0 })}>{query && !filtersApplied ? 'Clear search' : 'Clear search and filters'}</button>
+            <button type="button" className="btn btn--secondary" onClick={clearFilters}>{query && !filtersApplied ? 'Clear search' : 'Clear search and filters'}</button>
           </div>}
           {remaining > 0 && <button type="button" className="rd-more" onClick={() => updateNavigation({ page: Math.ceil(limit / PAGE_SIZE) })}>Show {Math.min(PAGE_SIZE, remaining)} more</button>}
         </div>
-        <p className="rd-list-foot">{!hide && importedCount > 0 && `${importedCount === positions.length ? 'All' : importedCount} using imported prices. `}{!hide && 'Returns are since purchase. '}Research guidance, not a buy or sell signal.</p>
+        <p className="rd-list-foot">{!hide && filtered.length > 0 && <span>Returns since purchase{importedCount > 0 && ` · ${importedCount} at imported prices`}</span>}Research guidance, not a buy or sell signal.</p>
       </aside>}
       {showDossier && <article className="rd-dossier" aria-label="Selected investment dossier" ref={dossierRef}>
-        {narrow && <div className="rd-back-bar" data-named={headingPassed || undefined}>
+        {narrow && <div className="rd-back-bar" ref={backBarRef} data-named={headingPassed || undefined}>
           <button className="rd-back" type="button" onClick={returnToHoldings}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>Holdings</button>
           {selected && <span className="rd-back-name" aria-hidden="true">{mask(displayName(selected.name || selected.ticker))}</span>}
         </div>}
@@ -296,7 +329,7 @@ export function ResearchView({ onRequestImport, onGoTo, active = true, onUrlChan
                 </section>
               </div>
               <div className="rd-side">
-                <div className="rd-section"><ResearchWatchRules key={selected.id} controller={monitor} position={selected} /></div>
+                <div className="rd-section"><ResearchWatchRules controller={monitor} position={selected} /></div>
                 <section className="rd-section" aria-labelledby="rd-review-title">
                   <div className="rd-section-head"><h3 id="rd-review-title">Review checklist</h3>{!hide && <button type="button" className="btn btn--ghost btn--small" onClick={() => showTab('sources', true)}>All sources</button>}</div>
                   <ol className="rd-review-guide">{questions.map((question) => {

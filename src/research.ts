@@ -5,7 +5,6 @@ export interface ResearchLink {
   label: string
   url: string
   description: string
-  kind: 'search' | 'page'
 }
 
 export function researchSource(url: string): string {
@@ -29,7 +28,7 @@ export function supportsCompanyResearch(position: Position): boolean {
 }
 
 function sourceSearch(label: string, query: string, description: string): ResearchLink {
-  return { label, url: `https://www.google.com/search?q=${encodeURIComponent(query)}`, description, kind: 'search' }
+  return { label, url: `https://www.google.com/search?q=${encodeURIComponent(query)}`, description }
 }
 
 export function marketLinks(position: Position): ResearchLink[] {
@@ -47,12 +46,11 @@ export function marketLinks(position: Position): ResearchLink[] {
     label: 'Company financials',
     url: screenerFallbackSearchUrl(`${name} ${exchange}`),
     description: 'Review earnings, cash flow, ownership and peers at the source.',
-    kind: 'search',
   })
-  if (exchange === 'NSE') links.push({ label: 'Exchange quote', url: `https://www.nseindia.com/get-quotes/equity?symbol=${encodeURIComponent(symbol)}`, description: 'Open the NSE quote and company disclosures.', kind: 'page' })
+  if (exchange === 'NSE') links.push({ label: 'Exchange quote', url: `https://www.nseindia.com/get-quotes/equity?symbol=${encodeURIComponent(symbol)}`, description: 'Open the NSE quote and company disclosures.' })
   else if (exchange === 'BSE') links.push(sourceSearch('Exchange quote', `site:bseindia.com ${name} ${symbol} quote`, 'Find the matching BSE security page.'))
   else links.push(sourceSearch('Company filings', `${name} ${exchange} investor relations official filings`, 'Find official reports for this listing.'))
-  if (exchange && ['NSE', 'BSE', 'NASDAQ', 'NYSE', 'LSE'].includes(exchange)) links.push({ label: 'Price chart', url: `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(`${exchange}:${symbol}`)}`, description: 'Explore market price history on TradingView.', kind: 'page' })
+  if (exchange && ['NSE', 'BSE', 'NASDAQ', 'NYSE', 'LSE'].includes(exchange)) links.push({ label: 'Price chart', url: `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(`${exchange}:${symbol}`)}`, description: 'Explore market price history on TradingView.' })
   if (position.type === 'etf') links.push(sourceSearch('Issuer factsheet', `${name} official ETF factsheet tracking difference expense ratio`, 'Review the index, costs and tracking at the issuer.'))
   return links
 }
@@ -63,13 +61,11 @@ export function reviewQuestions(type: Position['type']): { id: string; text: str
     { id: 'mandate', text: 'Confirm the scheme, plan and investment mandate', source: 'Scheme factsheet' },
     { id: 'cost', text: 'Review fees, exit load and risk level', source: 'Costs and risk' },
     { id: 'risk', text: 'Check the benchmark and investment terms', source: 'Scheme documents' },
-    { id: 'thesis', text: 'Revisit why this fund belongs in my portfolio' },
   ]
   if (type === 'etf') return [
     { id: 'index', text: 'Confirm the tracked index or underlying asset', source: 'Issuer factsheet' },
     { id: 'tracking', text: 'Review costs and tracking difference', source: 'Issuer factsheet' },
     { id: 'liquidity', text: 'Check liquidity on the exchange', source: 'Exchange quote' },
-    { id: 'thesis', text: 'Revisit why I own this ETF' },
   ]
   if (type === 'other') return [
     { id: 'identity', text: 'Confirm the investment and its source documents', source: 'Investment documents' },
@@ -80,6 +76,5 @@ export function reviewQuestions(type: Position['type']): { id: string; text: str
     { id: 'results', text: 'Read the latest results and business updates', source: 'Company financials' },
     { id: 'cash', text: 'Check cash flow, debt and valuation', source: 'Company financials' },
     { id: 'ownership', text: 'Review ownership and disclosures', source: 'Exchange quote' },
-    { id: 'thesis', text: 'Revisit the original reason to own this company' },
   ]
 }

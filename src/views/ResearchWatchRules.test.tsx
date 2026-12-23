@@ -53,10 +53,10 @@ it('adds a rule for the open holding and rejects a non-positive level', async ()
   await act(async () => container.querySelector<HTMLButtonElement>('.rd-watch-head button')!.click())
   const input = container.querySelector('input')!
   expect(document.activeElement).toBe(input)
-  expect(input.placeholder).toBe('846')
+  expect(input.placeholder).toBe('e.g. 846')
   await act(async () => type(input, '0'))
   await act(async () => container.querySelector('form')!.requestSubmit())
-  expect(container.querySelector('[role="alert"]')?.textContent).toBe('Enter a positive level.')
+  expect(container.querySelector('[role="alert"]')?.textContent).toBe('Enter a price above zero, such as 846.')
   expect(input.getAttribute('aria-invalid')).toBe('true')
   expect(input.getAttribute('aria-describedby')).toBe(container.querySelector('[role="alert"]')!.id)
   await act(async () => type(input, '900'))
@@ -78,7 +78,7 @@ it('reads a pasted rupee level but not programmer notation, and names a repeated
   }
   for (const value of ['1e3', '0x10', '-5', '']) {
     await submit(value)
-    expect(container.querySelector('[role="alert"]')?.textContent, value).toBe('Enter a positive level.')
+    expect(container.querySelector('[role="alert"]')?.textContent, value).toBe('Enter a price above zero, such as 846.')
   }
   await submit('800')
   expect(container.querySelector('[role="alert"]')?.textContent).toBe('You already have this rule.')

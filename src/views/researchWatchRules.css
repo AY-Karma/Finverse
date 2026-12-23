@@ -37,12 +37,13 @@
 .rd-watch-menu-actions .rd-watch-delete { color: var(--pct-down); }
 .rd-watch-menu-actions button:disabled { opacity: .5; cursor: not-allowed; }
 @keyframes rd-watch-reveal { from { opacity: 0; transform: translateY(-4px); } }
+.rd-watch .rd-watch-status:empty { margin: 0; }
 .rd-watch-status { margin: 8px 0 0; color: var(--ink-subtle); font-size: 13px; }
 
-.rd-watch-form { display: grid; gap: 12px; margin-top: 10px; padding: 14px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.rd-watch-form { scroll-margin: 110px 0 calc(var(--tabbar-h) + 16px); display: grid; gap: 12px; margin-top: 10px; padding: 14px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
 .rd-watch-field { display: grid; gap: 6px; min-width: 0; }
 .rd-watch-field > span:first-child { color: var(--ink-subtle); font-size: 13px; }
-.rd-watch-control { position: relative; display: flex; align-items: center; min-height: 40px; border: 1px solid color-mix(in srgb, var(--ink) 38%, transparent); border-radius: 10px; background: var(--surface-1); color: var(--ink); }
+.rd-watch-control { position: relative; display: flex; align-items: center; min-height: 40px; border: 1px solid color-mix(in srgb, var(--ink) 50%, transparent); border-radius: 10px; background: var(--surface-1); color: var(--ink); }
 .rd-watch-control:focus-within { border-color: var(--primary); outline: 1px solid var(--primary); }
 .rd-watch-control:has([aria-invalid='true']) { border-color: var(--pct-down); outline-color: var(--pct-down); }
 .rd-watch-control :is(select, input) { width: 100%; min-width: 0; height: 100%; min-height: 38px; padding: 0 12px; border: 0; border-radius: inherit; background: transparent; color: inherit; font: 400 14px var(--font-body); font-variant-numeric: tabular-nums; }

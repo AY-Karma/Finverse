@@ -153,6 +153,15 @@ describe('research desk', () => {
     expect(container.querySelector('.rd-dossier h2')?.textContent).toBe('Infosys')
   })
 
+  it('starts a filtered list from its top', async () => {
+    state.positions = [position, { ...position, id: 'two', ticker: 'INFY', name: 'Infosys' }, { ...position, id: 'fund', ticker: 'FUND', name: 'Index Fund', type: 'mutual-fund' }]
+    await render()
+    const list = container.querySelector('.rd-holding-list')!
+    list.scrollTop = 300
+    await click('Stocks')
+    expect(list.scrollTop).toBe(0)
+  })
+
   it('ignores unknown filters in a link and shows the row of an open holding past the first page', async () => {
     state.positions = Array.from({ length: 80 }, (_, index) => ({ ...position, id: String(index), ticker: `HOLD${index}`, name: `Holding ${String(index).padStart(2, '0')}` }))
     window.history.replaceState({}, '', '/app/research?asset=crypto&group=Nowhere&holding=70')
