@@ -91,7 +91,7 @@ describe('overview valuation and visible work', () => {
       expect(mobileLtp.querySelector('.ltp-arrow')?.textContent).toBe('▼')
       expect(mobileLtp.querySelector('.last-trade-move')?.textContent).toBe('−₹5.00')
       expect(container.querySelector('.ledger-mobile-row')?.tagName).toBe('DIV')
-      expect(container.querySelector('.ledger-mobile-row[aria-expanded], .ledger-mobile-detail, .ledger-mobile-chevron')).toBeNull()
+      expect(container.querySelector('.ledger-mobile-row[aria-expanded], .ledger-mobile-detail, .ledger-expand-icon')).toBeNull()
       expect(container.querySelector('.table--ledger .ledger-caret')).toBeNull()
 
       state.store = { ...state.store, settings: { ...state.store.settings, hideValues: true } }
@@ -154,6 +154,9 @@ describe('overview valuation and visible work', () => {
     try {
       await act(async () => root.render(<Overview onGoTo={vi.fn()} onRequestImport={vi.fn()} />))
       const allFund = container.querySelector<HTMLButtonElement>('.table--ledger [aria-label="Show details for Fund 0"]')!
+      // The arrow follows the name, so fund names line up with every other holding's.
+      expect(allFund.previousElementSibling?.textContent).toBe('Fund 0')
+      expect(container.querySelector('.ledger-mobile-list .ledger-expand-icon')?.previousElementSibling?.textContent).toBe('Fund 0')
       expect(allFund).not.toBeNull()
       await act(async () => allFund.click())
       expect(allFund.getAttribute('aria-expanded')).toBe('true')

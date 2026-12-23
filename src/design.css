@@ -1033,30 +1033,28 @@ body {
 }
 
 /* Expandable combined rows */
+.ledger-name { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.ledger-name > :first-child { min-width: 0; }
 .ledger-caret {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  margin-right: 8px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: 6px;
   background: none;
-  color: var(--ink-subtle);
+  color: inherit;
   cursor: pointer;
-  font-size: 12px;
-  line-height: 1;
-  vertical-align: baseline;
-  transition: transform 0.14s ease, color 0.14s ease;
 }
-.ledger-caret:not(.ledger-caret--open) {
-  transform: rotate(-90deg);
-}
-.ledger-caret--open {
-  color: var(--ink);
-}
+/* A larger target than the arrow itself. */
+.ledger-caret::after { content: ''; position: absolute; inset: -12px; }
+.ledger-expand-icon { flex: none; width: 16px; height: 16px; color: var(--ink-subtle); transition: transform .16s ease, color .16s ease; }
+:is(.ledger-caret, .ledger-mobile-row)[aria-expanded='true'] .ledger-expand-icon { color: var(--ink); transform: rotate(180deg); }
+@media (hover: hover) { .ledger-caret:hover .ledger-expand-icon { color: var(--ink); } }
+@media (prefers-reduced-motion: reduce) { .ledger-expand-icon { transition: none; } }
 .trow--open > td {
   background: var(--surface-2);
 }
@@ -1157,20 +1155,10 @@ body {
   padding-inline: 9px;
   color: var(--ink);
 }
-.table--ledger td.sym:has(> .ledger-caret:not(:disabled)) {
-  padding-inline: 33px;
-}
 .ledger-symbol-name {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.table--ledger td.sym > .ledger-caret {
-  position: absolute;
-  left: 9px;
-  top: 50%;
-  translate: 0 -50%;
-  margin-right: 0;
 }
 
 /* ============ Segmented switch ============
@@ -2496,7 +2484,7 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
   .ledger-mobile-row[aria-expanded='true'] { background: var(--surface-2); }
   .ledger-mobile-row:focus-visible { outline: 2px solid var(--primary-focus); outline-offset: -2px; }
   .ledger-mobile-primary { display: grid; min-width: 0; gap: 2px; }
-  .ledger-mobile-primary--right { position: relative; padding-right: 14px; text-align: right; }
+  .ledger-mobile-primary--right { text-align: right; }
   .ledger-mobile-name,
   .ledger-mobile-value {
     overflow: hidden;
@@ -2518,8 +2506,6 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
   }
   .ledger-mobile-secondary.up { color: var(--semantic-success); }
   .ledger-mobile-secondary.down { color: var(--semantic-danger); }
-  .ledger-mobile-chevron { position: absolute; right: 0; bottom: 0; width: 7px; color: var(--ink-subtle); }
-  .ledger-mobile-row[aria-expanded='true'] .ledger-mobile-chevron { transform: rotate(180deg); }
   .ledger-mobile-detail {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
