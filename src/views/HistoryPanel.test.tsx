@@ -206,11 +206,11 @@ describe('Price history', () => {
     expect(container.querySelector('.history-extent')).toBeNull()
   })
 
-  it('describes levels far outside the range instead of flattening the price line', async () => {
+  it('leaves out levels far outside the range instead of flattening the price line', async () => {
     history.mockResolvedValue([{ date: '2026-09-21', close: 100 }, { date: '2026-09-22', close: 120 }])
     await renderPanel(defaultPosition)
     await act(async () => { root.render(<HistoryPanel position={defaultPosition} watchLevels={[{ value: 115, label: 'Alert below' }, { value: 400, label: 'Alert above' }]} />) })
     expect(chart.props?.referenceLines?.map((line) => line.value)).toEqual([100, 115])
-    expect(container.textContent).toContain('Your alert at ₹400.00 is above this chart.')
+    expect(container.textContent).not.toMatch(/₹400|this chart/)
   })
 })

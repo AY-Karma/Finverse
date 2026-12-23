@@ -29,13 +29,10 @@ const FULL_RANGE_SHARE = 0.85
 
 interface HistoryLevel { value: number; label: string; color?: string }
 
-/** Levels far from the traded range would flatten the price line, so they are described under the chart instead. */
-function splitLevels(levels: HistoryLevel[], low: number, high: number) {
+/** Levels far from the traded range would flatten the price line, so they are left out. */
+function levelsInView(levels: HistoryLevel[], low: number, high: number) {
   const margin = Math.max((high - low) * 0.5, high * 0.05)
-  return {
-    drawn: levels.filter(({ value }) => value >= low - margin && value <= high + margin),
-    outside: levels.filter(({ value }) => value < low - margin || value > high + margin),
-  }
+  return levels.filter(({ value }) => value >= low - margin && value <= high + margin)
 }
 
 type HistoryChartRow = {
@@ -176,9 +173,9 @@ export function HistoryPanel({ position, active = true, watchLevels = [] }: { po
       ...(Number.isFinite(holding.buyPrice) && holding.buyPrice > 0 ? [{ value: holding.buyPrice, color: COST_LINE_COLOR, label: 'Avg cost' }] : []),
       ...watchLevels.filter((level) => Number.isFinite(level.value)),
     ]
-    return summary ? splitLevels(all, summary.low, summary.high) : { drawn: [], outside: [] }
+    return summary ? levelsInView(all, summary.low, summary.high) : []
   }, [holding.buyPrice, watchLevels, summary])
-  const references = useMemo(() => levels.drawn.map((level) => ({ ...level, color: level.color ?? WATCH_LINE_COLOR })), [levels])
+  const references = useMemo(() => levels.map((level) => ({ ...level, color: level.color ?? WATCH_LINE_COLOR })), [levels])
 
   const noun = isMf ? 'NAV' : 'price'
   const sourceLabel = isMf ? 'NAV from mfapi.in' : `${usedLabel.endsWith('.BO') ? 'BSE' : 'NSE'} daily close via Yahoo`
@@ -231,7 +228,6 @@ export function HistoryPanel({ position, active = true, watchLevels = [] }: { po
                 <span className="history-extent-track" aria-hidden="true"><i style={{ left: `${summary.position}%` }} /></span>
                 <div><dt>{rangeName ? `${rangeName}high` : 'High'}</dt><dd>{formatPrice(summary.high)}</dd></div>
               </dl>}
-              {levels.outside.map((level) => <p className="history-note" key={`${level.label}-${level.value}`}>{level.label === 'Avg cost' ? 'Your average cost of' : 'Your alert at'} {formatPrice(level.value)} is {level.value > summary.high ? 'above' : 'below'} this chart.</p>)}
               <p className="history-note">{sourceLabel} · to {DATE_FORMAT.format(summary.last.at)}</p>
             </>}
             {error && <div className="history-error" role="alert"><p>{error}</p>{!listingUnconfirmed && <button type="button" className="btn btn--secondary btn--small" onClick={() => setRetryAttempt((attempt) => attempt + 1)}>Retry</button>}</div>}

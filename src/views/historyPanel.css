@@ -38,7 +38,6 @@
 .history-extent-track { position: relative; flex: 1; min-width: 40px; height: 4px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 14%, transparent); }
 .history-extent-track i { position: absolute; top: 50%; width: 10px; height: 10px; border-radius: 50%; background: var(--chart-portfolio); box-shadow: 0 0 0 3px var(--surface-1); transform: translate(-50%, -50%); }
 .history-note { margin: 10px 0 0; color: var(--ink-subtle); font-size: 12px; line-height: 1.5; }
-.history-note + .history-note { margin-top: 2px; }
 
 .history-panel :is(.history-error, .history-empty) { display: grid; place-content: center; justify-items: center; gap: 12px; min-height: var(--history-plot); margin: 0; padding: 0 16px; color: var(--ink-subtle); font-size: 14px; line-height: 1.6; text-align: center; }
 .history-error p { max-width: 44ch; margin: 0; overflow-wrap: anywhere; }
