@@ -38,7 +38,7 @@ describe('recap story sequence', () => {
     const stories = buildRecapStories(snapshot([folio(positions)]), histories, weekly, '2026-11-07')
     expect(stories.map((story) => story.kind)).toEqual(['session', 'map', 'weekly-sectors'])
     expect(stories[0].insight).toMatchObject({ kind: 'session', date: '2026-11-04', change: 20, covered: 3, total: 3 })
-    expect(stories[2].weekly).toMatchObject({ kind: 'sectors', net: 21, sectors: [{ label: 'Technology', change: 32 }, { label: 'Consumer goods', change: -11 }] })
+    expect(stories[2].weekly).toMatchObject({ net: 21, sectors: [{ label: 'Technology', change: 32 }, { label: 'Consumer goods', change: -11 }] })
   })
 
   it('ranks period price percentages rather than money or current profit and charts actual period closes', () => {
@@ -58,11 +58,11 @@ describe('recap story sequence', () => {
       from: monthly.from, through: monthly.through, baseline: session('2026-09-30', 40), sessions: [session('2026-10-01', 38), session('2026-10-31', 30)],
       vixBaseline: { date: '2026-09-30', close: 20 }, vix: [{ date: '2026-10-01', close: 19 }, { date: '2026-10-31', close: 17 }], vixYear: { low: 10, high: 30 },
     }
-    const stories = buildRecapStories(snapshot([folio([position('PRIVATE')])]), {}, monthly, '2026-11-07', true, [], { positioning })
+    const stories = buildRecapStories(snapshot([folio([position('PRIVATE')])]), {}, monthly, '2026-11-07', true, { positioning })
     expect(stories.map((story) => story.kind)).toEqual(['positioning'])
     expect(JSON.stringify(stories)).not.toContain('PRIVATE')
     expect(stories[0].title).toBe('FIIs leaned short as fear eased')
-    expect(buildRecapStories(snapshot([folio([position('AAA')])]), {}, monthly, '2026-11-07', false, [], { positioning }).at(-1)?.kind).toBe('positioning')
+    expect(buildRecapStories(snapshot([folio([position('AAA')])]), {}, monthly, '2026-11-07', false, { positioning }).at(-1)?.kind).toBe('positioning')
   })
 
 })

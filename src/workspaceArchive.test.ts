@@ -41,14 +41,22 @@ describe('workspace archives', () => {
     expect(() => parseWorkspaceArchive(JSON.stringify({ ...saved, monitor: { ...saved.monitor, rules: [{ ...watched, security: { ...security, symbol: 'https://x' } }] } }))).toThrow()
   })
 
-  it('retains IPO deadline watches through backup and restore and rejects unsafe sources', async () => {
-    const watch = { id: 'xflot:example', name: 'Example', openDate: '2026-11-01', closeDate: '2026-11-05', sourceUrl: 'https://www.xflot.com/ipo/example' }
-    const saved = createWorkspaceArchive(folios, settings, snapshots, { ...monitor, ipoWatches: [watch] })
-    const parsed = parseWorkspaceArchive(JSON.stringify(saved))
-    expect(parsed.archive.monitor.ipoWatches).toEqual([watch])
+  it('restores backups that still hold IPO reminders, without the retired reminders', async () => {
+    const watch = { id: 'nse:EXAMPLE', name: 'Example', openDate: '2026-11-01', closeDate: '2026-11-05', sourceUrl: 'https://www.nseindia.com/market-data' }
+    const saved = archive()
+    const parsed = parseWorkspaceArchive(JSON.stringify({ ...saved, monitor: { ...saved.monitor, ipoWatches: [watch] } }))
+    expect(parsed.archive.monitor).toEqual(saved.monitor)
     await restoreWorkspaceArchive(parsed.archive, captureWorkspaceRecords())
-    expect(JSON.parse(localStorage.getItem('finverse:monitor:v1')!).ipoWatches).toEqual([watch])
-    expect(() => parseWorkspaceArchive(JSON.stringify({ ...saved, monitor: { ...monitor, ipoWatches: [{ ...watch, sourceUrl: 'javascript:alert(1)' }] } }))).toThrow('IPO watch')
+    const stored = JSON.parse(localStorage.getItem('finverse:monitor:v1')!)
+    expect(stored).not.toHaveProperty('ipoWatches')
+    expect(stored.rules).toHaveLength(1)
+  })
+
+  it('restores backups that still hold company follows, keeping followed days', () => {
+    const saved = archive()
+    const follows = { companies: [{ identity: 'NSE:TCS', name: 'TCS', since: 1000 }], days: ['2026-11-25'], dismissed: [] }
+    const parsed = parseWorkspaceArchive(JSON.stringify({ ...saved, monitor: { ...saved.monitor, follows } }))
+    expect(parsed.archive.monitor.follows).toEqual({ days: ['2026-11-25'], dismissed: [] })
   })
 
   it('round-trips saved news, reading preferences and timed snoozes in the existing Monitor record', async () => {

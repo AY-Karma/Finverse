@@ -55,7 +55,7 @@ export interface MarketStoryRow {
 
 export interface MarketStory {
   id: string
-  kind: 'bridge' | 'driver' | 'session' | 'weekly-sectors' | 'weekly-events' | 'month' | 'sectors' | 'market' | 'updates' | 'winners' | 'laggards' | 'positioning' | 'mood' | 'exposure' | HoldingStoryContent['kind']
+  kind: 'bridge' | 'driver' | 'session' | 'weekly-sectors' | 'month' | 'sectors' | 'market' | 'updates' | 'winners' | 'laggards' | 'positioning' | 'mood' | 'exposure' | HoldingStoryContent['kind']
   eyebrow: string
   title: string
   metric: string
@@ -65,7 +65,7 @@ export interface MarketStory {
   rows: MarketStoryRow[]
   note: string
   actionLabel: string
-  target: 'overview' | 'insights' | 'holdings'
+  target: 'overview' | 'insights'
   from?: string
   through?: string
   marketChart?: { date: string; close: number }[]

@@ -27,7 +27,7 @@ export function Sidebar({ items, view, navigate, onReselect, preload, openHoldin
   navigate: (view: View, anchor?: string) => void
   /** The open screen was picked again. */
   onReselect: () => void
-  preload: (view: View, externalEnabled: boolean) => void
+  preload: (view: View) => void
   openHolding: (id: string) => void
   highlightsEntry: ReactNode
   children: ReactNode
@@ -80,9 +80,9 @@ export function Sidebar({ items, view, navigate, onReselect, preload, openHoldin
               aria-current={view === item.id ? 'page' : undefined}
               aria-label={item.label}
               title={collapsed ? item.label : undefined}
-              onPointerEnter={() => preload(item.id, settings.allowExternalData)}
-              onFocus={() => preload(item.id, settings.allowExternalData)}
-              onTouchStart={() => preload(item.id, settings.allowExternalData)}
+              onPointerEnter={() => preload(item.id)}
+              onFocus={() => preload(item.id)}
+              onTouchStart={() => preload(item.id)}
               onClick={() => open(item.id)}
             >
               <span className="nav-item-icon"><ActionIcon name={item.id} /></span>

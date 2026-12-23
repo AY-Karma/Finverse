@@ -12,16 +12,14 @@ import { ActionIcon } from './views/ActionIcon'
 import { MarketStoriesEntry } from './views/MarketStoriesEntry'
 import { Sidebar } from './views/Sidebar'
 import { NotFound } from './NotFound'
-import { loadIpos } from './ipos'
 import { installSheetDismiss } from './sheetDismiss'
 import { installTouchTitles } from './touchTitles'
 
 
 const PortfolioImportDialog = lazy(() => import('./views/PortfolioImportDialog').then((module) => ({ default: module.PortfolioImportDialog })))
 
-function preloadView(view: View, externalEnabled: boolean) {
+function preloadView(view: View) {
   void loadView(view).catch(() => { /* Navigation retries a failed preload. */ })
-  if (view === 'holdings' && externalEnabled) void loadIpos().catch(() => {})
 }
 
 const NAV: { id: View; label: string }[] = [
@@ -90,7 +88,7 @@ export default function App({ initialView }: { initialView: View }) {
     setNotFound(false)
     rememberScroll(!anchor)
     setView(nextView)
-    // An already-open screen reacts to its anchor (for example a Monitor calendar tab).
+    // An already-open screen reacts to its anchor (for example Monitor's reminders).
     if (anchor) window.setTimeout(() => window.dispatchEvent(new CustomEvent(NAVIGATE_ANCHOR_EVENT, { detail: anchor })))
   }, [])
 

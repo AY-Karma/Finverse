@@ -11,7 +11,6 @@ import { buildPeriodInsights } from './periodStoryInsights'
 import type { StoryEdition } from './recapSchedule'
 import { compareStatements } from './statementChanges'
 import { formatPercent } from './valuation'
-import type { MarketEvent } from './marketEvents'
 import { buildWeeklyStories } from './weeklyStories'
 
 const tone = (value: number) => value > 0 ? 'positive' as const : value < 0 ? 'negative' as const : 'neutral' as const
@@ -108,7 +107,7 @@ export function buildPortfolioStories(snapshot: InvestmentSnapshot, histories: H
 }
 
 /** Completed-period insights use historical prices and recorded statement changes. */
-export function buildRecapStories(snapshot: InvestmentSnapshot, histories: HoldingPriceHistories, edition: StoryEdition, today: string, hideValues = false, events: MarketEvent[] = [], extras: StoryExtras = {}): MarketStory[] {
+export function buildRecapStories(snapshot: InvestmentSnapshot, histories: HoldingPriceHistories, edition: StoryEdition, today: string, hideValues = false, extras: StoryExtras = {}): MarketStory[] {
   if (!holdingMovePeriod('custom', edition.from, edition.through) || edition.through > today) return []
   const market = marketStories(snapshot, histories, edition, today, extras, true)
   if (hideValues) return market
@@ -116,7 +115,7 @@ export function buildRecapStories(snapshot: InvestmentSnapshot, histories: Holdi
   const insights = buildPeriodInsights(snapshot, histories, edition)
   // Weekly keeps its own session and sector pages; Monthly owns the performer pages.
   const { versus, map, calendar, turnaround } = buildHoldingStories(snapshot, histories, edition, extras.benchmarks)
-  if (edition.id === 'weekly') return [...insights.slice(0, 1), ...present([versus, map]), ...buildWeeklyStories(snapshot, histories, edition, events), ...market]
+  if (edition.id === 'weekly') return [...insights.slice(0, 1), ...present([versus, map]), ...buildWeeklyStories(snapshot, histories, edition), ...market]
   const calculated = calculateHoldingMarketMoves(snapshot.positions, {}, histories, edition.from, edition.through)
   const moves = calculated.rows.filter((row) => row.through >= edition.from)
   const updates = folioUpdates(snapshot, edition)

@@ -13,7 +13,7 @@ const SHOTS = {
   overview: { src: overviewShot, width: 2880, height: 1888, alt: 'Overview with today’s move, two market indices, a portfolio performance chart and market mood' },
   comparison: { src: comparisonShot, width: 1568, height: 1298, alt: 'Market comparison: a sample portfolio 4.9 points ahead of NIFTY 50 over one year' },
   exposure: { src: exposureShot, width: 1328, height: 966, alt: 'Exposure mix by sector, with weights and values and a switch to market cap' },
-  monitor: { src: monitorShot, width: 1308, height: 1990, alt: 'Monitor with market news and the economic calendar' },
+  monitor: { src: monitorShot, width: 1308, height: 1982, alt: 'Monitor with market news and the economic calendar' },
   settings: { src: settingsShot, width: 1520, height: 1128, alt: 'Settings with the imported portfolio, listing and scheme review, and recurring SIPs' },
   highlights: { src: highlightsShot, width: 1170, height: 2532, alt: 'Portfolio highlights on a phone: your holdings gained more than NIFTY 50 this month' },
 } satisfies Record<string, Shot>
@@ -33,8 +33,8 @@ const FEATURES: { id: string; kicker: string; title: string; body: string; point
   },
   {
     id: 'monitor', kicker: 'Monitor', title: 'The news and dates that move your holdings.',
-    body: 'Market headlines, NSE IPOs, an economic calendar and company updates, in one place, plus watch rules that flag when a price crosses your line.',
-    points: ['RBI, GDP, CPI and FOMC dates', 'Open, upcoming and recent IPOs', 'Price and daily-move watch rules'],
+    body: 'Market headlines and an economic calendar in one place, plus watch rules that flag when a price crosses your line.',
+    points: ['RBI, GDP, CPI and FOMC dates', 'Reminders for the dates you choose', 'Price and daily-move watch rules'],
     shot: SHOTS.monitor, tall: true,
   },
   {

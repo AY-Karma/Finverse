@@ -3,7 +3,6 @@ import { hasSupportedValuationCurrency, quoteKey, signedPercent } from './valuat
 import { workspaceWritesBlocked } from './workspaceStorage'
 import { setItemOverPriceHistory } from './priceHistoryCache'
 import { parseMonitorReadingState, type MonitorReadingState } from './monitorReading'
-import { isIpoDate, isIpoSourceUrl } from './ipoProtocol'
 import { parseWatchSecurity, watchSecurityKey, type WatchSecurity } from './watchSecurity'
 import { MAX_SIP_PLANS, parseSipPlan, type SipPlan } from './sipPlans'
 import { parseMonitorFollows, type MonitorFollows } from './monitorFollows'
@@ -50,9 +49,8 @@ export interface MonitorEvent {
   reminder: boolean
   unresolved?: boolean
 }
-export interface MonitorIpoWatch { id: string; name: string; openDate: string | null; closeDate: string; sourceUrl: string }
 /** Saved follow-ups for this workspace. SIP plans live here so backup, restore and multi-tab safeguards cover them too. */
-export interface MonitorState { rules: MonitorRule[]; events: MonitorEvent[]; alerts: MonitorAlert[]; reading?: MonitorReadingState; ipoWatches?: MonitorIpoWatch[]; sipPlans?: SipPlan[]; follows?: MonitorFollows }
+export interface MonitorState { rules: MonitorRule[]; events: MonitorEvent[]; alerts: MonitorAlert[]; reading?: MonitorReadingState; sipPlans?: SipPlan[]; follows?: MonitorFollows }
 
 export const MONITOR_STORAGE_KEY = 'finverse:monitor:v1'
 /** Dispatched in this tab after Monitor state is saved. */
@@ -70,18 +68,6 @@ const hasOwn = (object: object, key: PropertyKey): boolean => Object.prototype.h
 
 export function validReminderDate(value: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(`${value}T12:00:00Z`)) && new Date(`${value}T12:00:00Z`).toISOString().slice(0, 10) === value
-}
-
-export function parseIpoWatch(value: unknown): MonitorIpoWatch | null {
-  if (!record(value) || typeof value.id !== 'string' || !value.id.trim() || value.id.length > 200
-    || typeof value.name !== 'string' || !value.name.trim() || value.name.length > 200
-    || !isIpoDate(value.closeDate) || value.openDate !== null && !isIpoDate(value.openDate)
-    || typeof value.openDate === 'string' && value.openDate > value.closeDate || !isIpoSourceUrl(value.sourceUrl)) return null
-  return { id: value.id.trim(), name: value.name.trim(), openDate: value.openDate as string | null, closeDate: value.closeDate, sourceUrl: value.sourceUrl }
-}
-
-export function ipoWatchDue(watch: MonitorIpoWatch, now: number): boolean {
-  return watch.closeDate === new Date(now + 19_800_000).toISOString().slice(0, 10)
 }
 
 export function holdingIdentity(position: Position): string {
@@ -127,16 +113,12 @@ export function sanitizeMonitorState(value: unknown): MonitorState {
   if (value.reading !== undefined) {
     try { reading = parseMonitorReadingState(value.reading) } catch { /* Keep valid rules and alerts when reading preferences are malformed. */ }
   }
-  const ipoWatches = unique((Array.isArray(value.ipoWatches) ? value.ipoWatches.slice(0, MAX_ITEMS) : []).flatMap((item) => {
-    const watch = parseIpoWatch(item)
-    return watch ? [watch] : []
-  }))
   const sipPlans = unique((Array.isArray(value.sipPlans) ? value.sipPlans.slice(0, MAX_SIP_PLANS) : []).flatMap((item) => {
     const plan = parseSipPlan(item)
     return plan ? [plan] : []
   }))
   const follows = value.follows === undefined ? null : parseMonitorFollows(value.follows)
-  return { rules: unique(rules), events: unique(events), alerts: unique(alerts), ...(reading ? { reading } : {}), ...(ipoWatches.length ? { ipoWatches } : {}), ...(sipPlans.length ? { sipPlans } : {}), ...(follows ? { follows } : {}) }
+  return { rules: unique(rules), events: unique(events), alerts: unique(alerts), ...(reading ? { reading } : {}), ...(sipPlans.length ? { sipPlans } : {}), ...(follows ? { follows } : {}) }
 }
 
 export function loadMonitorState(): { state: MonitorState; error: string } {

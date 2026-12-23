@@ -13,7 +13,7 @@ import { WatchSecurityPicker, type WatchTarget } from './WatchSecurityPicker'
 
 type PanelProps = { controller: MonitorController }
 export type RuleRequest = { holdingId: string; revision: number }
-export type ReminderRequest = { holdingId?: string; title?: string; date?: string; revision: number }
+export type ReminderRequest = { holdingId?: string; revision: number }
 
 const conditions: Record<RuleCondition, string> = {
   price_above: 'Price above',
@@ -46,8 +46,8 @@ export function ReminderAction({ controller, onAdded, request }: PanelProps & { 
     if (!request || controller.hideValues || workspaceReadOnly || remaining <= 0) return
     if (request.holdingId && !controller.positions.some((position) => position.id === request.holdingId)) return
     setHoldingId(request.holdingId ?? '')
-    setTitle(request.title?.slice(0, 160) ?? '')
-    setDate(request.date && validReminderDate(request.date) && request.date >= today() ? request.date : today())
+    setTitle('')
+    setDate(today())
     setError('')
     if (!dialog.current?.open) dialog.current?.showModal()
   }, [request?.revision])

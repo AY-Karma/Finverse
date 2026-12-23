@@ -10,13 +10,11 @@ import { MarketStoriesEntry } from './MarketStoriesEntry'
 import { PersonalStoryVisual } from './PersonalStoryVisual'
 import type { Position } from '../types'
 import type { MarketBriefingStory } from '../marketBriefing'
-import type { MarketEventsFeed } from '../marketEvents'
 
-const state = vi.hoisted(() => ({ store: {} as Record<string, unknown>, history: vi.fn(), benchmarkHistory: vi.fn(), briefing: vi.fn(), events: vi.fn(), eventsRefresh: vi.fn(), eventFeed: { events: [], issues: [], fetchedAt: 0 } as MarketEventsFeed }))
+const state = vi.hoisted(() => ({ store: {} as Record<string, unknown>, history: vi.fn(), benchmarkHistory: vi.fn(), briefing: vi.fn() }))
 vi.mock('../useStore', () => ({ useStore: () => state.store }))
 vi.mock('../marketData', () => ({ BENCHMARKS: [{ id: 'nifty-50', label: 'NIFTY 50', symbol: '^NSEI' }, { id: 'sensex', label: 'Sensex', symbol: '^BSESN' }, { id: 'nifty-bank', label: 'NIFTY Bank', symbol: '^NSEBANK' }, { id: 'nifty-next-50', label: 'NIFTY Next 50', symbol: '^NSMIDCP' }, { id: 'nifty-midcap-50', label: 'NIFTY Midcap 50', symbol: '^NSEMDCP50' }], marketData: { history: state.history, benchmarkHistory: state.benchmarkHistory } }))
 vi.mock('../marketBriefing', async (importOriginal) => ({ ...await importOriginal<typeof import('../marketBriefing')>(), loadMarketBriefing: state.briefing }))
-vi.mock('../useMarketEvents', () => ({ useMarketEvents: state.events }))
 vi.mock('../useMarketMood', () => ({ useMarketMood: () => ({ mood: null, loading: false, failed: false, retry: () => {} }) }))
 vi.mock('../usePeriodPositioning', () => ({ usePeriodPositioning: () => ({ data: undefined, failed: false, ready: true, retry: () => {} }) }))
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
@@ -50,9 +48,6 @@ beforeEach(() => {
   state.history.mockResolvedValue([])
   state.benchmarkHistory.mockResolvedValue([])
   state.briefing.mockResolvedValue({ items: [], issues: [] })
-  state.eventFeed = { events: [], issues: [], fetchedAt: 0 }
-  const emptyEvents = state.eventFeed
-  state.events.mockImplementation((_positions: Position[], allowed: boolean, masked: boolean) => ({ feed: allowed && !masked ? state.eventFeed : emptyEvents, loading: false, ready: true, refresh: state.eventsRefresh }))
   container = document.createElement('div')
   document.body.append(container)
   root = createRoot(container)
@@ -106,7 +101,6 @@ describe('market highlights viewer', () => {
     expect(container.querySelector('.stories-entry')).toBeNull()
     expect(state.history).not.toHaveBeenCalled()
     expect(state.briefing).not.toHaveBeenCalled()
-    expect(state.events.mock.calls.every(([, allowed]) => !allowed)).toBe(true)
 
     state.store.positions = positions
     await act(async () => root.render(entry()))
@@ -169,7 +163,6 @@ describe('market highlights viewer', () => {
     expect(state.briefing).toHaveBeenCalledTimes(2)
     expect(state.briefing).toHaveBeenCalledWith(expect.objectContaining({ cadence: 'weekly', from: '2026-10-26', through: '2026-10-30' }))
     expect(state.briefing).toHaveBeenCalledWith(expect.objectContaining({ cadence: 'monthly', from: '2026-10-01', through: '2026-10-31' }))
-    expect(state.events).toHaveBeenCalledWith(expect.any(Array), true, false)
     const requests = state.history.mock.calls.length
     await click('Open your portfolio and market highlights')
     expect(container.querySelector('.story-content h2')?.textContent).toBe(bridgeTitle)
@@ -196,7 +189,6 @@ describe('market highlights viewer', () => {
     expect(state.history).not.toHaveBeenCalled()
     expect(state.benchmarkHistory).not.toHaveBeenCalled()
     expect(state.briefing).not.toHaveBeenCalled()
-    expect(state.events.mock.calls.every(([, allowed, masked]) => !allowed || masked)).toBe(true)
     await click('Open your portfolio and market highlights')
     await act(async () => vi.dynamicImportSettled())
     expect(state.briefing).toHaveBeenCalledTimes(newsRequests)

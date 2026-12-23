@@ -59,8 +59,6 @@ describe('mobile watch rule actions', () => {
   })
 
   it('closes a private rule form and blocks editing when masking is enabled', async () => {
-    // Reminders are added from the Company updates tab of the calendar card.
-    sessionStorage.setItem('finverse:monitor-calendar-tab', 'company')
     await renderMonitor()
     const edit = [...container.querySelectorAll<HTMLButtonElement>('.mp-rule-menu button')].find(button => button.textContent === 'Edit')!
     await act(async () => edit.click())
@@ -74,7 +72,6 @@ describe('mobile watch rule actions', () => {
     const actions = [...container.querySelectorAll<HTMLButtonElement>('button')].filter(button => button.textContent === '+ New rule' || button.getAttribute('aria-label') === 'Add reminder')
     expect(actions).toHaveLength(2)
     expect(actions.every(button => button.disabled)).toBe(true)
-    sessionStorage.clear()
   })
 
   async function openAfterTouchBlur() {
