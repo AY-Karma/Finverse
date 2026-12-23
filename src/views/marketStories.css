@@ -37,8 +37,6 @@
 .story-progress button > span { display: block; height: 2px; position: relative; background: var(--story-accent); border-radius: 2px; }
 .story-header { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; flex-shrink: 0; padding: 4px 16px 6px 28px; }
 .story-editions { justify-self: start; }
-/* The track sits a little left so its rounded end lines up with the text below. */
-.story-editions.seg { margin-left: -4px; }
 /* One edition is a title, not a choice. */
 .story-editions:not(.seg) ~ .story-period { margin-top: 0; }
 .story-editions:not(.seg) button { padding: 0; border: 0; background: transparent; color: var(--ink); font: 600 17px/36px var(--font-body); letter-spacing: -.01em; cursor: default; }

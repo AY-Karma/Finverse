@@ -51,7 +51,22 @@ it('shows the total and its move', async () => {
   await render()
   expect(query('.sidebar-portfolio strong')?.textContent).toBe('₹2,980')
   expect(query('.sidebar-move b')?.textContent).toContain('−₹20.00')
-  expect(query('.sidebar-market')?.textContent).toBe('Market open')
+  expect(query('.sidebar-market')?.title).toBe('Market open')
+  expect(query('.sidebar-market .sr-only')?.textContent).toBe('Market open')
+  expect(query('.sidebar-portfolio .sidebar-caption')).toBeNull()
+})
+
+it('names the day of the last move when it was not today', async () => {
+  hold({ A: 1 })
+  await render()
+  expect(query('.sidebar-move span')?.textContent).toBe('today')
+  state.snapshot = { ...state.snapshot, dailyChangeDate: new Date(Date.now() + 19_800_000 - 30 * 86_400_000).toISOString().slice(0, 10) }
+  await render()
+  expect(query('.sidebar-move span')?.textContent).toMatch(/^\d{1,2} \w+$/)
+  const past = new Date(Date.now() + 19_800_000 - 3 * 86_400_000)
+  state.snapshot = { ...state.snapshot, dailyChangeDate: past.toISOString().slice(0, 10) }
+  await render()
+  expect(query('.sidebar-move span')?.textContent).toBe(past.toLocaleDateString('en-IN', { weekday: 'short', timeZone: 'UTC' }))
 })
 
 it('lists the holdings closest to a 1-year high or low and opens the one picked', async () => {

@@ -36,3 +36,16 @@ it('keeps the official schedule and says so when global releases are unavailable
   expect(container.querySelector('.mc-note')?.textContent).toContain('Global releases are unavailable')
   expect(container.textContent).toContain('India GDP, Q2 FY 2026-27')
 })
+
+it('shows the nearest dates first and the rest on request', async () => {
+  const events = Array.from({ length: 8 }, (_, day) => ({ id: `e${day}`, title: `Release ${day}`, region: 'US', at: `2026-11-${22 + day}T13:30:00.000Z`, allDay: false, source: 'Forex Factory', sourceUrl: 'https://www.forexfactory.com/calendar' }))
+  await render(async () => Response.json({ events }))
+  const shown = () => container.querySelectorAll('.mc-list[data-all] .mc-group, .mc-group:not([data-later])').length
+  const near = shown()
+  const toggle = container.querySelector<HTMLButtonElement>('.mp-show-more')!
+  expect(toggle.textContent).toBe('Show later dates')
+  await act(async () => toggle.click())
+  expect(shown()).toBeGreaterThan(near)
+  await act(async () => toggle.click())
+  expect(shown()).toBe(near)
+})

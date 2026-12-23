@@ -36,4 +36,17 @@ describe('fixed static index strip', () => {
     expect(container.querySelectorAll('.ticker-item')[1].getAttribute('title')).toContain('As of 6 Nov, 11:30 am IST')
     expect(state.hook).toHaveBeenCalledWith(true, undefined)
   })
+
+  it('keeps every index to a label, a value and one detail, whatever its state', async () => {
+    const pieces = () => [...container.querySelectorAll('.ticker-item')].map((item) => [item.children.length, item.querySelector('.ticker-quote')!.children.length])
+    snapshot.quotes['^NSEBANK'] = { price: 58_800, change: 315, pct: 0.54, at: Date.now() - 60 * 60_000 }
+    snapshot.unavailable = ['^NSEI']
+    await render()
+    // A note joins the label: a line of its own would push one cell out of step with the others.
+    expect([...container.querySelectorAll('.ticker-sym')].map((label) => label.textContent)).toEqual(['Bank Nifty Delayed', 'NIFTY 50 Saved'])
+    expect(pieces()).toEqual([[2, 2], [2, 2]])
+    snapshot.quotes = {}
+    await render()
+    expect(pieces()).toEqual([[2, 2], [2, 2]])
+  })
 })

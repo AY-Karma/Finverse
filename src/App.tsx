@@ -2,6 +2,7 @@ import { Activity, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useR
 import { loadedView, loadView } from './viewModules'
 import { preloadViewsWhenIdle } from './preloadViews'
 import { NAVIGATE_ANCHOR_EVENT } from './views/MonitorCalendar'
+import { RESEARCH_RESELECT_EVENT } from './views/useResearchNavigation'
 import type { Position } from './types'
 import type { View } from './useStore'
 import { IdleWhenHidden, useStore } from './useStore'
@@ -124,6 +125,12 @@ export default function App({ initialView }: { initialView: View }) {
     navigate('research')
   }
 
+  // Tapping the open tab goes one level up first, like a phone app: an open holding returns to the list.
+  const reselect = () => {
+    if (view === 'research' && !window.dispatchEvent(new CustomEvent(RESEARCH_RESELECT_EVENT, { cancelable: true }))) return
+    scrollToTop()
+  }
+
   const openPortfolioImport = (accountId?: string) => {
     setImportAccountId(accountId)
     setImportVisited(true)
@@ -198,7 +205,7 @@ export default function App({ initialView }: { initialView: View }) {
   </div>
 
   return (
-    <MarketStoriesEntry navigate={navigate}>{(highlightsEntry) => <Sidebar items={NAV} view={view} navigate={navigate} onReselect={scrollToTop} preload={preloadView} openHolding={openHolding} highlightsEntry={highlightsEntry}>
+    <MarketStoriesEntry navigate={navigate}>{(highlightsEntry) => <Sidebar items={NAV} view={view} navigate={navigate} onReselect={reselect} preload={preloadView} openHolding={openHolding} highlightsEntry={highlightsEntry}>
       <main className="main" id="main-content" tabIndex={-1}>
         {researchReturn && view !== 'research' && <button className="btn btn--ghost btn--small" type="button" onClick={() => navigate('research')}><ActionIcon name="research" />Back to Research</button>}
         {NAV.filter((item) => item.id !== 'settings' && visitedViews.has(item.id)).map((item) => (

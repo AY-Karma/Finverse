@@ -24,7 +24,7 @@
 | --- | --- |
 | **Overview** | Today's session move, NIFTY 50 and Bank Nifty, the holdings ledger (10 per page, equity and fund scopes), portfolio performance and market mood. |
 | **Insights** | Value, invested and unrealised P&L; your holdings against NIFTY 50 or another Indian or global index; portfolio risk checks (drop from peak, yearly swings, time below peak and down sessions), sector and market-cap exposure and latest price movers. |
-| **Monitor** | Market news, an economic calendar (RBI, MoSPI, FOMC and high-impact global releases), price watch rules and your own reminders. Watch rules and due reminders alert you in the Overview bell. |
+| **Monitor** | What needs a look first: price watch rules (triggered ones on top) and your own reminders, then an economic calendar (RBI, MoSPI, FOMC and high-impact global releases) and market news you can filter to your holdings. Watch rules and due reminders alert you in the Overview bell. |
 | **Research** | Links and history for a selected holding. |
 | **Highlights** | Portfolio, weekly and monthly recaps as short stories, sized for a phone. |
 | **Settings** | Imports and their review, instrument listings, mutual-fund schemes, recurring SIPs, appearance (Dark, Default, Light), Overview indices, backup and restore. |

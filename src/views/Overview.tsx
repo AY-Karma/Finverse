@@ -1,6 +1,6 @@
 import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { PullToRefresh } from './PullToRefresh'
-import { combinedPositionMembers, computePortfolioStats, effectivePrice as livePriceOf, formatCurrency, formatPercent, gainTone, hasSupportedValuationCurrency, isLiveQuote, positionPnl, positionPnlPct, positionValue, quoteKey, signedCurrency } from '../valuation'
+import { combinedPositionMembers, computePortfolioStats, dailyPriceMove, effectivePrice as livePriceOf, formatCurrency, formatPercent, gainTone, hasSupportedValuationCurrency, positionPnl, positionPnlPct, positionValue, signedCurrency } from '../valuation'
 import { useStore } from '../useStore'
 import { dateFormatter, numberFormatter } from '../formatters'
 import { useMediaQuery, useResponsiveLayout } from '../useMediaQuery'
@@ -357,16 +357,16 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
   )
 
   const renderScope = () => (
-    <div className="scope-switch" role="group" aria-label="Portfolio scope">
-      <button type="button" className={`scope-btn${scope === 'all' ? ' scope-btn--active' : ''}`} aria-pressed={scope === 'all'} onClick={() => setScope('all')}>
+    <div className="seg scope-switch" role="group" aria-label="Portfolio scope">
+      <button type="button" className="scope-btn" aria-pressed={scope === 'all'} onClick={() => setScope('all')}>
         All
         <span className="scope-count">{positions.length}</span>
       </button>
-      <button type="button" className={`scope-btn${scope === 'equity' ? ' scope-btn--active' : ''}`} aria-pressed={scope === 'equity'} onClick={() => setScope('equity')}>
+      <button type="button" className="scope-btn" aria-pressed={scope === 'equity'} onClick={() => setScope('equity')}>
         Equity
         <span className="scope-count">{equityCount}</span>
       </button>
-      <button type="button" className={`scope-btn${scope === 'mutual' ? ' scope-btn--active' : ''}`} aria-pressed={scope === 'mutual'} onClick={() => setScope('mutual')}>
+      <button type="button" className="scope-btn" aria-pressed={scope === 'mutual'} onClick={() => setScope('mutual')}>
         Mutual Funds
         <span className="scope-count">{mfCount}</span>
       </button>
@@ -452,8 +452,10 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
                     <Fragment key={r.id}>
                     <tr className={open ? 'trow--open' : undefined}>
                       <td className="sym" title={mask(r.symbol)}>
-                        {fund && <button className={`ledger-caret${open ? ' ledger-caret--open' : ''}`} type="button" aria-label={`Show details for ${mask(r.symbol)}`} aria-expanded={open} onClick={() => setExpandedFundId(open ? null : r.id)}>▾</button>}
-                        <span className="ledger-symbol-name">{mask(displayName(r.symbol))}</span>
+                        <span className="ledger-name">
+                          <span className="ledger-symbol-name">{mask(displayName(r.symbol))}</span>
+                          {fund && <button className="ledger-caret" type="button" aria-label={`Show details for ${mask(r.symbol)}`} aria-expanded={open} onClick={() => setExpandedFundId(open ? null : r.id)}><ExpandIcon /></button>}
+                        </span>
                       </td>
                       <td>{mask(fmtUnits(r.qty))}{r.position.sipEstimate && !hideValues && <SipEstimateMarker fund={r.position} />}</td>
                       <td>{mask(formatCost(r.buy, r.costSupported))}</td>
@@ -482,7 +484,7 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
                   <div className="ledger-mobile-item" key={row.id}>
                     <Row className={`ledger-mobile-row ledger-mobile-row--static${fund ? ' ledger-mobile-row--fund' : ''}`} {...(fund ? { type: 'button' as const, 'aria-expanded': open, onClick: () => setExpandedFundId(open ? null : row.id) } : {})}>
                       <span className="ledger-mobile-primary">
-                        <span className="ledger-mobile-name" title={mask(row.symbol)}>{fund && <span className="ledger-fund-caret" aria-hidden="true">{open ? '▾' : '▸'}</span>}{mask(displayName(row.symbol))}</span>
+                        <span className="ledger-name"><span className="ledger-mobile-name" title={mask(row.symbol)}>{mask(displayName(row.symbol))}</span>{fund && <ExpandIcon />}</span>
                         <span className="ledger-mobile-secondary ledger-mobile-meta">
                           <span>Qty {mask(fmtUnits(row.qty))}{row.position.sipEstimate && !hideValues && <SipEstimateMarker fund={row.position} />}</span>
                           <span className="ledger-mobile-last-trade"><span>{fund ? 'NAV' : 'LTP'}</span><LastTrade price={row.ltp} dayMove={row.dayMove} hideValues={hideValues} imported={row.importedPrice} quiet={fund} /></span>
@@ -595,6 +597,11 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
 
     </div>
   )
+}
+
+/** Sits after a fund's name, so every holding's name starts on the same line. Turns over while the row is open. */
+function ExpandIcon() {
+  return <svg className="ledger-expand-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
 }
 
 /** Mutual-fund ledger — layout maps to the holdings export: Scheme, AMC, Folio, Units, Values, Returns, XIRR. */
@@ -718,17 +725,20 @@ function MFLedger({
             <Fragment key={p.id}>
               <tr className={open ? 'trow--open' : undefined}>
                 <td className="sym">
-                  <button
-                    className={`ledger-caret${open ? ' ledger-caret--open' : ''}`}
-                    onClick={() => setExpandedId(open ? null : p.id)}
-                    aria-expanded={open}
-                    aria-label={`Show details for ${mask(p.name || p.ticker)}`}
-                    title={expandable ? `${members.length} entries merged into this row` : undefined}
-                  >
-                    ▾
-                  </button>
-                  <span className="mf-name" data-full={mask(p.name || p.ticker)}>
-                    {mask(displayName(p.name || p.ticker))}
+                  <span className="ledger-name">
+                    <span className="mf-name" data-full={mask(p.name || p.ticker)}>
+                      {mask(displayName(p.name || p.ticker))}
+                    </span>
+                    <button
+                      className="ledger-caret"
+                      type="button"
+                      onClick={() => setExpandedId(open ? null : p.id)}
+                      aria-expanded={open}
+                      aria-label={`Show details for ${mask(p.name || p.ticker)}`}
+                      title={expandable ? `${members.length} entries merged into this row` : undefined}
+                    >
+                      <ExpandIcon />
+                    </button>
                   </span>
                 </td>
                 <td>{mask(fmtUnits(p.quantity))}{p.sipEstimate && !hideValues && <SipEstimateMarker fund={p} />}</td>
@@ -767,7 +777,7 @@ function MFLedger({
           <div className="ledger-mobile-item" key={fund.id}>
             <button className="ledger-mobile-row" type="button" onClick={() => setExpandedId(open ? null : fund.id)} aria-expanded={open}>
               <span className="ledger-mobile-primary">
-                <span className="ledger-mobile-name" title={mask(fund.name || fund.ticker)}>{mask(displayName(fund.name || fund.ticker))}</span>
+                <span className="ledger-name"><span className="ledger-mobile-name" title={mask(fund.name || fund.ticker)}>{mask(displayName(fund.name || fund.ticker))}</span><ExpandIcon /></span>
                 <span className="ledger-mobile-secondary">{mask(fmtUnits(fund.quantity))} units{fund.sipEstimate && !hideValues && <SipEstimateMarker fund={fund} />}{!hideValues && fund.amc ? ` · ${fund.amc}` : ''}</span>
               </span>
               <span className="ledger-mobile-primary ledger-mobile-primary--right">
@@ -775,7 +785,6 @@ function MFLedger({
                 <span className={`ledger-mobile-secondary ${hideValues ? '' : gainTone(returns ?? null)}`}>
                   {returns == null ? 'Return unavailable' : mask(formatPercent(returns))}
                 </span>
-                <span className="ledger-mobile-chevron" aria-hidden="true">⌄</span>
               </span>
             </button>
             {open && <FundDetails fund={fund} members={members} live={live} hideValues={hideValues} />}
@@ -913,17 +922,6 @@ type PositionLike = ReturnType<typeof useStore>['positions'][number]
 const unitsFormat = numberFormatter({ maximumFractionDigits: 2 })
 function fmtUnits(n: number): string {
   return unitsFormat.format(n)
-}
-
-function dailyPriceMove(position: Position, live: Record<string, LiveQuote>): { delta: number | null; pct: number | null } {
-  const quote = isLiveQuote(position, live) ? live[quoteKey(position)] : undefined
-  if (!quote || !Number.isFinite(quote.price) || quote.price < 0) return { delta: null, pct: null }
-  const delta = quote.change != null && Number.isFinite(quote.change) ? quote.change : null
-  const previous = delta == null ? null : quote.price - delta
-  const pct = quote.changePct != null && Number.isFinite(quote.changePct)
-    ? quote.changePct
-    : delta != null && previous != null && previous > 0 ? delta / previous * 100 : null
-  return { delta, pct }
 }
 
 function moveTrend(move: number | null): string {

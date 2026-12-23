@@ -157,6 +157,18 @@ export function isLiveQuote(position: Position, quotes: Record<string, LiveQuote
   return !position.identityIssue && hasSupportedValuationCurrency(position) && quoteKey(position) in quotes
 }
 
+/** The latest session move for a live quote; both parts are null when the holding uses an imported price. */
+export function dailyPriceMove(position: Position, live: Record<string, LiveQuote>): { delta: number | null; pct: number | null } {
+  const quote = isLiveQuote(position, live) ? live[quoteKey(position)] : undefined
+  if (!quote || !Number.isFinite(quote.price) || quote.price < 0) return { delta: null, pct: null }
+  const delta = quote.change != null && Number.isFinite(quote.change) ? quote.change : null
+  const previous = delta == null ? null : quote.price - delta
+  const pct = quote.changePct != null && Number.isFinite(quote.changePct)
+    ? quote.changePct
+    : delta != null && previous != null && previous > 0 ? delta / previous * 100 : null
+  return { delta, pct }
+}
+
 export function positionValue(position: Position, quotes: Record<string, LiveQuote> = {}): number {
   const price = effectivePrice(position, quotes)
   return price == null ? 0 : price * position.quantity

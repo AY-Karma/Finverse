@@ -63,13 +63,11 @@ export function SettingsView({ onRequestImport }: { onRequestImport: (accountId?
           <h2 className="settings-detail-head">Preferences</h2>
           <div className="settings-group">
             <SettingRow label="Appearance" className="setting-row--appearance">
-              <div className="settings-control mode-toggle" role="group" aria-label="Appearance mode" data-selected-mode={settings.mode}>
-                <span className="mode-toggle-thumb" aria-hidden="true" />
+              <div className="settings-control seg mode-toggle" role="group" aria-label="Appearance mode">
                 {MODE_OPTIONS.map(({ mode: modeOption, label, icon }) => (
                   <button
                     key={modeOption}
                     type="button"
-                    className={settings.mode === modeOption ? 'is-active' : ''}
                     aria-pressed={settings.mode === modeOption}
                     onClick={() => update({ mode: modeOption })}
                   >

@@ -64,6 +64,8 @@ interface InteractiveTrendChartProps {
   endTags?: boolean
   /** Shorter amounts for the closing tags, when the full value would crowd the scale. */
   tagFormatter?: (value: number) => string
+  /** Put each reference label where it covers the least of the lines, instead of at the left edge. */
+  clearReferenceLabels?: boolean
   appearance: 'price' | 'insight'
 }
 
@@ -191,6 +193,7 @@ export function InteractiveTrendChart({
   shadeGap = false,
   endTags = false,
   tagFormatter = valueFormatter,
+  clearReferenceLabels = false,
   appearance,
 }: InteractiveTrendChartProps) {
   const chartId = useId().replace(/:/g, '')
@@ -336,6 +339,35 @@ export function InteractiveTrendChart({
       : null
     return { xAtIndex, yAt, linePaths, areaPath, differencePath, gapPaths }
   }, [pathRows, pathStartIndex, lines, primaryLine, secondaryLine, domain, visiblePointCount, plotLeft, plotWidth, viewStart, plotHeight, showArea, shadeGap, appearance])
+  const referenceLabels = useMemo(() => {
+    const top = PLOT_TOP + 2, bottom = PLOT_TOP + plotHeight - 26
+    const placed: { x: number; y: number; width: number }[] = []
+    return references.map((line) => {
+      const text = `${line.label} ${valueFormatter(line.value)}`
+      const width = clamp(text.length * 6.8 + 34, 0, Math.max(0, plotWidth - 8))
+      const above = { x: plotLeft + 4, y: clamp(yAt(line.value) - 30, top, bottom), width }
+      if (!clearReferenceLabels) return { ...above, line, text }
+      let best = above, bestCost = Infinity
+      const lastX = Math.max(above.x, chartWidth - plotRight - width - 12)
+      for (const y of [above.y, clamp(yAt(line.value) + 6, top, bottom)]) {
+        for (let x = above.x; x <= lastX && bestCost > 0; x += 16) {
+          const covered = pathRows.reduce((count, row, index) => {
+            const pointX = xAtIndex(pathStartIndex + index)
+            return pointX < x - 4 || pointX > x + width + 4 ? count : count + lines.filter((item) => {
+              const value = row[item.key]
+              return typeof value === 'number' && yAt(value) > y - 4 && yAt(value) < y + 28
+            }).length
+          }, 0)
+          const clashes = placed.filter((label) => x < label.x + label.width + 4 && x + width + 4 > label.x && Math.abs(y - label.y) < 26).length
+          const struck = references.filter((item) => yAt(item.value) > y && yAt(item.value) < y + 24).length
+          const cost = covered + struck * 5 + clashes * 1000
+          if (cost < bestCost) { bestCost = cost; best = { x, y, width } }
+        }
+      }
+      placed.push(best)
+      return { ...best, line, text }
+    })
+  }, [references, valueFormatter, clearReferenceLabels, plotLeft, plotRight, plotWidth, plotHeight, chartWidth, pathRows, pathStartIndex, lines, xAtIndex, yAt])
   const markerPositions = useMemo(
     () => markers.flatMap((marker, markerIndex) => {
       if (!Number.isFinite(marker.at) || !Number.isFinite(marker.value) || chartRows.length === 0) return []
@@ -357,6 +389,7 @@ export function InteractiveTrendChart({
   const latestDifference = primaryLine && secondaryLine && typeof latest?.[primaryLine.key] === 'number' && typeof latest?.[secondaryLine.key] === 'number'
     ? (latest[primaryLine.key] as number) - (latest[secondaryLine.key] as number)
     : null
+  const currentTagY = isPriceChart && latestPriceY != null && viewStart >= maxViewportStart - 0.01 ? clamp(latestPriceY, PLOT_TOP + 13, chartHeight - PLOT_BOTTOM - 13) : null
   const tags = viewStart >= maxViewportStart - 0.01 ? closing.map((tag) => ({ ...tag, y: yAt(tag.value) })).sort((a, b) => a.y - b.y) : []
   if (tags.length === 2) {
     const overlap = TAG_HEIGHT + 2 - (tags[1].y - tags[0].y)
@@ -576,7 +609,7 @@ export function InteractiveTrendChart({
         <linearGradient id={`comparison-flat-${chartId}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#b9b9b4" stopOpacity="0.18" /><stop offset="100%" stopColor="#b9b9b4" stopOpacity="0.025" /></linearGradient>
         <clipPath id={`trend-plot-${chartId}`}><rect x={plotLeft} y={PLOT_TOP} width={plotWidth} height={plotHeight} /></clipPath>
       </defs>
-      {domain.ticks.map((tick, index) => <g key={tick}><line x1={plotLeft} y1={yAt(tick)} x2={chartWidth - plotRight} y2={yAt(tick)} className={includeZero && Math.abs(tick) < Number.EPSILON ? 'interactive-trend-grid interactive-trend-grid--zero' : 'interactive-trend-grid'} /><text x={isRightScaleChart ? chartWidth : plotLeft - 12} y={yAt(tick) + 4} textAnchor="end" className="interactive-trend-axis-text">{tags.some((tag) => Math.abs(tag.y - yAt(tick)) < TAG_HEIGHT) ? null : labels[index]}</text></g>)}
+      {domain.ticks.map((tick, index) => <g key={tick}><line x1={plotLeft} y1={yAt(tick)} x2={chartWidth - plotRight} y2={yAt(tick)} className={includeZero && Math.abs(tick) < Number.EPSILON ? 'interactive-trend-grid interactive-trend-grid--zero' : 'interactive-trend-grid'} /><text x={isRightScaleChart ? chartWidth : plotLeft - 12} y={yAt(tick) + 4} textAnchor="end" className="interactive-trend-axis-text">{tags.some((tag) => Math.abs(tag.y - yAt(tick)) < TAG_HEIGHT) || currentTagY != null && Math.abs(currentTagY - yAt(tick)) < TAG_HEIGHT ? null : labels[index]}</text></g>)}
       <line x1={plotLeft} y1={chartHeight - PLOT_BOTTOM} x2={chartWidth - plotRight} y2={chartHeight - PLOT_BOTTOM} className="interactive-trend-axis" />
       {visibleRows.length > 0 && tickIndices(visibleRows.length, dateTickCount).map((localIndex) => localIndex + visibleStartIndex).filter((index) => {
         const x = xAtIndex(index)
@@ -607,17 +640,12 @@ export function InteractiveTrendChart({
         })}</g>}
         {comparisonTarget && comparison?.targetIndex != null && typeof comparisonTargetValue === 'number' && comparisonTone && <g className={`interactive-trend-comparison-target interactive-trend-comparison-target--${comparisonTone}`}><circle cx={xAtIndex(comparison.targetIndex)} cy={yAt(comparisonTargetValue)} r="8" /><circle cx={xAtIndex(comparison.targetIndex)} cy={yAt(comparisonTargetValue)} r="3.5" /></g>}
       </g>
-      {references.map((line) => {
-        const label = `${line.label} ${valueFormatter(line.value)}`
-        const width = clamp(label.length * 6.8 + 34, 0, Math.max(0, plotWidth - 8))
-        const y = clamp(yAt(line.value) - 30, PLOT_TOP + 2, PLOT_TOP + plotHeight - 26)
-        return <g key={`${line.label}-${line.value}`} className="interactive-trend-reference-label" pointerEvents="none">
-          <title>{`${line.label}: ${valueFormatter(line.value)}`}</title>
-          <rect x={plotLeft + 4} y={y} width={width} height="24" rx="5" />
-          <circle cx={plotLeft + 15} cy={y + 12} r="3" fill={line.color} />
-          <text x={plotLeft + 24} y={y + 16}>{label}</text>
-        </g>
-      })}
+      {referenceLabels.map(({ line, text, x, y, width }) => <g key={`${line.label}-${line.value}`} className="interactive-trend-reference-label" pointerEvents="none">
+        <title>{`${line.label}: ${valueFormatter(line.value)}`}</title>
+        <rect x={x} y={y} width={width} height="24" rx="5" />
+        <circle cx={x + 11} cy={y + 12} r="3" fill={line.color} />
+        <text x={x + 20} y={y + 16}>{text}</text>
+      </g>)}
       {appearance === 'insight' && atLatest && lines.map((line) => {
         const value = latest?.[line.key]
         return typeof value === 'number' && Number.isFinite(value) ? <g key={line.key} className="interactive-trend-endpoint" aria-hidden="true">

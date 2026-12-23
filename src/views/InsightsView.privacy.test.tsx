@@ -85,7 +85,7 @@ describe('Insights privacy', () => {
     expect(movers.innerHTML).not.toMatch(/SECRETUP|SECRETDOWN|Gainers|Losers/)
     expect(movers.querySelector('.mover, .up, .down, [style]')).toBeNull()
     await act(async () => {
-      panel('What moved your portfolio').querySelectorAll<HTMLButtonElement>('.seg button')[1].click()
+      panel('What moved your portfolio').querySelectorAll<HTMLButtonElement>('[aria-label="Mover display"] button')[1].click()
     })
     expect(panel('What moved your portfolio').querySelector('.mover')).toBeNull()
 
@@ -93,6 +93,6 @@ describe('Insights privacy', () => {
     await act(async () => { root.render(<InsightsView onRequestImport={() => {}} />) })
     expect(panel('What moved your portfolio').querySelectorAll('.mover')).toHaveLength(2)
     expect(panel('What moved your portfolio').textContent).toContain('SECRETDOWN')
-    expect(panel('What moved your portfolio').querySelector('.seg [aria-pressed="true"]')?.textContent).toContain('%')
+    expect(panel('What moved your portfolio').querySelector('[aria-label="Mover display"] [aria-pressed="true"]')?.textContent).toContain('%')
   })
 })

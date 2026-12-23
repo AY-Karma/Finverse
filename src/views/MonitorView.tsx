@@ -11,7 +11,8 @@ import { EconomicCalendar } from './EconomicCalendar'
 import { MonitorCalendar, useMonitorAnchors } from './MonitorCalendar'
 import { MonitorCompanyContext } from './MonitorCompanyContext'
 import { RemindersPanel } from './RemindersPanel'
-import { RulesPanel, type ReminderRequest, type RuleRequest } from './monitorPanels'
+import { MonitorSections } from './MonitorSections'
+import { RulesPanel, useRuleObservations, type ReminderRequest, type RuleRequest } from './monitorPanels'
 import './monitor.css'
 import './overviewNotifications.css'
 
@@ -23,9 +24,18 @@ export function MonitorView({ onRequestImport, initialQuery = '' }: { onRequestI
   const [contextId, setContextId] = useState('')
   const [ruleRequest, setRuleRequest] = useState<RuleRequest>()
   const [reminderRequest, setReminderRequest] = useState<ReminderRequest>()
+  const [newsRefresh, setNewsRefresh] = useState(0)
   const [newsSelection, setNewsSelection] = useState({ identity: '', revision: 0 })
   const contextPosition = !controller.hideValues ? controller.positions.find((position) => position.id === contextId) : undefined
   useEffect(() => { if (controller.hideValues) setContextId('') }, [controller.hideValues])
+  const observations = useRuleObservations(controller)
+  const triggered = controller.hideValues ? 0 : [...observations.values()].filter((observation) => observation.state === 'Active' && observation.matched).length
+  const today = new Date(controller.now + 19_800_000).toISOString().slice(0, 10)
+  const due = controller.events.filter((event) => event.reminder && event.date <= today).length
+  const refresh = () => {
+    setNewsRefresh((revision) => revision + 1)
+    return controller.refresh()
+  }
 
   const openIdentity = (identity: string) => {
     if (controller.hideValues) return
@@ -56,22 +66,20 @@ export function MonitorView({ onRequestImport, initialQuery = '' }: { onRequestI
 
   return <div className="mp-page">
     <header className="mp-hero"><div className="mp-hero-main">
-      <div><h1 className="page-title">Monitor</h1><p>{controller.allowExternalData ? 'Your news, economic calendar, watches and reminders.' : 'Market data paused · reload this tab'}</p></div>
-      <button className={`icon-btn mp-refresh${controller.refreshing ? ' icon-btn--spinning' : ''}`} type="button" aria-label={controller.refreshing ? 'Refreshing prices' : 'Refresh prices'} title="Refresh prices" disabled={controller.refreshing || !controller.allowExternalData} onClick={() => { void controller.refresh() }}>
+      <div><h1 className="page-title">Monitor</h1>{!controller.allowExternalData && <p>Market data paused · reload this tab</p>}</div>
+      <button className={`icon-btn mp-refresh${controller.refreshing ? ' icon-btn--spinning' : ''}`} type="button" aria-label={controller.refreshing ? 'Refreshing prices and news' : 'Refresh prices and news'} title="Refresh prices and news" disabled={controller.refreshing || !controller.allowExternalData} onClick={() => { void refresh() }}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36" /><path d="M21 3v6h-6" /></svg>
       </button>
-      <PullToRefresh onRefresh={() => controller.refresh()} disabled={controller.refreshing || !controller.allowExternalData} />
+      <PullToRefresh onRefresh={refresh} disabled={controller.refreshing || !controller.allowExternalData} />
     </div></header>
-    <nav className="mp-section-links" aria-label="Monitor sections"><a href="#monitor-news-heading">News</a><a href="#monitor-calendar">Calendar</a><a href="#monitor-watch-rules">Watches</a><a href="#monitor-reminders">Reminders</a></nav>
-    <div className="mp-content-flow" data-has-portfolio="true">
-      <div className="mp-monitor-content">
-        <MonitorNewsPanel initialQuery={initialQuery} selectedIdentity={newsSelection.identity} selectedRevision={newsSelection.revision} reading={controller.reading} onReadingChange={controller.updateReading} onOpenHolding={openIdentity} readOnly={workspaceReadOnly} />
+    <MonitorSections triggered={triggered} due={due} />
+    <div className="mp-content-flow">
+      <div className="mp-monitor-own">
+        <div className="mp-panel mp-watch-rules" id="monitor-watch-rules"><RulesPanel controller={controller} request={ruleRequest} triggered={triggered} /></div>
+        <div className="mp-panel" id="monitor-reminders"><RemindersPanel controller={controller} request={reminderRequest} due={due} /></div>
         {calendar}
       </div>
-      <aside className="mp-monitor-sidebar" aria-label="Watch rules and reminders">
-        <div className="mp-panel mp-watch-rules" id="monitor-watch-rules"><RulesPanel controller={controller} request={ruleRequest} /></div>
-        <div className="mp-panel" id="monitor-reminders"><RemindersPanel controller={controller} request={reminderRequest} /></div>
-      </aside>
+      <MonitorNewsPanel initialQuery={initialQuery} selectedIdentity={newsSelection.identity} selectedRevision={newsSelection.revision} refreshRevision={newsRefresh} reading={controller.reading} onReadingChange={controller.updateReading} onOpenHolding={openIdentity} readOnly={workspaceReadOnly} />
     </div>
     {contextPosition && <MonitorCompanyContext key={contextPosition.id} position={contextPosition} quote={liveQuotes[quoteKey(contextPosition)]} controller={controller} onClose={() => setContextId('')}
       onWatch={() => { setRuleRequest((current) => ({ holdingId: contextPosition.id, revision: (current?.revision ?? 0) + 1 })); setContextId('') }}

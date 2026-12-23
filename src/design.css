@@ -1033,30 +1033,28 @@ body {
 }
 
 /* Expandable combined rows */
+.ledger-name { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.ledger-name > :first-child { min-width: 0; }
 .ledger-caret {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  margin-right: 8px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: 6px;
   background: none;
-  color: var(--ink-subtle);
+  color: inherit;
   cursor: pointer;
-  font-size: 12px;
-  line-height: 1;
-  vertical-align: baseline;
-  transition: transform 0.14s ease, color 0.14s ease;
 }
-.ledger-caret:not(.ledger-caret--open) {
-  transform: rotate(-90deg);
-}
-.ledger-caret--open {
-  color: var(--ink);
-}
+/* A larger target than the arrow itself. */
+.ledger-caret::after { content: ''; position: absolute; inset: -12px; }
+.ledger-expand-icon { flex: none; width: 16px; height: 16px; color: var(--ink-subtle); transition: transform .16s ease, color .16s ease; }
+:is(.ledger-caret, .ledger-mobile-row)[aria-expanded='true'] .ledger-expand-icon { color: var(--ink); transform: rotate(180deg); }
+@media (hover: hover) { .ledger-caret:hover .ledger-expand-icon { color: var(--ink); } }
+@media (prefers-reduced-motion: reduce) { .ledger-expand-icon { transition: none; } }
 .trow--open > td {
   background: var(--surface-2);
 }
@@ -1157,94 +1155,79 @@ body {
   padding-inline: 9px;
   color: var(--ink);
 }
-.table--ledger td.sym:has(> .ledger-caret:not(:disabled)) {
-  padding-inline: 33px;
-}
 .ledger-symbol-name {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.table--ledger td.sym > .ledger-caret {
-  position: absolute;
-  left: 9px;
-  top: 50%;
-  translate: 0 -50%;
-  margin-right: 0;
-}
 
 /* ============ Segmented switch ============
-   The one tab style: a soft track with a filled segment. The label's brightness carries the state too. */
+   The one switch for the whole app: a rounded track with a hairline edge and a raised thumb that slides to the
+   selected segment. Screens set only its width and padding. */
 .seg {
-  --seg-thumb: color-mix(in srgb, var(--ink) 20%, transparent);
-  --seg-rest: 55%;
+  --seg-track: var(--surface-2);
+  --seg-thumb: color-mix(in srgb, var(--ink) 15%, var(--surface-2));
+  --seg-edge: inset 0 .5px 0 rgb(255 255 255 / .18), 0 1px 3px rgb(0 0 0 / .4);
+  position: relative;
   display: inline-grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
   flex: none;
   max-width: 100%;
   padding: 3px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  border-radius: 11px;
+  background: var(--seg-track);
+  box-shadow: inset 0 0 0 1px var(--hairline);
 }
-[data-mode='light'] .seg { --seg-thumb: var(--surface-1); --seg-rest: 64%; }
-.seg > button {
+[data-mode='light'] .seg {
+  --seg-track: color-mix(in srgb, var(--ink) 6%, var(--canvas));
+  --seg-thumb: var(--surface-1);
+  --seg-edge: 0 0 0 .5px rgb(0 0 0 / .12), 0 1px 3px rgb(0 0 0 / .14);
+}
+.seg > :is(button, a) {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   min-height: 30px;
   padding: 0 13px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 8px;
   background: transparent;
-  color: color-mix(in srgb, var(--ink) var(--seg-rest), transparent);
+  color: var(--ink-subtle);
   font: 550 13px/1.2 var(--font-body);
+  text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
   touch-action: manipulation;
-  transition: background .18s ease, color .18s ease;
+  transition: color .16s ease;
 }
 /* Extends the touch area to 44px without changing the look. */
-.seg > button::after { content: ''; position: absolute; inset: min(0px, calc((100% - 44px) / 2)) 0; }
-.seg > button:is([aria-selected='true'], [aria-pressed='true']) { background: var(--seg-thumb); color: var(--ink); }
-[data-mode='light'] .seg > button:is([aria-selected='true'], [aria-pressed='true']) { box-shadow: 0 0 0 .5px rgb(0 0 0 / .14), 0 1px 3px rgb(0 0 0 / .12); }
-.seg > button:focus-visible { outline: 2px solid var(--primary-focus); outline-offset: 1px; }
-.seg > button:disabled { opacity: .45; cursor: not-allowed; }
-@media (hover: hover) and (pointer: fine) { .seg > button:hover:not(:disabled) { color: var(--ink); } }
-@media (prefers-reduced-motion: reduce) { .seg > button { transition: none; } }
+.seg > :is(button, a)::after { content: ''; position: absolute; inset: min(0px, calc((100% - 44px) / 2)) 0; }
+.seg > :is([aria-selected='true'], [aria-pressed='true'], [aria-current]) { background: var(--seg-thumb); box-shadow: var(--seg-edge); color: var(--ink); }
+/* Browsers without scoped anchors keep the fill above, which changes place without sliding. */
+@supports (anchor-scope: --seg-selected) {
+  .seg { anchor-scope: --seg-selected; }
+  .seg > :is([aria-selected='true'], [aria-pressed='true'], [aria-current]) { anchor-name: --seg-selected; background: none; box-shadow: none; }
+  .seg:has(> :is([aria-selected='true'], [aria-pressed='true'], [aria-current]))::before {
+    content: '';
+    position: absolute;
+    position-anchor: --seg-selected;
+    inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+    border-radius: 8px;
+    background: var(--seg-thumb);
+    box-shadow: var(--seg-edge);
+    transition: left .26s cubic-bezier(.3, .7, .2, 1), right .26s cubic-bezier(.3, .7, .2, 1);
+  }
+}
+.seg > :is(button, a):focus-visible { outline: 2px solid var(--primary-focus); outline-offset: 1px; }
+.seg > :is(button, a):disabled { opacity: .45; cursor: not-allowed; }
+@media (hover: hover) and (pointer: fine) { .seg > :is(button, a):hover:not(:disabled) { color: var(--ink); } }
+@media (prefers-reduced-motion: reduce) { .seg::before, .seg > :is(button, a) { transition: none; } }
 
-/* ============ Scope switch ============ */
-.scope-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  border: 1px solid var(--hairline-strong);
-  border-radius: 999px;
-  padding: 3px;
-  background: transparent;
-}
-.scope-btn {
-  border: 0;
-  background: none;
-  cursor: pointer;
-  font-family: var(--font-body);
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--ink-subtle);
-  padding: 5px 12px;
-  border-radius: 999px;
-  transition: background 0.12s ease, color 0.12s ease;
-}
-.scope-btn:active:not(.scope-btn--active) { background: var(--surface-2); }
-@media (hover: hover) and (pointer: fine) {
-  .scope-btn:hover { color: var(--ink); }
-}
-.scope-btn--active {
-  background: var(--surface-3);
-  color: var(--ink);
-  font-weight: 600;
-}
 .scope-count {
   color: var(--ink-tertiary);
-  margin-left: 4px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1594,6 +1577,8 @@ body {
   user-select: none;
   cursor: grab;
 }
+/* Browsers ring a focused SVG even after a tap or click. */
+.interactive-trend-chart > svg:focus:not(:focus-visible) { outline: 0; }
 .interactive-trend-chart > svg:focus-visible {
   outline: 1px solid var(--primary-focus);
   outline-offset: -1px;
@@ -2328,71 +2313,6 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
 .d3 { animation-delay: 0.12s; }
 .d4 { animation-delay: 0.16s; }
 
-/* ============ Price history panel ============ */
-.history-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-lg);
-}
-.history-stage {
-  position: relative;
-  min-height: 380px;
-}
-.history-chart-wrap {
-  position: relative;
-}
-.history-chart {
-  height: 352px;
-}
-.history-overlay {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-}
-.history-overlay span {
-  background: var(--surface-3);
-  border: 1px solid var(--hairline-strong);
-  border-radius: 999px;
-  padding: 6px 12px;
-  font-size: 12px;
-  color: var(--ink-muted);
-}
-.history-summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--sp-md) var(--sp-xl);
-  margin-bottom: var(--sp-lg);
-}
-.history-summary-main { display: grid; gap: 5px; min-width: 0; }
-.history-name { color: var(--ink-muted); font-size: 12px; font-weight: 600; }
-.history-quote { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 16px; }
-.history-last {
-  color: var(--ink);
-  font-size: 30px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.045em;
-  line-height: 1.1;
-}
-.history-last small { margin-right: 2px; color: var(--ink-muted); font-size: 18px; font-weight: 500; }
-.history-delta {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 5px;
-  font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.history-delta small { margin-left: 3px; color: var(--ink-subtle); font: 500 12px var(--font-body); }
-.history-source { padding-bottom: 2px; color: var(--ink-subtle); font-size: 12px; }
-
 /* ============ Text helpers ============ */
 .sym {
   font-family: var(--font-body);
@@ -2559,7 +2479,7 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
   .ledger-mobile-row[aria-expanded='true'] { background: var(--surface-2); }
   .ledger-mobile-row:focus-visible { outline: 2px solid var(--primary-focus); outline-offset: -2px; }
   .ledger-mobile-primary { display: grid; min-width: 0; gap: 2px; }
-  .ledger-mobile-primary--right { position: relative; padding-right: 14px; text-align: right; }
+  .ledger-mobile-primary--right { text-align: right; }
   .ledger-mobile-name,
   .ledger-mobile-value {
     overflow: hidden;
@@ -2581,8 +2501,6 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
   }
   .ledger-mobile-secondary.up { color: var(--semantic-success); }
   .ledger-mobile-secondary.down { color: var(--semantic-danger); }
-  .ledger-mobile-chevron { position: absolute; right: 0; bottom: 0; width: 7px; color: var(--ink-subtle); }
-  .ledger-mobile-row[aria-expanded='true'] .ledger-mobile-chevron { transform: rotate(180deg); }
   .ledger-mobile-detail {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2691,11 +2609,8 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
   .overview-sections:not([hidden]) { gap: var(--sp-lg); }
   .page-head { align-items: flex-start; flex-direction: column; padding-bottom: 4px; }
   .page-sub { text-align: left; }
-  .history-tools, .history-range { width: 100%; }
-  .history-range > .range-btn { padding-inline: 6px; }
   .interactive-trend-chart--price .interactive-trend-toolbar { gap: 7px; }
   .interactive-trend-chart--price .interactive-trend-toolbar-tools { display: none; }
-  .history-chart { height: 320px; }
 }
 @media (max-width: 560px) {
   .manage-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
@@ -2929,8 +2844,8 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
    Compact controls keep their look; on touch screens an invisible pseudo-element grows each hit area to
    44px (Apple HIG) without moving anything. The inset only expands sides that are shorter than 44px. */
 @media (pointer: coarse) {
-  :where(.brand--home, .session-insights-link, .mn-company, .scope-btn, .benchmark-retry, .interactive-trend-latest, .risk-help, .icon-btn, .benchmark-menu summary, .market-calendar-details summary) { position: relative; }
-  :is(.brand--home, .session-insights-link, .mn-company, .scope-btn, .benchmark-retry, .interactive-trend-latest, .risk-help, .icon-btn, .benchmark-menu summary)::after,
+  :where(.brand--home, .session-insights-link, .mn-company, .benchmark-retry, .interactive-trend-latest, .risk-help, .icon-btn, .benchmark-menu summary, .market-calendar-details summary) { position: relative; }
+  :is(.brand--home, .session-insights-link, .mn-company, .benchmark-retry, .interactive-trend-latest, .risk-help, .icon-btn, .benchmark-menu summary)::after,
   .market-calendar-details summary::before {
     content: '';
     position: absolute;
@@ -2951,7 +2866,6 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
   :root .main .seg button { font-size: 14px; }
   :root .main .interactive-trend-latest { font-size: 13px; }
   :root .main .section-index { font-size: 12.5px; }
-  :root .main .comparison-periods .scope-btn { font-size: 14px; }
   :root .main .benchmark-menu summary { font-size: 14px; }
   :root .main .benchmark-menu-group > span { font-size: 13px; }
   :root .main .benchmark-menu-group button { font-size: 15px; }

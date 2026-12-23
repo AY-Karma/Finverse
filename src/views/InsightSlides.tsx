@@ -34,8 +34,7 @@ export function InsightSlides({ label, slides, start, aside }: {
 
   return <div className="insight-slides">
     <div className="insight-slides-head">
-      <div className="slide-switch" role="group" aria-label={label} style={{ '--slides': slides.length, '--slide': index } as CSSProperties}>
-        <i aria-hidden="true" />
+      <div className="seg slide-switch" role="group" aria-label={label}>
         {slides.map((slide, position) => <button key={slide.key} type="button" aria-pressed={position === index} onClick={() => setPicked(slide.key)}>
           {slide.label}{slide.count != null && <span>{slide.count}</span>}
         </button>)}

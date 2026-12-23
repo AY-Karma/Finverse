@@ -1,45 +1,53 @@
-.history-panel {
-  --holding-chart-line: #8eb8ff;
-  --holding-chart-cost: #efc06c;
-  --holding-chart-positive: #6fe0a0;
-  --holding-chart-negative: #ff827b;
-}
+.history-panel { --history-plot: 288px; container: history-panel / inline-size; min-width: 0; }
+.history-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 20px; margin-bottom: 8px; }
+.history-heading { display: grid; gap: 4px; min-width: 0; }
+.history-heading h3 { margin: 0; color: var(--ink); font: 600 15px/1.35 var(--font-body); letter-spacing: 0; }
+.history-change { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 0; color: var(--ink-subtle); font-size: 13px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.history-change strong { color: var(--ink); font-weight: 600; }
+.history-change strong.up { color: var(--pct-up); }
+.history-change strong.down { color: var(--pct-down); }
+.history-panel .history-range > .range-btn { padding-inline: 12px; font-size: 13px; font-variant-numeric: tabular-nums; }
 
-[data-mode='dark'] .history-panel {
-  --holding-chart-line: #5ca3ff;
-  --holding-chart-cost: var(--chart-invested);
-  --holding-chart-positive: var(--semantic-success);
-  --holding-chart-negative: var(--semantic-danger);
-}
-
-[data-mode='light'] .history-panel {
-  --holding-chart-line: #275dba;
-  --holding-chart-cost: #8b5b0e;
-  --holding-chart-positive: #1c713f;
-  --holding-chart-negative: #ad3030;
-}
-
-.history-panel .up { color: var(--holding-chart-positive); }
-.history-panel .down { color: var(--holding-chart-negative); }
-.history-panel .interactive-trend-current rect { fill: var(--surface-3); stroke: var(--holding-chart-line); }
+/* The chart, its placeholder and the empty states share one height, so changing the range never moves the page. */
+.history-panel .history-stage { position: relative; min-height: calc(var(--history-plot) + 88px); }
+.history-panel .history-chart, .history-skeleton { height: var(--history-plot); }
+.history-panel .interactive-trend-chart { grid-template-rows: minmax(0, 1fr); }
+.history-panel .interactive-trend-chart .interactive-trend-toolbar { display: none; }
+.history-panel .interactive-trend-chart > svg { cursor: crosshair; }
+.history-panel .interactive-trend-current rect { fill: var(--surface-3); stroke: var(--chart-portfolio); }
 .history-panel .interactive-trend-current text { fill: var(--ink); }
 .history-panel .interactive-trend-current-line { opacity: 0.35; }
-.history-panel .interactive-trend-tooltip { box-shadow: 0 4px 16px #0002; }
+.history-panel .interactive-trend-reference-underlay { stroke-width: 3; }
+.history-panel .interactive-trend-reference-label rect { fill: color-mix(in srgb, var(--surface-2) 88%, transparent); stroke: var(--hairline); }
+/* The reading sits on one line above the plot, so neither it nor a finger covers the point. Cost and alerts are already labelled. */
+.history-panel .interactive-trend-tooltip { top: 0; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 4px 10px; border-radius: 8px; box-shadow: none; white-space: nowrap; }
+.history-panel .interactive-trend-tooltip > strong { padding: 0; border: 0; }
+.history-panel .interactive-trend-tooltip > span { display: flex; gap: 6px; }
+.history-panel .interactive-trend-tooltip > span ~ span { display: none; }
 
-.history-cost-summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 28px;
-  margin-top: 12px;
-  color: var(--ink-muted);
-  font-size: 12px;
-}
-.history-cost-summary > span { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.history-cost-summary strong { color: var(--ink); font: 600 12px var(--font-body); font-variant-numeric: tabular-nums; }
-.history-cost-summary i { width: 16px; border-top: 2px dashed var(--holding-chart-cost); }
+.history-skeleton { padding: 28px 0 48px; animation: history-pulse 1.6s ease-in-out infinite alternate; }
+.history-skeleton svg { display: block; width: 100%; height: 100%; }
+.history-skeleton path { fill: none; stroke: var(--ink); stroke-opacity: 0.16; stroke-width: 2; vector-effect: non-scaling-stroke; }
+@keyframes history-pulse { from { opacity: 0.55; } }
 
-@media (max-width: 640px) {
-  .history-panel .interactive-trend-toolbar { flex-wrap: wrap; gap: 8px; }
-  .history-panel .interactive-trend-period { font-size: 12px; }
-  .history-panel .interactive-trend-tooltip { min-width: 174px; max-width: calc(100% - 24px); }
+.history-extent { display: flex; align-items: center; gap: 16px; margin: 4px 0 0; }
+.history-extent > div { flex: none; display: grid; gap: 1px; }
+.history-extent > div:last-child { text-align: right; }
+.history-extent dt { color: var(--ink-subtle); font-size: 12px; line-height: 1.4; }
+.history-extent dd { margin: 0; color: var(--ink); font-size: 13px; font-weight: 550; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.history-extent-track { position: relative; flex: 1; min-width: 40px; height: 4px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 14%, transparent); }
+.history-extent-track i { position: absolute; top: 50%; width: 10px; height: 10px; border-radius: 50%; background: var(--chart-portfolio); box-shadow: 0 0 0 3px var(--surface-1); transform: translate(-50%, -50%); }
+.history-note { margin: 10px 0 0; color: var(--ink-subtle); font-size: 12px; line-height: 1.5; }
+
+.history-panel :is(.history-error, .history-empty) { display: grid; place-content: center; justify-items: center; gap: 12px; min-height: var(--history-plot); margin: 0; padding: 0 16px; color: var(--ink-subtle); font-size: 14px; line-height: 1.6; text-align: center; }
+.history-error p { max-width: 44ch; margin: 0; overflow-wrap: anywhere; }
+
+@container history-panel (max-width: 480px) {
+  .history-head { flex-direction: column; align-items: stretch; }
+  .history-range { width: 100%; }
 }
+@media (max-width: 768px) {
+  .history-panel { --history-plot: 256px; }
+  .history-panel .history-range > .range-btn { min-height: 38px; }
+}
+@media (prefers-reduced-motion: reduce) { .history-skeleton { animation: none; } }
