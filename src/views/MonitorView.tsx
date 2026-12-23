@@ -66,12 +66,7 @@ export function MonitorView({ onRequestImport, initialQuery = '' }: { onRequestI
 
   return <div className="mp-page">
     <header className="mp-hero"><div className="mp-hero-main">
-      <div><h1 className="page-title">Monitor</h1><p>{!controller.allowExternalData ? 'Market data paused · reload this tab'
-        : triggered || due ? <>
-          {triggered > 0 && <a href="#monitor-watch-rules">{triggered} {triggered === 1 ? 'watch' : 'watches'} triggered</a>}
-          {triggered > 0 && due > 0 && ' · '}
-          {due > 0 && <a href="#monitor-reminders">{due} {due === 1 ? 'reminder' : 'reminders'} due</a>}
-        </> : 'Your watches, reminders, key dates and news.'}</p></div>
+      <div><h1 className="page-title">Monitor</h1>{!controller.allowExternalData && <p>Market data paused · reload this tab</p>}</div>
       <button className={`icon-btn mp-refresh${controller.refreshing ? ' icon-btn--spinning' : ''}`} type="button" aria-label={controller.refreshing ? 'Refreshing prices and news' : 'Refresh prices and news'} title="Refresh prices and news" disabled={controller.refreshing || !controller.allowExternalData} onClick={() => { void refresh() }}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36" /><path d="M21 3v6h-6" /></svg>
       </button>
@@ -80,8 +75,8 @@ export function MonitorView({ onRequestImport, initialQuery = '' }: { onRequestI
     <MonitorSections triggered={triggered} due={due} />
     <div className="mp-content-flow">
       <div className="mp-monitor-own">
-        <div className="mp-panel mp-watch-rules" id="monitor-watch-rules"><RulesPanel controller={controller} request={ruleRequest} /></div>
-        <div className="mp-panel" id="monitor-reminders"><RemindersPanel controller={controller} request={reminderRequest} /></div>
+        <div className="mp-panel mp-watch-rules" id="monitor-watch-rules"><RulesPanel controller={controller} request={ruleRequest} triggered={triggered} /></div>
+        <div className="mp-panel" id="monitor-reminders"><RemindersPanel controller={controller} request={reminderRequest} due={due} /></div>
         {calendar}
       </div>
       <MonitorNewsPanel initialQuery={initialQuery} selectedIdentity={newsSelection.identity} selectedRevision={newsSelection.revision} refreshRevision={newsRefresh} reading={controller.reading} onReadingChange={controller.updateReading} onOpenHolding={openIdentity} readOnly={workspaceReadOnly} />

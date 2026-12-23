@@ -133,7 +133,7 @@ export function ReminderAction({ controller, onAdded, request }: PanelProps & { 
   </>
 }
 
-export function RulesPanel({ controller, request }: PanelProps & { request?: RuleRequest }) {
+export function RulesPanel({ controller, request, triggered = 0 }: PanelProps & { request?: RuleRequest; triggered?: number }) {
   const { workspaceReadOnly } = useStore()
   const dialog = useRef<HTMLDialogElement>(null)
   const suggestion = useRef({ id: 0, edited: false })
@@ -247,6 +247,7 @@ export function RulesPanel({ controller, request }: PanelProps & { request?: Rul
       <div className="mp-feature-title mp-rule-heading">
         <span className="mp-heading-mark" aria-hidden="true"><ActionIcon name="activity" /></span>
         <h2>Watch rules</h2>
+        {triggered > 0 && <span className="mp-head-count">{triggered} triggered</span>}
         {remainingRules <= 10 && <span className="mp-rule-capacity" aria-label={`${remainingRules} watch rules available`}>{remainingRules} left</span>}
       </div>
       <button type="button" disabled={controller.hideValues || workspaceReadOnly || controller.rules.length >= MAX_RULES} title={controller.hideValues ? 'Turn off masking to add a watch rule.' : undefined} onClick={() => open()}>+ New rule</button>

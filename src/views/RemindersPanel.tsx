@@ -8,7 +8,7 @@ const shortDate = dateFormatter({ day: 'numeric', month: 'short', timeZone: 'Asi
 const dateText = (date: string) => shortDate.format(new Date(`${date}T12:00:00Z`))
 
 /** The user's own dated notes about the portfolio or a holding. */
-export function RemindersPanel({ controller, request }: { controller: MonitorController; request?: ReminderRequest }) {
+export function RemindersPanel({ controller, request, due = 0 }: { controller: MonitorController; request?: ReminderRequest; due?: number }) {
   const [count, setCount] = useState(4)
   const today = new Date(controller.now + 19_800_000).toISOString().slice(0, 10)
   const reminders = controller.events.filter((event) => event.reminder)
@@ -16,7 +16,7 @@ export function RemindersPanel({ controller, request }: { controller: MonitorCon
 
   return <section aria-labelledby="monitor-reminders-heading">
     <div className="mp-section-head mp-feature-head">
-      <div className="mp-feature-title"><span className="mp-heading-mark" aria-hidden="true"><ActionIcon name="bell" /></span><h2 id="monitor-reminders-heading">Reminders</h2></div>
+      <div className="mp-feature-title"><span className="mp-heading-mark" aria-hidden="true"><ActionIcon name="bell" /></span><h2 id="monitor-reminders-heading">Reminders</h2>{due > 0 && <span className="mp-head-count">{due} due</span>}</div>
       <ReminderAction controller={controller} request={request} />
     </div>
     {reminders.length > 0 ? <div className="mp-personal-reminders">{reminders.slice(0, count).map((event) => <div className="mp-agenda-event" data-due={event.date <= today || undefined} key={event.id}>

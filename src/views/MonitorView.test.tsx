@@ -130,7 +130,7 @@ describe('single-page Monitor', () => {
     expectPrivateWatch()
   })
 
-  it('puts what needs a look first: a summary in the header and triggered watches at the top', async () => {
+  it('puts what needs a look first: triggered watches at the top and a count beside each title', async () => {
     await renderWatch()
     await restoreSaved(saved => {
       saved.rules = [
@@ -146,13 +146,15 @@ describe('single-page Monitor', () => {
     })
     const rows = () => [...container.querySelectorAll('.mp-rule-row')].map((row) => row.querySelector('.mp-rule-state')?.textContent ?? row.querySelector('.mp-rule-gap')?.textContent)
     expect(rows()).toEqual(['Triggered', '0.8% away', '316.7% away', 'Paused'])
-    expect(container.querySelector('.mp-hero p')?.textContent).toBe('1 watch triggered · 1 reminder due')
+    const counts = () => [...container.querySelectorAll('.mp-head-count')].map((count) => count.textContent)
+    expect(counts()).toEqual(['1 triggered', '1 due'])
+    expect(container.querySelector('.mp-hero p')).toBeNull()
 
     // Masked, neither the count nor the order may reveal which watch triggered.
     state.store.settings = { ...state.store.settings, hideValues: true }
     await rerender()
     expect(rows()).toEqual(['Paused', undefined, undefined, undefined])
-    expect(container.querySelector('.mp-hero p')?.textContent).toBe('1 reminder due')
+    expect(counts()).toEqual(['1 due'])
     expect(container.querySelector('.mp-section-links')?.textContent).toBe('WatchesReminders1CalendarNews')
   })
 

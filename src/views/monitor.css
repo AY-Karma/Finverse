@@ -18,19 +18,17 @@
 .mp-page button:disabled { cursor: default; color: var(--ink-muted); }
 .mp-page button:focus-visible, .mp-page a:focus-visible, .mp-page input:focus-visible, .mp-page select:focus-visible, .mp-page textarea:focus-visible, .mp-page summary:focus-visible { outline: 2px solid var(--mp-accent); outline-offset: 3px; }
 
-/* Page head: the subtitle carries what needs a look, and links to it. */
+/* Page head */
 .mp-hero { margin-bottom: var(--sp-lg); }
 .mp-hero-main { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; }
 .mp-hero-main > div:first-child { flex: 1; min-width: 0; }
 .mp-hero-main p { margin-top: 8px; color: var(--ink-subtle); font-size: 14px; }
-.mp-hero-main p a { color: var(--mp-amber); font-weight: 600; text-decoration: none; }
-@media (hover: hover) and (pointer: fine) { .mp-hero-main p a:hover { color: var(--ink); } }
 /* Refresh matches Overview's round icon control and sits level with the page title. */
 .mp-hero-main > .mp-refresh { flex: none; align-self: flex-start; width: 40px; height: 40px; min-height: 40px; margin-top: -6px; padding: 0; }
 
 /* Section links: one column needs them, so they stay in view there; two columns show everything at once. */
 .mp-section-links { position: sticky; top: var(--shell-head-h); z-index: 5; display: flex; margin-bottom: var(--sp-lg); padding-block: 8px; border-bottom: 1px solid var(--hairline); background: var(--canvas); }
-.mp-section-count { min-width: 18px; padding: 0 5px; border-radius: 999px; background: color-mix(in srgb, var(--mp-amber) 18%, transparent); color: var(--mp-amber); font-size: 12px; font-weight: 600; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+.mp-section-count { color: var(--mp-amber); font-variant-numeric: tabular-nums; }
 :is(#monitor-watch-rules, #monitor-reminders, #monitor-calendar, #monitor-news, #monitor-news-heading) { scroll-margin-top: calc(var(--shell-head-h) + 60px); }
 
 /* Your items on the left, the market on the right. In one column the endless feed comes last. */
@@ -41,7 +39,7 @@
   .mp-content-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* Both columns always end on one line, however much either holds. Watches and reminders take the height they
      need; the calendar and the news give up their own height (contain: size), fill what is left and scroll inside. */
-  .mp-monitor-own { display: grid; grid-template-rows: auto auto minmax(320px, 1fr); min-height: clamp(600px, calc(100dvh - 146px), 820px); }
+  .mp-monitor-own { display: grid; grid-template-rows: auto auto minmax(320px, 1fr); min-height: clamp(600px, calc(100dvh - 118px), 820px); }
   .mp-monitor-own > .mc-panel, .mp-content-flow > .mn-panel { display: flex; flex-direction: column; min-height: 0; contain: size; }
   .mp-monitor-own .mc-econ { display: flex; flex: 1; flex-direction: column; min-height: 0; }
   .mp-monitor-own .mc-list, .mp-content-flow .mn-feed-scroll { flex: 1 1 0; min-height: 0; padding-bottom: 20px; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: thin; scrollbar-color: var(--hairline-strong) transparent; mask-image: linear-gradient(#000 calc(100% - 20px), transparent); }
@@ -65,6 +63,9 @@
 .mp-kicker { color: var(--ink-subtle); font-size: 14px; font-weight: 500; }
 .mp-feature-head { min-height: 60px; padding: 12px 20px; border-bottom: 1px solid var(--hairline); }
 .mp-feature-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+/* How many need a look, beside the title. The rows carry the colour; one column has the same counts in its section links. */
+.mp-head-count { color: var(--ink-subtle); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 1199px) { .mp-head-count { display: none; } }
 .mp-heading-mark { display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--surface-3); color: var(--ink-muted); }
 .mp-heading-mark .action-icon { width: 17px; height: 17px; }
 .mp-page .mp-section-head > :is(button, .mp-reminder-action):not(.mp-icon-button) { flex-shrink: 0; min-height: 36px; padding: 0 14px; background: transparent; }
