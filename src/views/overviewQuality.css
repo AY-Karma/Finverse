@@ -100,32 +100,56 @@
   .panel--ledger .ledger-toolbar-pages { grid-area: 3 / 1 / 4 / -1; gap: 4px; }
 }
 
+/* Session move and the two indices. Every cell fills the same three shared rows (label, value, detail) and each piece is
+   centred in its row, so labels and values line up and no cell is left with space under it. Keep each cell to three
+   pieces: extra facts join a row (the coverage note, "Delayed") instead of adding a fourth. */
 .overview-market-strip {
+  container: market-strip / inline-size;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: stretch;
+  grid-template-rows: repeat(3, auto);
+  gap: 6px 0;
   overflow: hidden;
   border: 1px solid var(--hairline);
   border-radius: var(--r-md);
   background: var(--surface-1);
 }
-.scoreboard--session-only { grid-template-columns: minmax(0, 1fr); border: 0; border-right: 1px solid var(--hairline); border-radius: 0; background: transparent; }
-.scoreboard--session-only .score { justify-content: flex-start; padding: 16px 12px; }
-.scoreboard--session-only .score-value { margin-top: 8px; font-size: 22px; white-space: nowrap; overflow-wrap: normal; }
-.scoreboard--session-only .score-foot { font-size: 13px; }
+.overview-market-strip :is(.scoreboard, .score, .ticker-wrap, .ticker, .ticker-item) { display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; gap: 6px 0; border: 0; border-radius: 0; background: transparent; }
+.overview-market-strip :is(.scoreboard, .score, .ticker-item) { grid-template-columns: minmax(0, 1fr); }
+.overview-market-strip .ticker-wrap { grid-column: span 2; }
+.overview-market-strip .ticker { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0; }
+.overview-market-strip .ticker-wrap { grid-template-columns: minmax(0, 1fr); }
+.overview-market-strip .ticker-item { border-left: 1px solid var(--hairline); }
+.overview-market-strip :is(.score, .ticker-item) { place-items: center; padding: 18px 12px; text-align: center; }
+.overview-market-strip .ticker-quote { display: contents; }
+.overview-market-strip :is(.score-label, .ticker-sym) { max-width: 100%; color: var(--ink); font: 500 14px/1.4 var(--font-body); text-wrap: balance; }
+.overview-market-strip :is(.score-value, .ticker-val) { margin: 0; font: 600 22px/1.2 var(--font-body); font-variant-numeric: tabular-nums; letter-spacing: -.01em; white-space: nowrap; }
+.overview-market-strip :is(.score-foot, .ticker-delta, .ticker-status) { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 5px; max-width: 100%; margin: 0; font-size: 14px; line-height: 1.4; }
+.overview-market-strip :is(.score-foot, .ticker-delta) > * { white-space: nowrap; }
+.overview-market-strip .session-coverage::before { content: '· '; }
+/* The icon hangs beside the words, so the words are what sits centred over the value. */
+.overview-market-strip .session-insights-link svg { position: absolute; left: calc(100% + 5px); }
+.ticker-note { color: var(--ink-subtle); font-weight: 400; }
 .session-scope-short { display: none; }
-.overview-market-strip .ticker-wrap { display: grid; grid-column: span 2; border: 0; border-radius: 0; background: transparent; }
-/* All three columns start on one line; the change sits below the value as smaller, secondary text. */
-.overview-market-strip .ticker { height: 100%; grid-template-rows: auto 1fr; row-gap: 8px; align-items: stretch; padding: 0; }
-.overview-market-strip .ticker-item { display: grid; grid-row: 1 / 3; grid-template-rows: subgrid; justify-items: center; gap: 8px; padding: 16px 12px; font-family: var(--font-body); }
-.overview-market-strip .ticker-sym { align-self: start; max-width: 100%; color: var(--ink); font-size: 14px; line-height: 1.4; white-space: normal; text-wrap: balance; }
-.overview-market-strip .ticker-quote { align-self: start; }
-.overview-market-strip .ticker-val,
-.overview-market-strip .ticker-delta { font-size: 22px; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.overview-market-strip .ticker-val { color: var(--ink); white-space: nowrap; }
-.overview-market-strip .ticker-delta { display: flex; flex-wrap: wrap; font-size: 15px; justify-content: center; gap: 4px 6px; max-width: 100%; overflow-wrap: normal; }
-.overview-market-strip .ticker-delta > span { white-space: nowrap; }
-.overview-market-strip .ticker-status { font-size: 13px; }
+@container market-strip (max-width: 1080px) { .session-weekday { display: none; } }
+@container market-strip (max-width: 780px) {
+  .session-scope-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .session-scope-short { display: inline; }
+}
+/* Too narrow for one line: every detail breaks into two together, so the cells still match. */
+@container market-strip (max-width: 620px) {
+  .overview-market-strip :is(.score, .ticker-item) { padding: 14px 6px; }
+  .overview-market-strip :is(.score-value, .ticker-val) { font-size: 17px; }
+  .overview-market-strip :is(.score-foot, .ticker-delta) { flex-direction: column; font-size: 13px; }
+  .overview-market-strip .session-coverage::before { content: none; }
+  .overview-market-strip time:only-child > .session-weekday { display: block; }
+  .ticker-note { font-size: 11px; }
+}
+@container market-strip (max-width: 440px) { .overview-market-strip .session-insights-link svg { display: none; } }
+@container market-strip (max-width: 370px) {
+  .overview-market-strip :is(.score, .ticker-item) { padding-inline: 4px; }
+  .overview-market-strip :is(.score-value, .ticker-val) { font-size: 16px; }
+}
 
 .performance-retry { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin: 12px 0; color: var(--ink-subtle); font-size: 12px; }
 
@@ -133,27 +157,6 @@
   .ledger-sort-menu > summary { scroll-margin-top: 124px; }
   .overview-head .overview-heading { order: 0; }
   .overview-title-row > .page-title { margin-top: 0; font-size: 28px; }
-  .scoreboard--session-only .score,
-  .overview-market-strip .ticker-item { padding: 12px 6px; }
-  .scoreboard--session-only .score-value,
-  .overview-market-strip .ticker-val { font-size: 17px; }
-  /* Change and percentage share one line under the index value. */
-  .overview-market-strip .ticker-delta { font-size: 14px; }
-  .overview-market-strip .ticker-quote { gap: 6px; }
-  .scoreboard--session-only .score-label,
-  .overview-market-strip .ticker-sym { font-weight: 500; }
-  .scoreboard--session-only .score-value,
-  .overview-market-strip .ticker-delta { font-weight: 400; }
-  .scoreboard--session-only .score-foot { font-size: 12px; }
-  /* Three narrow columns: start every column on one line and leave out the weekday, which wrapped the date. */
-  .scoreboard--session-only .score { justify-content: flex-start; }
-  .scoreboard--session-only .score-foot { text-wrap: balance; }
-  .session-weekday { display: none; }
-  /* The date and coverage rows match the index change rows beside them. */
-  .scoreboard--session-only .score-session-basis { gap: 0; margin-top: 6px; }
-  .overview-market-strip .ticker { grid-template-rows: auto 1fr; }
-  .overview-market-strip .ticker-item { align-items: start; }
-  .overview-market-strip .ticker-sym { align-self: start; }
   /* The page range lines up with the list below it, and the arrows with the right edge. */
   :root .main .panel--ledger .ledger-toolbar-pages { justify-self: stretch; justify-content: space-between; margin: 0 -14px -8px 0; padding: 0; }
   .ledger-mobile-last-trade .ltp-arrow { font-size: 12px; }
@@ -181,24 +184,8 @@
   .ledger-mobile-detail strong { overflow-wrap: normal; white-space: nowrap; }
   .ledger-mobile-detail-wide > strong { white-space: normal; overflow-wrap: break-word; }
 }
-@media (max-width: 480px) {
-  /* A short coverage note stays on one line, so it never makes the index columns taller. */
-  .session-coverage { position: relative; white-space: nowrap; }
-  .session-scope-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .session-scope-short { display: inline; }
-}
-@media (max-width: 430px) {
-  /* Both indices always break the same way, so the two columns match whatever the digits. */
-  .overview-market-strip .ticker-delta { flex-direction: column; align-items: center; }
-}
 @media (max-width: 380px) {
   .ledger-head .scope-btn { padding-inline: 8px; white-space: nowrap; }
-  .session-insights-link svg { display: none; }
-  .scoreboard--session-only .score,
-  .overview-market-strip .ticker-item { padding-inline: 4px; }
-  .scoreboard--session-only .score-value,
-  .overview-market-strip .ticker-val,
-  .overview-market-strip .ticker-val { font-size: 16px; }
 }
 /* Holdings that include SIP instalments estimated since the last import. */
 .sip-est-marker { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px solid var(--hairline-strong); border-radius: 999px; color: var(--ink-muted); font: 500 12px/18px var(--font-body); letter-spacing: 0; vertical-align: 1px; white-space: nowrap; cursor: help; }

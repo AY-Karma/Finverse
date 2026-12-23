@@ -22,11 +22,10 @@ export function MarketIndexTicker({ allowed, indexIds }: { allowed: boolean; ind
     const trend = quote?.change ?? quote?.pct ?? 0
     const direction = trend > 0 ? 'up' : trend < 0 ? 'down' : 'muted'
     return <div className="ticker-item" key={index.id} title={quote ? `${index.label} · As of ${observed.format(quote.at)} IST${saved ? ' · Saved quote' : delayed ? ' · Delayed quote' : ''}` : `${index.label} · Quote unavailable`}>
-      <span className="ticker-sym">{index.label}</span>
+      <span className="ticker-sym">{index.label}{quote && (saved || delayed) && <span className="ticker-note"> {saved ? 'Saved' : 'Delayed'}</span>}</span>
       <span className="ticker-quote">
         <span className="ticker-val">{quote ? level.format(quote.price) : '—'}</span>
         {quote ? <span className={`ticker-delta ${direction}`}><span>{quote.change === null ? '—' : move.format(quote.change)}</span>{' '}<span>({quote.pct === null ? '—' : `${move.format(quote.pct)}%`})</span></span> : <span className="ticker-status muted">{loading ? 'Loading' : 'Unavailable'}</span>}
-        {quote && (saved || delayed) && <span className="ticker-status muted">{saved ? 'Saved' : 'Delayed'}</span>}
       </span>
     </div>
   })}</TickerTape>
