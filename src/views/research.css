@@ -95,8 +95,7 @@
 .rd-side > * + * { border-top: 1px solid var(--hairline); }
 .rd-review-guide { display: grid; margin: 8px 0 0; padding: 0; list-style: none; }
 .rd-review-guide li + li { border-top: 1px solid var(--hairline); }
-.rd-review-link { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 58px; padding: 9px 0; color: var(--ink); font-size: 14px; line-height: 1.4; text-decoration: none; }
-.rd-review-link small { display: block; margin-top: 2px; color: var(--rd-muted); font-size: 12.5px; }
+.rd-review-link { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 48px; padding: 9px 0; color: var(--ink); font-size: 14px; line-height: 1.4; text-decoration: none; }
 .rd-review-link > svg, .rd-source > .action-icon { flex: none; width: 16px; height: 16px; color: var(--rd-muted); }
 
 .rd-sources { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 10px; }
@@ -106,7 +105,6 @@
 .rd-source > span:nth-child(2) { display: grid; gap: 3px; min-width: 0; }
 .rd-source strong { font-size: 14px; font-weight: 600; }
 .rd-source span span { color: var(--rd-muted); font-size: 13px; line-height: 1.45; }
-.rd-source small { margin-top: 3px; color: var(--ink); font-size: 12.5px; font-weight: 500; }
 @media (hover: hover) and (pointer: fine) {
   .rd-source:hover { border-color: var(--hairline-strong); background: var(--surface-2); }
   .rd-review-link[href]:hover > svg, .rd-source:hover > .action-icon { color: var(--ink); }
@@ -114,9 +112,8 @@
 }
 
 .rd-dossier-foot { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--hairline); }
-.rd-dossier-foot button { display: grid; grid-template-columns: 18px minmax(0, 1fr) 18px; align-items: center; gap: 12px; min-height: 64px; padding: 10px var(--rd-pad); border: 0; background: transparent; color: var(--ink); font: 550 14px/1.4 var(--font-body); text-align: left; cursor: pointer; transition: background .15s ease; }
+.rd-dossier-foot button { display: grid; grid-template-columns: 18px minmax(0, 1fr) 18px; align-items: center; gap: 12px; min-height: 56px; padding: 10px var(--rd-pad); border: 0; background: transparent; color: var(--ink); font: 550 14px/1.4 var(--font-body); text-align: left; cursor: pointer; transition: background .15s ease; }
 .rd-dossier-foot button + button { border-left: 1px solid var(--hairline); }
-.rd-dossier-foot small { display: block; color: var(--rd-muted); font-size: 12.5px; font-weight: 400; }
 .rd-dossier-foot svg { width: 18px; height: 18px; color: var(--rd-muted); }
 
 /* Room for two columns under the chart, then for a rail beside it. */

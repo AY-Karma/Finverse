@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { Position } from './types'
-import { marketLinks, researchSource, supportsCompanyResearch } from './research'
+import { marketLinks, supportsCompanyResearch } from './research'
 
 const holding: Position = { id: '1', ticker: 'INFY.NS', name: 'Infosys', type: 'stock', quantity: 1, buyPrice: 1, lastPrice: 1, invested: 1 }
 
 describe('portfolio research links', () => {
   it('creates labeled external links without portfolio amounts', () => {
     const links = marketLinks(holding)
-    expect(links.map((link) => researchSource(link.url))).toEqual(['Google Search', 'NSE India', 'TradingView'])
+    expect(links.map((link) => new URL(link.url).hostname)).toEqual(['www.google.com', 'www.nseindia.com', 'www.tradingview.com'])
     expect(links.every((link) => !link.url.includes('quantity') && !link.url.includes('invested'))).toBe(true)
   })
 

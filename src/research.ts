@@ -7,13 +7,6 @@ export interface ResearchLink {
   description: string
 }
 
-export function researchSource(url: string): string {
-  try {
-    const host = new URL(url).hostname.replace(/^www\./, '')
-    return ({ 'nseindia.com': 'NSE India', 'tradingview.com': 'TradingView', 'screener.in': 'Screener', 'google.com': 'Google Search', 'news.google.com': 'Google News' } as Record<string, string>)[host] || host
-  } catch { return 'External source' }
-}
-
 function tickerBase(symbol: string): string {
   return symbol.toUpperCase().replace(/\.(NS|NSE|BO|BSE)$/, '').replace(/[^A-Z0-9&_-]/g, '')
 }

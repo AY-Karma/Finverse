@@ -51,7 +51,7 @@ export function PortfolioImportDialog({ open, accountId, onClose }: PortfolioImp
         </p>
         <ImportView key={accountId ?? 'add'} compact initialStep="sources" targetAccountId={accountId} onImported={closeDialog} />
         <p id="portfolio-import-privacy" className="portfolio-import-privacy">
-          Broker sites open in a new tab. Finverse never asks for or receives your broker login.
+          Finverse never asks for or receives your broker login.
         </p>
       </div>
     </dialog>

@@ -4,7 +4,7 @@ import type { View } from '../useStore'
 import { useStore } from '../useStore'
 import { dateFormatter, numberFormatter } from '../formatters'
 import { assetTypeLabel, instrumentLabel, shortHoldingNames } from '../instruments'
-import { marketLinks, researchSource, reviewQuestions, type ResearchLink } from '../research'
+import { marketLinks, reviewQuestions, type ResearchLink } from '../research'
 import { monogramTile } from '../logos'
 import { privateValue, visibleQuotes } from '../privacy'
 import { dailyPriceMove, effectivePrice, formatCurrency, gainTone, hasSupportedValuationCurrency, positionPnl, positionPnlPct, positionValue, quoteKey, signedCurrency, signedPercent } from '../valuation'
@@ -335,7 +335,7 @@ export function ResearchView({ onRequestImport, onGoTo, active = true, onUrlChan
                   <ol className="rd-review-guide">{questions.map((question) => {
                     const link = links.find((item) => item.label === question.source)
                     return <li key={question.id}>{link
-                      ? <a className="rd-review-link" href={link.url} target="_blank" rel="noreferrer"><span>{question.text}<small>{link.label}<span className="sr-only"> (opens a new tab)</span></small></span><ActionIcon name="external" /></a>
+                      ? <a className="rd-review-link" href={link.url} target="_blank" rel="noreferrer"><span>{question.text}<span className="sr-only"> (opens a new tab)</span></span><ActionIcon name="external" /></a>
                       : <span className="rd-review-link">{question.text}</span>}</li>
                   })}</ol>
                 </section>
@@ -349,8 +349,8 @@ export function ResearchView({ onRequestImport, onGoTo, active = true, onUrlChan
             </section>}
           </div>
           {onGoTo && <footer className="rd-dossier-foot">
-            <button type="button" onClick={() => onGoTo('holdings', selected)}><ActionIcon name="activity" /><span>Related news<small>Opens Monitor</small></span><Chevron /></button>
-            <button type="button" onClick={() => onGoTo('insights')}><ActionIcon name="insights" /><span>Portfolio insights<small>Opens Insights</small></span><Chevron /></button>
+            <button type="button" onClick={() => onGoTo('holdings', selected)}><ActionIcon name="activity" /><span>Related news</span><Chevron /></button>
+            <button type="button" onClick={() => onGoTo('insights')}><ActionIcon name="insights" /><span>Portfolio insights</span><Chevron /></button>
           </footer>}
         </>}
       </article>}
@@ -368,7 +368,7 @@ function SourceList({ links, hidden }: { links: ResearchLink[]; hidden: boolean 
   if (hidden) return <HiddenValuesState />
   return <div className="rd-sources">{links.map((link) => <a href={link.url} target="_blank" rel="noreferrer" className="rd-source" key={link.label}>
     <span className="rd-source-icon" aria-hidden="true"><ResearchSourceIcon label={link.label} /></span>
-    <span><strong>{link.label}</strong><span>{link.description}</span><small>{researchSource(link.url)}<span className="sr-only"> (opens a new tab)</span></small></span>
+    <span><strong>{link.label}</strong><span>{link.description}</span><span className="sr-only">(opens a new tab)</span></span>
     <ActionIcon name="external" />
   </a>)}</div>
 }
