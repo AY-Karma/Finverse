@@ -1176,7 +1176,7 @@ body {
   background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 [data-mode='light'] .seg { --seg-thumb: var(--surface-1); --seg-rest: 64%; }
-.seg > :is(button, a) {
+.seg > button {
   position: relative;
   min-height: 30px;
   padding: 0 13px;
@@ -1190,15 +1190,14 @@ body {
   touch-action: manipulation;
   transition: background .18s ease, color .18s ease;
 }
-.seg > a { display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; }
 /* Extends the touch area to 44px without changing the look. */
-.seg > :is(button, a)::after { content: ''; position: absolute; inset: min(0px, calc((100% - 44px) / 2)) 0; }
-.seg > :is(button, a):is([aria-selected='true'], [aria-pressed='true'], [aria-current]) { background: var(--seg-thumb); color: var(--ink); }
-[data-mode='light'] .seg > :is(button, a):is([aria-selected='true'], [aria-pressed='true'], [aria-current]) { box-shadow: 0 0 0 .5px rgb(0 0 0 / .14), 0 1px 3px rgb(0 0 0 / .12); }
-.seg > :is(button, a):focus-visible { outline: 2px solid var(--primary-focus); outline-offset: 1px; }
-.seg > :is(button, a):disabled { opacity: .45; cursor: not-allowed; }
-@media (hover: hover) and (pointer: fine) { .seg > :is(button, a):hover:not(:disabled) { color: var(--ink); } }
-@media (prefers-reduced-motion: reduce) { .seg > :is(button, a) { transition: none; } }
+.seg > button::after { content: ''; position: absolute; inset: min(0px, calc((100% - 44px) / 2)) 0; }
+.seg > button:is([aria-selected='true'], [aria-pressed='true']) { background: var(--seg-thumb); color: var(--ink); }
+[data-mode='light'] .seg > button:is([aria-selected='true'], [aria-pressed='true']) { box-shadow: 0 0 0 .5px rgb(0 0 0 / .14), 0 1px 3px rgb(0 0 0 / .12); }
+.seg > button:focus-visible { outline: 2px solid var(--primary-focus); outline-offset: 1px; }
+.seg > button:disabled { opacity: .45; cursor: not-allowed; }
+@media (hover: hover) and (pointer: fine) { .seg > button:hover:not(:disabled) { color: var(--ink); } }
+@media (prefers-reduced-motion: reduce) { .seg > button { transition: none; } }
 
 /* ============ Scope switch ============ */
 .scope-switch {
