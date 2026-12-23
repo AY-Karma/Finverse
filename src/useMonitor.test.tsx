@@ -18,58 +18,33 @@ describe('monitor workspace reload', () => {
     const controllers: MonitorController[] = []
     const Capture = ({ index }: { index: number }) => { controllers[index] = useMonitor(); return null }
     const root = createRoot(document.createElement('div'))
-    const issue = { id: 'xflot:shared', name: 'Shared IPO', status: 'OPEN' as const, openDate: '2030-01-01', closeDate: '2030-01-03', sourceUrl: 'https://www.xflot.com/ipo/shared' }
+    const reading = { articles: [], follows: [{ id: 'banks', query: 'Banking', region: 'IN' as const }] }
     try {
       await act(async () => root.render(<><Capture index={0} /><Capture index={1} /></>))
-      await act(async () => { expect(controllers[0].addIpoWatch(issue)).toBe(true) })
-      expect(controllers[1].ipoWatches.map((watch) => watch.id)).toEqual([issue.id])
+      await act(async () => { expect(controllers[0].updateReading(reading)).toBe(true) })
+      expect(controllers[1].reading.follows).toEqual(reading.follows)
       expect(controllers.every((controller) => !controller.statusMessage.includes('another tab'))).toBe(true)
-      await act(async () => controllers[1].deleteIpoWatch(issue.id))
-      expect(controllers[0].ipoWatches).toEqual([])
-      expect(JSON.parse(localStorage.getItem(MONITOR_STORAGE_KEY)!).ipoWatches).toEqual([])
+      await act(async () => { controllers[1].updateReading({ articles: [], follows: [] }) })
+      expect(controllers[0].reading.follows).toEqual([])
+      expect(JSON.parse(localStorage.getItem(MONITOR_STORAGE_KEY)!).reading.follows).toEqual([])
     } finally { await act(async () => root.unmount()) }
   })
 
-  it('saves IPO watches without holdings, prevents duplicates and past issues, and persists removal', async () => {
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date('2026-11-08T08:00:00Z'))
-    const issue = { id: 'xflot:example', name: 'Example', status: 'OPEN' as const, openDate: '2026-11-06', closeDate: '2026-11-08', sourceUrl: 'https://www.xflot.com/ipo/example' }
-    let controller!: MonitorController
-    const Capture = () => { controller = useMonitor(); return null }
-    const root = createRoot(document.createElement('div'))
-    try {
-      await act(async () => root.render(<Capture />))
-      await act(async () => { expect(controller.addIpoWatch(issue)).toBe(true) })
-      expect(controller.ipoWatches).toHaveLength(1)
-      expect(JSON.parse(localStorage.getItem(MONITOR_STORAGE_KEY)!).ipoWatches[0]).toMatchObject({ id: issue.id, closeDate: issue.closeDate })
-      await act(async () => {
-        expect(controller.addIpoWatch(issue)).toBe(false)
-        expect(controller.addIpoWatch({ ...issue, id: 'listed', status: 'LISTED' })).toBe(false)
-        expect(controller.addIpoWatch({ ...issue, id: 'past', closeDate: '2026-11-07' })).toBe(false)
-        expect(controller.addIpoWatch({ ...issue, id: 'unknown', closeDate: null })).toBe(false)
-      })
-      expect(controller.ipoWatches).toHaveLength(1)
-      await act(async () => controller.deleteIpoWatch(issue.id))
-      expect(controller.ipoWatches).toEqual([])
-      expect(JSON.parse(localStorage.getItem(MONITOR_STORAGE_KEY)!).ipoWatches).toEqual([])
-    } finally { await act(async () => root.unmount()) }
-  })
-
-  it('does not add an IPO watch when storage fails or the workspace is read-only', async () => {
-    const issue = { id: 'xflot:example', name: 'Example', status: 'UPCOMING' as const, openDate: '2030-01-01', closeDate: '2030-01-03', sourceUrl: 'https://www.xflot.com/ipo/example' }
+  it('keeps the last saved reading preferences when storage fails or the workspace is read-only', async () => {
+    const reading = { articles: [], follows: [{ id: 'banks', query: 'Banking', region: 'IN' as const }] }
     let controller!: MonitorController
     const Capture = () => { controller = useMonitor(); return null }
     const root = createRoot(document.createElement('div'))
     try {
       await act(async () => root.render(<Capture />))
       vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('Full', 'QuotaExceededError') })
-      await act(async () => { expect(controller.addIpoWatch(issue)).toBe(false) })
-      expect(controller.ipoWatches).toEqual([])
+      await act(async () => { expect(controller.updateReading(reading)).toBe(false) })
+      expect(controller.reading.follows).toEqual([])
       expect(controller.statusMessage).toContain('could not be saved')
       state.workspaceReadOnly = true
       await act(async () => root.render(<Capture />))
-      await act(async () => { expect(controller.addIpoWatch(issue)).toBe(false) })
-      expect(controller.ipoWatches).toEqual([])
+      await act(async () => { expect(controller.updateReading(reading)).toBe(false) })
+      expect(controller.reading.follows).toEqual([])
       expect(controller.statusMessage).toContain('Reload it before making changes')
     } finally { await act(async () => root.unmount()) }
   })

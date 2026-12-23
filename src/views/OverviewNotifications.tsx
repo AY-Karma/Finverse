@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { holdingIdentity, ipoWatchDue } from '../monitor'
+import { holdingIdentity } from '../monitor'
 import { EMPTY_FOLLOWS } from '../monitorFollows'
 import { useMarketEvents } from '../useMarketEvents'
 import { upcomingEconomicEvents } from '../economicCalendarProtocol'
@@ -39,7 +39,6 @@ export function OverviewNotifications({ onGoTo, pendingListings = 0, foliosNeedR
   const notices: Notice[] = controller.hideValues ? [] : [
     ...economyNotices,
     ...filingNotices,
-    ...controller.ipoWatches.filter((watch) => ipoWatchDue(watch, controller.now)).map((watch) => ({ id: `ipo:${watch.id}`, title: watch.name, detail: 'IPO closes today · Saved deadline', open: () => onGoTo('holdings', 'monitor-ipos'), done: () => controller.deleteIpoWatch(watch.id) })),
     ...controller.sipPlans.filter((plan) => sipDueToday(plan, today)).map((plan) => ({ id: `sip:${plan.id}`, title: plan.schemeName, detail: `SIP instalment today · ${new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(plan.amount)}`, open: () => onGoTo('settings', 'manage-holdings') })),
     ...controller.events.filter((event) => event.reminder && !event.unresolved && event.date === today).map((event) => ({ id: `reminder:${event.id}`, title: event.title, detail: 'Reminder due today', open: () => onGoTo('holdings', 'monitor-company'), done: () => controller.toggleReminder(event.id) })),
     ...controller.alerts.filter((alert) => alert.state === 'open').map((alert) => ({ id: `alert:${alert.id}`, title: alert.holding, detail: [alert.title, alert.metrics[0]?.value].filter(Boolean).join(' · '), open: () => onGoTo('holdings', 'monitor-watch-rules'), done: () => controller.setAlertState(alert.id, 'reviewed') })),

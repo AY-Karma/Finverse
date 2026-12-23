@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from './useStore'
 import { privateValue } from './privacy'
 import { emptyMonitorReadingState, parseMonitorReadingState, type MonitorReadingState } from './monitorReading'
-import type { IpoIssue } from './ipoProtocol'
 import { parseWatchSecurity, watchSecurityKey, type WatchSecurity } from './watchSecurity'
 import { useWatchQuotes } from './useWatchQuotes'
 import { MAX_SIP_PLANS, istToday, parseSipPlan, settleSipPlan, usesEquityCalendar, type SipPlan } from './sipPlans'
@@ -11,7 +10,7 @@ import { dismissFollowNotice, EMPTY_FOLLOWS, toggleCompanyFollow, toggleFollowed
 import { fetchSchemeNavs } from './live'
 import {
   evaluateMonitorRules, hasDuplicateMonitorRule, holdingIdentity, loadMonitorState, reconcileMonitorRules, saveMonitorState, validReminderDate,
-  MONITOR_CHANGED, MONITOR_STORAGE_KEY, parseIpoWatch,
+  MONITOR_CHANGED, MONITOR_STORAGE_KEY,
   type AlertState, type MonitorAlert, type RuleCondition,
 } from './monitor'
 import { randomId } from './randomId'
@@ -230,46 +229,6 @@ export function useMonitor() {
     return true
   }
 
-  function addIpoWatch(issue: Pick<IpoIssue, 'id' | 'name' | 'status' | 'openDate' | 'closeDate' | 'sourceUrl'>): boolean {
-    if (!canChangeMonitor()) return false
-    const watch = parseIpoWatch(issue)
-    const currentDate = new Date(Date.now() + 19_800_000).toISOString().slice(0, 10)
-    if (!watch || !['OPEN', 'UPCOMING'].includes(issue.status) || watch.closeDate < currentDate) {
-      setStatusMessage('A current IPO with a confirmed closing date is needed for a reminder.')
-      return false
-    }
-    const watches = state.ipoWatches ?? []
-    if (watches.some((item) => item.id === watch.id)) {
-      setStatusMessage('This IPO is already in your watch rules.')
-      return false
-    }
-    if (watches.length >= 200) {
-      setStatusMessage('You can save up to 200 IPO watch rules. Remove one before adding another.')
-      return false
-    }
-    const next = { ...state, ipoWatches: [...watches, watch] }
-    if (!persistState(next)) {
-      setStorageError('IPO watch could not be saved. Free browser storage and try again.')
-      return false
-    }
-    setStorageError('')
-    setState(next)
-    setStatusMessage('IPO watch saved. Overview will show its last-day reminder.')
-    return true
-  }
-
-  function deleteIpoWatch(id: string) {
-    if (!canChangeMonitor() || !state.ipoWatches?.some((watch) => watch.id === id)) return
-    const next = { ...state, ipoWatches: state.ipoWatches.filter((watch) => watch.id !== id) }
-    if (!persistState(next)) {
-      setStorageError('IPO watch could not be removed. Free browser storage and try again.')
-      return
-    }
-    setStorageError('')
-    setState(next)
-    setStatusMessage('IPO watch removed.')
-  }
-
   function setAlertState(id: string, alertState: AlertState) {
     if (alertState === 'snoozed') {
       snoozeAlert(id, Date.now() + 86_400_000)
@@ -442,7 +401,6 @@ export function useMonitor() {
     alerts: state.alerts.map(redact),
     rules,
     quotes,
-    ipoWatches: state.ipoWatches ?? [],
     sipPlans: state.sipPlans ?? [],
     follows: state.follows ?? EMPTY_FOLLOWS,
     reading,
@@ -467,8 +425,6 @@ export function useMonitor() {
     toggleRule,
     deleteRule,
     addReminder,
-    addIpoWatch,
-    deleteIpoWatch,
     saveSipPlan,
     toggleCompanyFollow: (company: { identity: string; name: string }) => {
       const following = (state.follows ?? EMPTY_FOLLOWS).companies.some((item) => item.identity === company.identity)

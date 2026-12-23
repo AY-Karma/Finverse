@@ -24,7 +24,7 @@
 | --- | --- |
 | **Overview** | Today's session move, NIFTY 50 and Bank Nifty, the holdings ledger (10 per page, equity and fund scopes), portfolio performance and market mood. |
 | **Insights** | Value, invested and unrealised P&L; your holdings against NIFTY 50 or another Indian or global index; portfolio risk checks (drop from peak, yearly swings, time below peak and down sessions), sector and market-cap exposure and latest price movers. |
-| **Monitor** | Market news, then IPOs (open, upcoming and recent from NSE, with links to sites that report GMP), an economic calendar (RBI, MoSPI, FOMC and high-impact global releases) and company updates. Watch rules alert you in the Overview bell. |
+| **Monitor** | Market news, then an economic calendar (RBI, MoSPI, FOMC and high-impact global releases) and company updates. Watch rules alert you in the Overview bell. |
 | **Research** | Links and history for a selected holding. |
 | **Highlights** | Portfolio, weekly and monthly recaps as short stories, sized for a phone. |
 | **Settings** | Imports and their review, instrument listings, mutual-fund schemes, recurring SIPs, appearance (Dark, Default, Light), Overview indices, backup and restore. |
@@ -72,8 +72,7 @@ To try it without your own data, open `/app?sample` in development (or on a Verc
 | `npm run build` | Type-check and production build |
 
 - `src/` React 19 + TypeScript app. Screens live in `src/views`, the landing page in `src/landing`.
-- IPOs come from NSE's public issue lists. SME issues listed only on BSE are not included. Grey market premium (GMP) is not collected or shown; the app links to sites that report it.
-- `api/` serverless handlers for quotes, history, news, IPOs, NSE listings, market cap and the economic calendar. They run on Vercel (`bom1`) and inside the Vite dev server.
+- `api/` serverless handlers for quotes, history, news, NSE listings, market cap and the economic calendar. They run on Vercel (`bom1`) and inside the Vite dev server.
 - `vercel.json` and `public/_headers` carry the routing and security headers, including a strict CSP. Edit the inline theme script in `index.html` only together with its CSP hash.
 
 Market data is indicative and may be delayed. Finverse is not investment advice.

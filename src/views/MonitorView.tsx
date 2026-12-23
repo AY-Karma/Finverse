@@ -8,8 +8,6 @@ import type { MarketEvent } from '../marketEvents'
 import { quoteKey } from '../valuation'
 import { MonitorToast } from './MonitorToast'
 import { MonitorNewsPanel } from './MonitorNewsPanel'
-import { MonitorIpos } from './MonitorIpos'
-import { IpoWatchRules } from './IpoWatchRules'
 import { PortfolioWelcome } from './PortfolioWelcome'
 import { CompanyUpdates } from './CompanyUpdates'
 import { EconomicCalendar } from './EconomicCalendar'
@@ -52,17 +50,15 @@ export function MonitorView({ onRequestImport, initialQuery = '' }: { onRequestI
   }
 
   const calendar = <MonitorCalendar tab={tab} onTab={setTab} hasPortfolio={hasPortfolio} action={tab === 'company' && <ReminderAction controller={controller} request={reminderRequest} />}>
-    {tab === 'ipos' ? <MonitorIpos allowed={controller.allowExternalData} watchedIds={controller.hideValues ? [] : controller.ipoWatches.map((watch) => watch.id)} onWatch={controller.addIpoWatch} onUnwatch={controller.deleteIpoWatch} watchReadOnly={workspaceReadOnly || controller.hideValues} />
-      : tab === 'economy' ? <EconomicCalendar allowed={controller.allowExternalData} now={controller.now} followedDays={controller.follows.days} onToggleDay={controller.toggleFollowedDay} readOnly={workspaceReadOnly} />
+    {tab === 'economy' ? <EconomicCalendar allowed={controller.allowExternalData} now={controller.now} followedDays={controller.follows.days} onToggleDay={controller.toggleFollowedDay} readOnly={workspaceReadOnly} />
       : <CompanyUpdates controller={controller} feed={feed} loading={loading} pending={eventsPending} onRemind={remind} onOpenHolding={setContextId} onRetry={refreshEvents} />}
   </MonitorCalendar>
 
-  // Public IPOs and the economic calendar stay usable before an import, in place of the welcome illustration.
+  // The economic calendar stays usable before an import, in place of the welcome illustration.
   if (!hasPortfolio) return <div className="mp-page">
     <PortfolioWelcome variant="monitor" onRequestImport={onRequestImport}>
       <div className="mp-welcome-calendar">{calendar}</div>
     </PortfolioWelcome>
-    {controller.ipoWatches.length > 0 && <div className="mp-panel mp-watch-rules" id="monitor-watch-rules"><IpoWatchRules controller={controller} /></div>}
     <MonitorToast message={controller.statusMessage} revision={controller.statusRevision} />
   </div>
 
@@ -81,7 +77,7 @@ export function MonitorView({ onRequestImport, initialQuery = '' }: { onRequestI
         {calendar}
       </div>
       <aside className="mp-monitor-sidebar" aria-label="Watch rules">
-        <div className="mp-panel mp-watch-rules" id="monitor-watch-rules"><RulesPanel controller={controller} request={ruleRequest} /><IpoWatchRules controller={controller} /></div>
+        <div className="mp-panel mp-watch-rules" id="monitor-watch-rules"><RulesPanel controller={controller} request={ruleRequest} /></div>
       </aside>
     </div>
     {contextPosition && <MonitorCompanyContext key={contextPosition.id} position={contextPosition} quote={liveQuotes[quoteKey(contextPosition)]} controller={controller} events={feed.events} onClose={() => setContextId('')}

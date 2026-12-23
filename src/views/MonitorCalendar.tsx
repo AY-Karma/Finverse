@@ -1,14 +1,14 @@
 import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from 'react'
 
-type CalendarTab = 'ipos' | 'economy' | 'company'
+type CalendarTab = 'economy' | 'company'
 
 const STORAGE_KEY = 'finverse:monitor-calendar-tab'
 /** Links into Monitor (for example from Overview notifications) choose a tab with these anchors. */
-const CALENDAR_ANCHORS: Record<string, CalendarTab> = { 'monitor-ipos': 'ipos', 'monitor-economy': 'economy', 'monitor-company': 'company' }
+const CALENDAR_ANCHORS: Record<string, CalendarTab> = { 'monitor-economy': 'economy', 'monitor-company': 'company' }
 export const NAVIGATE_ANCHOR_EVENT = 'finverse:navigate-anchor'
-const LABELS: Record<CalendarTab, string> = { ipos: 'IPOs', economy: 'Economic calendar', company: 'Company updates' }
-// Phones show short labels so the three tabs and the tab action fit on one row.
-const SHORT_LABELS: Record<CalendarTab, string> = { ipos: 'IPOs', economy: 'Economy', company: 'Company' }
+const LABELS: Record<CalendarTab, string> = { economy: 'Economic calendar', company: 'Company updates' }
+// Phones show short labels so the tabs and the tab action fit on one row.
+const SHORT_LABELS: Record<CalendarTab, string> = { economy: 'Economy', company: 'Company' }
 
 function savedTab(): CalendarTab | null {
   const anchored = CALENDAR_ANCHORS[window.location.hash.slice(1)]
@@ -22,7 +22,7 @@ function revealCalendar() {
 
 /** The selected calendar tab, remembered for the session and set by in-app links to a Monitor anchor. */
 export function useCalendarTab(hasPortfolio: boolean): [CalendarTab, (tab: CalendarTab) => void] {
-  const [tab, setTab] = useState<CalendarTab>(() => savedTab() ?? 'ipos')
+  const [tab, setTab] = useState<CalendarTab>(() => savedTab() ?? 'economy')
   const select = (next: CalendarTab) => {
     setTab(next)
     try { sessionStorage.setItem(STORAGE_KEY, next) } catch { /* remembering the tab is optional */ }
@@ -38,13 +38,13 @@ export function useCalendarTab(hasPortfolio: boolean): [CalendarTab, (tab: Calen
     window.addEventListener(NAVIGATE_ANCHOR_EVENT, onAnchor)
     return () => window.removeEventListener(NAVIGATE_ANCHOR_EVENT, onAnchor)
   }, [])
-  return [tab === 'company' && !hasPortfolio ? 'ipos' : tab, select]
+  return [tab === 'company' && !hasPortfolio ? 'economy' : tab, select]
 }
 
-/** One card for IPOs, the economic calendar and company updates; only the selected tab loads its data. */
+/** One card for the economic calendar and company updates; only the selected tab loads its data. */
 export function MonitorCalendar({ tab, onTab, hasPortfolio, action, children }: { tab: CalendarTab; onTab: (tab: CalendarTab) => void; hasPortfolio: boolean; action?: ReactNode; children: ReactNode }) {
   const id = useId()
-  const tabs: CalendarTab[] = hasPortfolio ? ['ipos', 'economy', 'company'] : ['ipos', 'economy']
+  const tabs: CalendarTab[] = hasPortfolio ? ['economy', 'company'] : ['economy']
   const move = (event: KeyboardEvent<HTMLButtonElement>) => {
     const index = tabs.indexOf(tab)
     const next = event.key === 'ArrowRight' ? tabs[(index + 1) % tabs.length] : event.key === 'ArrowLeft' ? tabs[(index - 1 + tabs.length) % tabs.length]
@@ -54,6 +54,11 @@ export function MonitorCalendar({ tab, onTab, hasPortfolio, action, children }: 
     onTab(next)
     document.getElementById(`${id}-${next}`)?.focus()
   }
+  // Before an import only the economic calendar applies, so it gets a heading instead of a lone tab.
+  if (tabs.length === 1) return <section className="mp-panel mc-panel" id="monitor-calendar" aria-labelledby={`${id}-heading`}>
+    <div className="mc-head"><h2 className="mc-heading" id={`${id}-heading`}>{LABELS[tabs[0]]}</h2></div>
+    <div className="mc-body">{children}</div>
+  </section>
   return <section className="mp-panel mc-panel" id="monitor-calendar" aria-label="Market calendar">
     <div className="mc-head">
       <div className="mc-tabs seg" role="tablist" aria-label="Market calendar">

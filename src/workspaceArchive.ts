@@ -1,6 +1,6 @@
 import type { AccountStatement, Folio, PortfolioSnapshot, Position, Settings } from './types'
 import type { MonitorAlert, MonitorEvent, MonitorMetric, MonitorRule, MonitorState } from './monitor'
-import { holdingIdentity, parseIpoWatch } from './monitor'
+import { holdingIdentity } from './monitor'
 import { parseMonitorReadingState } from './monitorReading'
 import { isWatchSecurityKey, parseWatchSecurity } from './watchSecurity'
 import { MAX_SIP_PLANS, parseSipPlan } from './sipPlans'
@@ -224,7 +224,6 @@ function parseMonitor(value: unknown): MonitorState {
     rules: unique(list(row.rules, 200, 'watch rules', parseRule), 'watch rule'),
     events: unique(list(row.events, 200, 'reminders', parseEvent), 'reminder'),
     alerts: unique(list(row.alerts, 200, 'historical alerts', parseAlert), 'alert'),
-    ...(row.ipoWatches !== undefined ? { ipoWatches: unique(list(row.ipoWatches, 200, 'IPO watches', (value) => parseIpoWatch(value) ?? fail('IPO watch')), 'IPO watch') } : {}),
     ...(row.reading !== undefined ? { reading: parseMonitorReadingState(row.reading) } : {}),
     ...(row.follows !== undefined ? { follows: parseMonitorFollows(row.follows) ?? fail('notification settings') } : {}),
     ...(row.sipPlans !== undefined ? { sipPlans: unique(list(row.sipPlans, MAX_SIP_PLANS, 'SIP plans', (value) => parseSipPlan(value) ?? fail('SIP plan')), 'SIP plan') } : {}),

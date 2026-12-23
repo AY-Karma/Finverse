@@ -258,29 +258,22 @@
   .mp-monitor-sidebar { position: sticky; top: var(--sp-lg); }
 }
 
-/* Sidebar polish (17 Nov 2026): one header-action style, lighter IPO status and disclaimer, compact upcoming rows. */
+/* Sidebar polish (17 Nov 2026): one header-action style, bordered pill buttons. */
 .mp-page .mp-section-head > button, .mp-page .mp-section-head > .mp-reminder-action, .mc-action > .mp-reminder-action { min-height: 36px; padding: 0 14px; border: 1px solid var(--hairline-strong); border-radius: 999px; background: transparent; color: var(--ink); font-size: 14px; font-weight: 500; }
 @media (hover: hover) and (pointer: fine) { .mp-page .mp-section-head > button:hover:not(:disabled), .mp-page .mp-section-head > .mp-reminder-action:hover:not(:disabled), .mc-action > .mp-reminder-action:hover:not(:disabled) { border-color: var(--ink-subtle); background: var(--surface-2); color: var(--ink); } }
 .mp-source-issues > summary { padding: 12px 20px; }
 .mp-section-note + .mp-source-issues, .mp-agenda-list + .mp-source-issues { border-top: 1px solid var(--hairline); }
-.mp-page .mi-availability { margin: 14px var(--mi-inset) 6px !important; font-size: 14px; }
-.mp-page .mi-upcoming-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px var(--mi-inset); }
-.mp-page .mi-upcoming-row .mi-meta { flex: none; padding: 1px 8px; border: 1px solid var(--hairline-strong); border-radius: 999px; color: var(--ink-muted); font-size: 14px; }
-.mp-page .mi-footer { padding: 0; }
-.mp-page .mi-disclaimer { border: 0; border-radius: 0; background: transparent; }
-.mp-page .mi-disclaimer > summary { min-height: 48px; padding: 12px var(--mi-inset); }
-.mp-page .mi-disclaimer > summary > h3 { font-size: 14px; font-weight: 500; color: var(--ink-muted); }
-.mp-page .mi-disclaimer-body { padding: 0 var(--mi-inset) 16px; }
 @media (max-width: 640px) {
   .mp-page .mp-section-head > button, .mp-page .mp-section-head > .mp-reminder-action, .mc-action > .mp-reminder-action { min-height: 44px; }
 }
 .mp-coverage-line { padding: 0 20px 14px; color: var(--ink-subtle); font-size: 14px; line-height: 1.5; }
 
-/* Market calendar: IPOs, economic calendar and company updates share one card under the news. */
+/* Market calendar: the economic calendar and company updates share one card under the news. */
 .mc-panel { overflow: visible; scroll-margin-top: 24px; container: market-calendar / inline-size; }
 .mc-head { display: flex; align-items: center; gap: 12px; padding-right: 16px; border-bottom: 1px solid var(--hairline-strong); }
 .mc-tabs { grid-auto-columns: auto; margin: 10px auto 10px 16px; }
 .mc-tabs > button { min-height: 34px; font-size: 14px; }
+.mc-heading { margin: 0; padding: 16px 20px; font: 600 16px/1.5 var(--font-body); }
 .mc-action { flex: none; }
 .mc-label-short { display: none; }
 .mc-action > .mp-reminder-action { min-height: 34px; }
@@ -300,30 +293,19 @@
 .mc-figures strong { color: var(--ink-muted); font-weight: 500; }
 .mc-note, .mc-empty { margin: 0; padding: 14px 20px 4px; color: var(--ink-muted); font-size: 14px; }
 .mc-source { margin: 0; padding: 12px 20px 16px; border-top: 1px solid var(--hairline); color: var(--ink-subtle); font-size: 13px; line-height: 1.5; }
-/* Inside the card the IPO status switch is a compact segmented control, distinct from the card's tabs. */
-.mc-panel .mi-controls { padding-top: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--hairline); }
-.mc-panel .mi-periods { gap: 4px; padding: 3px; border: 1px solid var(--hairline-strong); border-radius: 999px; }
-.mc-panel .mi-periods button { min-height: 32px; padding: 4px 12px; border-radius: 999px; }
-.mc-panel .mi-periods button::after { content: none; }
-.mc-panel .mi-periods button[aria-pressed='true'] { background: var(--surface-3); color: var(--ink); }
-.mc-panel .mi-filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) auto; align-items: center; }
-.mc-panel .mi-filters[data-simple='true'] { grid-template-columns: minmax(0, 1fr) auto; }
-.mc-panel .mi-filters > .mi-refresh { width: 40px; height: 40px; border-color: var(--hairline-strong); border-radius: 8px; }
 @media (max-width: 640px) {
   .mc-head { padding-right: 12px; }
   .mc-tabs .mc-label { display: none; }
   .mc-tabs .mc-label-short { display: inline; }
-  /* Phones keep the three tabs readable: the reminder action shows only its icon. */
+  /* Phones keep the tabs readable: the reminder action shows only its icon. */
   .mc-action > .mp-reminder-action { width: 44px; padding: 0; }
   .mc-action > .mp-reminder-action > span { display: none; }
-  .mc-group-label, .mc-note, .mc-empty, .mc-source { padding-left: 16px; padding-right: 16px; }
+  .mc-heading, .mc-group-label, .mc-note, .mc-empty, .mc-source { padding-left: 16px; padding-right: 16px; }
   .mc-skeleton { padding: 4px 16px 10px; }
   .mc-row { grid-template-columns: 62px minmax(0, 1fr); gap: 2px 10px; padding: 10px 16px; }
   .mc-region { display: none; }
   .mc-title { grid-column: 2; }
   .mc-figures { grid-column: 2; }
-  .mc-panel .mi-periods button { min-height: 36px; }
-  .mc-panel .mi-filters > .mi-refresh { width: 44px; height: 44px; }
 }
 /* The card is also narrow beside the rules on a small laptop, where the window is not. */
 @container market-calendar (max-width: 560px) {
@@ -339,7 +321,6 @@
   .mc-row { grid-template-columns: 62px minmax(0, 1fr); }
   .mc-figures { grid-column: 2; }
 }
-.ipo-watch-rules > p.mp-muted { padding-inline: 0; }
 .notify-toggle { position: relative; display: inline-grid; flex: none; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--ink-subtle); vertical-align: middle; cursor: pointer; touch-action: manipulation; }
 .notify-toggle::after { position: absolute; inset: -10px; content: ''; }
 .notify-toggle .action-icon { width: 15px; height: 15px; }
@@ -350,7 +331,7 @@
 .mp-filing-when { display: inline-flex; align-items: center; gap: 6px; }
 .mc-group-label { display: flex; align-items: center; gap: 6px; }
 
-/* Before an import, the welcome layout carries the live IPO and calendar card in place of its illustration. */
+/* Before an import, the welcome layout carries the live calendar card in place of its illustration. */
 .portfolio-welcome--monitor .portfolio-welcome-main { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: start; }
 .portfolio-welcome--monitor .portfolio-welcome-copy { padding-top: clamp(0px, 4vw, 56px); }
 .mp-page .portfolio-welcome-copy > p { margin: 24px auto 0; }
@@ -358,12 +339,6 @@
 @media (max-width: 900px) {
   .portfolio-welcome--monitor .portfolio-welcome-main { grid-template-columns: minmax(0, 1fr); gap: 36px; }
   .portfolio-welcome--monitor .portfolio-welcome-copy { padding-top: 0; }
-}
-
-/* Touch targets on phones: segmented periods get a 44px hit area; short tab labels stay wide enough to hit. */
-@media (pointer: coarse) {
-  .mp-page .mc-panel .mi-periods button { position: relative; }
-  .mp-page .mc-panel .mi-periods button::after { content: ''; position: absolute; inset: min(0px, calc((100% - 44px) / 2)); background: none; }
 }
 
 @media (min-width: 1200px) {

@@ -33,8 +33,8 @@ const FEATURES: { id: string; kicker: string; title: string; body: string; point
   },
   {
     id: 'monitor', kicker: 'Monitor', title: 'The news and dates that move your holdings.',
-    body: 'Market headlines, NSE IPOs, an economic calendar and company updates, in one place, plus watch rules that flag when a price crosses your line.',
-    points: ['RBI, GDP, CPI and FOMC dates', 'Open, upcoming and recent IPOs', 'Price and daily-move watch rules'],
+    body: 'Market headlines, an economic calendar and company updates, in one place, plus watch rules that flag when a price crosses your line.',
+    points: ['RBI, GDP, CPI and FOMC dates', 'Company results, dividends and filings', 'Price and daily-move watch rules'],
     shot: SHOTS.monitor, tall: true,
   },
   {

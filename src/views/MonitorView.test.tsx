@@ -17,7 +17,6 @@ beforeEach(() => { vi.mocked(loadMarketEvents).mockReset().mockResolvedValue({ e
 const state = vi.hoisted(() => ({ store: {} as ReturnType<typeof useStore> }))
 vi.mock('../useStore', () => ({ useStore: () => state.store }))
 vi.mock('./MonitorNewsPanel', () => ({ MonitorNewsPanel: ({ selectedIdentity, selectedRevision }: { selectedIdentity: string; selectedRevision: number }) => <section data-news-identity={selectedIdentity} data-news-revision={selectedRevision} /> }))
-vi.mock('./MonitorIpos', () => ({ MonitorIpos: ({ allowed }: { allowed: boolean }) => <section data-ipo-panel data-allowed={allowed} /> }))
 
 let root: Root
 let container: HTMLDivElement
@@ -91,7 +90,7 @@ afterEach(async () => {
 })
 
 describe('single-page Monitor', () => {
-  it('shows public IPOs and the economic calendar before a portfolio exists, without owned-company feeds', async () => {
+  it('shows the public economic calendar before a portfolio exists, without owned-company feeds', async () => {
     state.store = { positions: [], liveQuotes: {}, settings: { ...loadSettings(), allowExternalData: true }, refreshNow: vi.fn() } as unknown as ReturnType<typeof useStore>
     container = document.createElement('div')
     document.body.append(container)
@@ -100,9 +99,9 @@ describe('single-page Monitor', () => {
     await act(async () => root.render(<MonitorView onRequestImport={importHoldings} />))
     expect(container.querySelector('[data-news-identity]')).toBeNull()
     expect(container.querySelector('.mp-monitor-sidebar')).toBeNull()
-    expect([...container.querySelectorAll('[role="tab"]')].map((tab) => tab.querySelector('.mc-label')?.textContent)).toEqual(['IPOs', 'Economic calendar'])
+    expect(container.querySelector('[role="tab"]')).toBeNull()
     const calendar = container.querySelector('#monitor-calendar')!
-    expect(calendar.querySelector('[data-ipo-panel]')?.getAttribute('data-allowed')).toBe('true')
+    expect(calendar.querySelector('h2')?.textContent).toBe('Economic calendar')
     expect(calendar.closest('.portfolio-welcome--monitor')).not.toBeNull()
     const directImport = container.querySelector<HTMLButtonElement>('.portfolio-welcome-import button')!
     expect(directImport.textContent).toBe('Import portfolio')
@@ -115,10 +114,16 @@ describe('single-page Monitor', () => {
     await rerender()
     expect(container.querySelector('.portfolio-welcome')).toBeNull()
     expect(container.querySelector('[data-news-identity]')).not.toBeNull()
-    expect([...container.querySelectorAll('[role="tab"]')].map((tab) => tab.querySelector('.mc-label')?.textContent)).toEqual(['IPOs', 'Economic calendar', 'Company updates'])
+    expect([...container.querySelectorAll('[role="tab"]')].map((tab) => tab.querySelector('.mc-label')?.textContent)).toEqual(['Economic calendar', 'Company updates'])
     expect(loadMarketEvents).not.toHaveBeenCalled()
     await openTab('Company updates')
     expect(loadMarketEvents).toHaveBeenCalledOnce()
+  })
+
+  it('opens the economic calendar for sessions that remember the retired IPO tab', async () => {
+    sessionStorage.setItem('finverse:monitor-calendar-tab', 'ipos')
+    await renderWatch()
+    expect(container.querySelector('[role="tab"][aria-selected="true"] .mc-label')?.textContent).toBe('Economic calendar')
   })
 
   it('uses confirmed event dates for reminders and links filings to their original document', async () => {
