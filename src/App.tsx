@@ -88,7 +88,7 @@ export default function App({ initialView }: { initialView: View }) {
     setNotFound(false)
     rememberScroll(!anchor)
     setView(nextView)
-    // An already-open screen reacts to its anchor (for example a Monitor calendar tab).
+    // An already-open screen reacts to its anchor (for example Monitor's reminders).
     if (anchor) window.setTimeout(() => window.dispatchEvent(new CustomEvent(NAVIGATE_ANCHOR_EVENT, { detail: anchor })))
   }, [])
 

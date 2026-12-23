@@ -28,7 +28,7 @@ const WELCOME_CONTENT = {
   monitor: {
     area: 'Monitor', eyebrow: 'The updates around your investments',
     title: 'Your holdings.', emphasis: 'In the loop.',
-    description: 'Follow economic dates now. Import your holdings for news, company updates and watches on what you own.',
+    description: 'Follow economic dates now. Import your holdings for news, watches and reminders on what you own.',
     artTitle: 'Your first edition', icon: 'bell',
     legend: ['News', 'Watches', 'Reminders'], destination: 'Stay informed',
   },

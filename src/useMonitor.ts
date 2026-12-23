@@ -6,7 +6,7 @@ import { parseWatchSecurity, watchSecurityKey, type WatchSecurity } from './watc
 import { useWatchQuotes } from './useWatchQuotes'
 import { MAX_SIP_PLANS, istToday, parseSipPlan, settleSipPlan, usesEquityCalendar, type SipPlan } from './sipPlans'
 import { reconcileSipImports } from './sipHoldings'
-import { dismissFollowNotice, EMPTY_FOLLOWS, toggleCompanyFollow, toggleFollowedDay, type MonitorFollows } from './monitorFollows'
+import { dismissFollowNotice, EMPTY_FOLLOWS, toggleFollowedDay, type MonitorFollows } from './monitorFollows'
 import { fetchSchemeNavs } from './live'
 import {
   evaluateMonitorRules, hasDuplicateMonitorRule, holdingIdentity, loadMonitorState, reconcileMonitorRules, saveMonitorState, validReminderDate,
@@ -225,7 +225,7 @@ export function useMonitor() {
       reminder: true,
     }
     setState((current) => ({ ...current, events: [...current.events, reminder] }))
-    setStatusMessage('Reminder added to your timeline. It is shown in this app; no notification is scheduled.')
+    setStatusMessage('Reminder added. It is shown in this app; no notification is scheduled.')
     return true
   }
 
@@ -303,10 +303,9 @@ export function useMonitor() {
     return true
   }
 
-  function updateFollows(change: (follows: MonitorFollows) => MonitorFollows, message = '') {
+  function updateFollows(change: (follows: MonitorFollows) => MonitorFollows) {
     if (!canChangeMonitor()) return
     setState((current) => ({ ...current, follows: change(current.follows ?? EMPTY_FOLLOWS) }))
-    if (message) setStatusMessage(message)
   }
 
   function toggleRule(id: string) {
@@ -426,10 +425,6 @@ export function useMonitor() {
     deleteRule,
     addReminder,
     saveSipPlan,
-    toggleCompanyFollow: (company: { identity: string; name: string }) => {
-      const following = (state.follows ?? EMPTY_FOLLOWS).companies.some((item) => item.identity === company.identity)
-      updateFollows((follows) => toggleCompanyFollow(follows, company, Date.now()), following ? `Stopped notifying ${company.name} filings.` : `New ${company.name} filings will appear in notifications.`)
-    },
     toggleFollowedDay: (day: string) => updateFollows((follows) => toggleFollowedDay(follows, day, today(Date.now()))),
     dismissFollowNotice: (id: string) => updateFollows((follows) => dismissFollowNotice(follows, id)),
     deleteSipPlan,

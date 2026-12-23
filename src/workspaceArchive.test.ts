@@ -52,6 +52,13 @@ describe('workspace archives', () => {
     expect(stored.rules).toHaveLength(1)
   })
 
+  it('restores backups that still hold company follows, keeping followed days', () => {
+    const saved = archive()
+    const follows = { companies: [{ identity: 'NSE:TCS', name: 'TCS', since: 1000 }], days: ['2026-11-25'], dismissed: [] }
+    const parsed = parseWorkspaceArchive(JSON.stringify({ ...saved, monitor: { ...saved.monitor, follows } }))
+    expect(parsed.archive.monitor.follows).toEqual({ days: ['2026-11-25'], dismissed: [] })
+  })
+
   it('round-trips saved news, reading preferences and timed snoozes in the existing Monitor record', async () => {
     const state: MonitorState = { ...monitor, reading, alerts: [{ ...monitor.alerts[0], state: 'snoozed', snoozedUntil: Date.now() + 3_600_000 }] }
     const original = createWorkspaceArchive(folios, settings, snapshots, state)

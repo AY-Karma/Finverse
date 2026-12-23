@@ -23,7 +23,6 @@ import { PersonalStoryVisual } from './PersonalStoryVisual'
 import { WeeklyStoryVisual } from './WeeklyStoryVisual'
 import { MarketStoryChart } from './MarketStoryChart'
 import { SectorStoryVisual } from './SectorStoryVisual'
-import { useMarketEvents } from '../useMarketEvents'
 import type { PreparedHighlights } from './usePreparedHighlights'
 
 const STORY_DURATION = 12_000
@@ -72,24 +71,23 @@ export function MarketStories({ today = holdingMoveToday(), editions: availableE
   const historyEnabled = settings.allowExternalData && !settings.hideValues && (recap || positions.length > 0)
   const localHistory = useStoryHistory(positions, !prepared && historyEnabled, today, edition)
   const localNews = useMarketBriefing(edition, settings.hideValues ? NO_POSITIONS : positions, !prepared && newsEnabled)
-  const localEvents = useMarketEvents(positions, !prepared && settings.allowExternalData && edition.id === 'weekly', settings.hideValues)
   const localPositioning = usePeriodPositioning(positioningPeriod(edition, today), !prepared && settings.allowExternalData)
   const localMood = useMarketMood(!prepared && settings.allowExternalData)
-  const { history, news, events, positioning, mood } = prepared?.[edition.id] ?? { history: localHistory, news: localNews, events: localEvents, positioning: localPositioning, mood: localMood }
-  const ready = history.ready && news.ready && events.ready && positioning.ready && !mood.loading
+  const { history, news, positioning, mood } = prepared?.[edition.id] ?? { history: localHistory, news: localNews, positioning: localPositioning, mood: localMood }
+  const ready = history.ready && news.ready && positioning.ready && !mood.loading
   const stories = useMemo<ViewerStory[]>(() => {
     if (!ready) return []
     const extras = { positioning: positioning.data, mood: mood.mood, benchmarks: history.benchmarks }
     // News stories rotate one by one; every other kind appears at most once.
     const name = (story: ViewerStory) => story.article ? story.id : story.kind
     if (!recap) return settings.hideValues ? [] : rotateStories<ViewerStory>(buildPortfolioStories(snapshot, history.histories, edition, today, extras), (story) => ANCHORS.has(story.kind), name, today, MAX_STORIES)
-    const recapData = buildRecapStories(snapshot, history.histories, edition, today, settings.hideValues, events.feed.events, extras)
+    const recapData = buildRecapStories(snapshot, history.histories, edition, today, settings.hideValues, extras)
     if (!recapData.length && !news.items.length && (news.loading || news.failed)) return []
     const articles = selectRecapNews(news.items, { ...edition, cadence: edition.id === 'weekly' ? 'weekly' : 'monthly' }, MAX_NEWS_STORIES).map((article) => newsStory(article, edition))
     // The first insight and the closing positioning slide stay; two news slides lead when available; the rest rotate.
     const leadingNews = new Set(articles.slice(0, 2).map((story) => story.id))
     return rotateStories<ViewerStory>([...articles, ...recapData], (story) => leadingNews.has(story.id) || ANCHORS.has(story.kind), name, today, MAX_STORIES)
-  }, [ready, snapshot, history.histories, history.benchmarks, settings.hideValues, today, edition, recap, news.items, news.loading, news.failed, events.feed.events, positioning.data, mood.mood])
+  }, [ready, snapshot, history.histories, history.benchmarks, settings.hideValues, today, edition, recap, news.items, news.loading, news.failed, positioning.data, mood.mood])
   const [selectedIds, setSelectedIds] = useState<Record<string, string>>({})
   const [restarts, setRestarts] = useState(0)
   const [paused, setPaused] = useState(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
@@ -99,13 +97,13 @@ export function MarketStories({ today = holdingMoveToday(), editions: availableE
   const gesture = useRef<{ x: number; y: number; at: number } | null>(null)
   const index = Math.max(0, stories.findIndex((item) => item.id === selectedIds[edition.key]))
   const story = stories[index]
-  const loading = !ready || history.loading || news.loading || events.loading
-  const failed = history.failed || news.failed || events.feed.sourceFailed || positioning.failed || mood.failed
+  const loading = !ready || history.loading || news.loading
+  const failed = history.failed || news.failed || positioning.failed || mood.failed
   const stopped = paused || held || background || loading || !story
   const followingEdition = editions[editions.findIndex((item) => item.key === edition.key) + 1]
 
   const changeEdition = (id: string) => { setActiveEdition(id); setRestarts((count) => count + 1); setHeld(false) }
-  const retry = () => { if (history.failed) history.retry(); if (news.failed) news.retry(); if (events.feed.sourceFailed) events.refresh(); if (positioning.failed) positioning.retry(); if (mood.failed) mood.retry() }
+  const retry = () => { if (history.failed) history.retry(); if (news.failed) news.retry(); if (positioning.failed) positioning.retry(); if (mood.failed) mood.retry() }
 
   const select = (next: number) => {
     if (next < 0) return

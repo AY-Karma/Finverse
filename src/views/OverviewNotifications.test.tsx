@@ -3,12 +3,9 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { describe, expect, it, vi } from 'vitest'
 import { useMonitor } from '../useMonitor'
-import { holdingIdentity } from '../monitor'
-import { loadMarketEvents } from '../marketEvents'
 import { OverviewNotifications } from './OverviewNotifications'
 
 vi.mock('../useMonitor', () => ({ useMonitor: vi.fn() }))
-vi.mock('../marketEvents', () => ({ loadMarketEvents: vi.fn(), EVENTS_REFRESH_MS: 15 * 60_000 }))
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
 describe('Overview notifications', () => {
@@ -41,26 +38,24 @@ describe('Overview notifications', () => {
     } finally { await act(async () => root.unmount()) }
   })
 
-  it('notifies followed company filings published after following, and followed calendar days on the day', async () => {
+  it('notifies followed calendar days on the day and opens reminders in Monitor', async () => {
     const navigate = vi.fn(), dismiss = vi.fn()
-    const krn = { id: 'krn', ticker: 'KRN', name: 'KRN', type: 'stock' as const, quantity: 1, buyPrice: 1, invested: 1, lastPrice: 1 }
-    const identity = holdingIdentity(krn)
-    const filing = (id: string, publishedAt: number) => ({ id, symbol: 'KRN', title: `Filing ${id}`, kind: 'filing' as const, date: '2026-11-21', dateLabel: 'Published' as const, publishedAt, source: 'NSE' as const, sourceUrl: 'https://nsearchives.nseindia.com/a.pdf', holdingId: 'krn', instrumentIdentity: identity, holdingName: 'KRN' })
-    vi.mocked(loadMarketEvents).mockResolvedValue({ events: [filing('old', 1000), filing('new', 3000), filing('done', 3000)], issues: [], fetchedAt: 3000 })
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ events: [], fetchedAt: '2026-11-28T00:00:00Z' })))
-    vi.mocked(useMonitor).mockReturnValue({ now: Date.parse('2026-11-28T06:00:00Z'), hideValues: false, allowExternalData: true, sipPlans: [], events: [], alerts: [], statusMessage: '', positions: [krn],
-      follows: { companies: [{ identity, name: 'KRN', since: 2000 }], days: ['2026-11-28'], dismissed: ['filing:done'] }, dismissFollowNotice: dismiss,
+    vi.mocked(useMonitor).mockReturnValue({ now: Date.parse('2026-11-28T06:00:00Z'), hideValues: false, allowExternalData: true, sipPlans: [], events: [{ id: 'note', title: 'Review levels', date: '2026-11-28', reminder: true }], alerts: [], statusMessage: '',
+      follows: { days: ['2026-11-28'], dismissed: [] }, dismissFollowNotice: dismiss,
     } as unknown as ReturnType<typeof useMonitor>)
     const container = document.createElement('div'), root = createRoot(container)
     try {
       await act(async () => root.render(<OverviewNotifications onGoTo={navigate} />))
       await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)) })
       const items = [...container.querySelectorAll('li')].map((item) => item.textContent)
-      expect(items).toEqual(['India IIP (industrial production)Today · Economic calendarDone', 'KRNNew filing · Filing newDone'])
-      await act(async () => container.querySelectorAll<HTMLButtonElement>('.overview-notice-done')[1].click())
-      expect(dismiss).toHaveBeenCalledWith('filing:new')
+      expect(items).toEqual(['India IIP (industrial production)Today · Economic calendarDone', 'Review levelsReminder due todayDone'])
+      await act(async () => container.querySelectorAll<HTMLButtonElement>('.overview-notice-done')[0].click())
+      expect(dismiss).toHaveBeenCalledWith(expect.stringMatching(/^economy:/))
       await act(async () => container.querySelector<HTMLButtonElement>('.overview-notice-link')!.click())
       expect(navigate).toHaveBeenCalledWith('holdings', 'monitor-economy')
+      await act(async () => container.querySelectorAll<HTMLButtonElement>('.overview-notice-link')[1].click())
+      expect(navigate).toHaveBeenLastCalledWith('holdings', 'monitor-reminders')
     } finally { await act(async () => root.unmount()); vi.unstubAllGlobals() }
   })
 })
