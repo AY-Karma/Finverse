@@ -3,6 +3,7 @@ import { useStore, type View } from '../useStore'
 import { useMediaQuery } from '../useMediaQuery'
 import { holdingMoveToday } from '../holdingMarketMoves'
 import { isMarketOpen } from '../live'
+import { dateFormatter } from '../formatters'
 import { portfolioDataLabels } from '../portfolioDataLabels'
 import { privateValue } from '../privacy'
 import { formatCurrency, gainTone, signedCurrency, signedPercent } from '../valuation'
@@ -98,6 +99,15 @@ export function Sidebar({ items, view, navigate, onReselect, preload, openHoldin
   )
 }
 
+const weekday = dateFormatter({ weekday: 'short', timeZone: 'UTC' })
+const shortDate = dateFormatter({ day: 'numeric', month: 'short', timeZone: 'UTC' })
+/** "today", then the weekday for the past week ("Fri"), then the date. */
+function moveDay(date: string | null | undefined, today: string): string {
+  if (!date) return 'last session'
+  const daysAgo = (Date.parse(today) - Date.parse(date)) / 86_400_000
+  return daysAgo === 0 ? 'today' : (daysAgo > 0 && daysAgo < 7 ? weekday : shortDate).format(Date.parse(date))
+}
+
 /** The total and its latest move, in view on every screen. */
 function SidebarPortfolio() {
   const { snapshot, settings } = useStore()
@@ -110,16 +120,17 @@ function SidebarPortfolio() {
   const hidden = settings.hideValues
   const { sessionValue, isPartialSession } = portfolioDataLabels(snapshot)
   const value = snapshot.pricedCount ? formatCurrency(snapshot.currentValue) : '—'
-  const when = snapshot.dailyChangeDate === holdingMoveToday() ? 'today' : 'last session'
+  const when = moveDay(snapshot.dailyChangeDate, holdingMoveToday())
 
   return <section className="sidebar-portfolio" aria-label="Portfolio value">
-    <span className="sidebar-caption">Portfolio</span>
+    <span className="sidebar-caption">Portfolio
+      <span className={`sidebar-market${!settings.allowExternalData ? '' : marketOpen ? ' is-open' : ''}`}><i aria-hidden="true" />{!settings.allowExternalData ? 'Prices paused' : marketOpen ? 'Market open' : 'Market closed'}</span>
+    </span>
     <strong className={value.length > 13 ? 'is-long' : undefined}>{privateValue(value, hidden)}</strong>
     {sessionValue != null && <span className="sidebar-move">
       <b className={hidden ? undefined : gainTone(sessionValue)}>{hidden ? privateValue('', true) : `${signedCurrency(sessionValue)}${!isPartialSession && snapshot.dailyChangePct != null ? ` (${signedPercent(snapshot.dailyChangePct)})` : ''}`}</b>
-      <span>{isPartialSession ? `${when}, so far` : when}</span>
+      <span title={when === 'today' ? undefined : 'Last session'}>{isPartialSession ? `${when}, so far` : when}</span>
     </span>}
-    <span className={`sidebar-market${!settings.allowExternalData ? ' sidebar-market--paused' : marketOpen ? ' is-open' : ''}`}><i aria-hidden="true" />{!settings.allowExternalData ? 'Prices paused' : marketOpen ? 'Market open' : 'Market closed'}</span>
   </section>
 }
 
