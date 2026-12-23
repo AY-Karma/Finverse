@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
 
 type ResearchTab = 'overview' | 'sources'
+export type ResearchSort = 'name' | 'value' | 'return'
+/** Cancelable: the open Research screen answers it by closing its holding; otherwise the page scrolls to the top. */
+export const RESEARCH_RESELECT_EVENT = 'finverse:research-reselect'
 interface ResearchNavigation {
   holding: string
   query: string
   asset: string
   group: string
-  sort: 'name' | 'value'
+  sort: ResearchSort
   page: number
   tab: ResearchTab
 }
@@ -15,8 +18,8 @@ function readNavigation(): ResearchNavigation {
   const params = new URLSearchParams(window.location.search)
   return {
     holding: params.get('holding') || '', query: (params.get('q') || '').slice(0, 200), asset: params.get('asset') || 'all',
-    group: params.get('group') || 'all', sort: params.get('sort') === 'value' ? 'value' : 'name',
-    page: Math.min(10000, Math.max(0, Number(params.get('page')) || 0)),
+    group: params.get('group') || 'all', sort: params.get('sort') === 'value' ? 'value' : params.get('sort') === 'return' ? 'return' : 'name',
+    page: Math.floor(Math.min(10000, Math.max(0, Number(params.get('page')) || 0))),
     tab: params.get('tab') === 'notes' || params.get('tab') === 'sources' ? 'sources' : 'overview',
   }
 }

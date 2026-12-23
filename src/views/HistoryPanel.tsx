@@ -5,8 +5,8 @@ import { instrumentLabel } from '../instruments'
 import { marketData } from '../marketData'
 import type { Position } from '../types'
 import { useStore } from '../useStore'
-import { numberFormatter } from '../formatters'
-import { quoteKey, signedPercent } from '../valuation'
+import { dateFormatter, numberFormatter } from '../formatters'
+import { gainTone, quoteKey, signedPercent } from '../valuation'
 import { InteractiveTrendChart } from './InteractiveTrendChart'
 import './historyPanel.css'
 
@@ -18,9 +18,25 @@ const RANGES: { label: string; days: number }[] = [
   { label: '2Y', days: 731 },
 ]
 
-const LINE_COLOR = 'var(--holding-chart-line)'
-const COST_LINE_COLOR = 'var(--holding-chart-cost)'
+const LINE_COLOR = 'var(--chart-portfolio)'
+const COST_LINE_COLOR = 'var(--chart-invested)'
 const WATCH_LINE_COLOR = 'var(--chart-benchmark)'
+
+const DAY_MS = 24 * 60 * 60 * 1000
+const DATE_FORMAT = dateFormatter({ day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+/** A series this much shorter than its range (a recent listing) is described by its start date instead. */
+const FULL_RANGE_SHARE = 0.85
+
+interface HistoryLevel { value: number; label: string; color?: string }
+
+/** Levels far from the traded range would flatten the price line, so they are described under the chart instead. */
+function splitLevels(levels: HistoryLevel[], low: number, high: number) {
+  const margin = Math.max((high - low) * 0.5, high * 0.05)
+  return {
+    drawn: levels.filter(({ value }) => value >= low - margin && value <= high + margin),
+    outside: levels.filter(({ value }) => value < low - margin || value > high + margin),
+  }
+}
 
 type HistoryChartRow = {
   at: number
@@ -56,6 +72,10 @@ function fmtY(v: number): string {
     ? axisFormat.format(v)
     : v.toFixed(2)
 }
+const formatPrice = (value: number) => `\u20b9${fmtY(value)}`
+/** Whole-rupee grid lines read better without paise. */
+const formatAxis = (value: number, step: number) => step >= 1 && Number.isInteger(value) ? `\u20b9${axisFormat.format(value)}` : formatPrice(value)
+const signedPrice = (value: number) => `${value > 0 ? '+' : value < 0 ? '\u2212' : ''}${formatPrice(Math.abs(value))}`
 
 interface HistoryResult {
   key: string
@@ -65,14 +85,13 @@ interface HistoryResult {
   error: string | null
 }
 
-export function HistoryPanel({ position, active = true, watchLevels = [] }: { position: Position; active?: boolean; watchLevels?: { value: number; label: string; color?: string }[] }) {
+export function HistoryPanel({ position, active = true, watchLevels = [] }: { position: Position; active?: boolean; watchLevels?: HistoryLevel[] }) {
   const { settings } = useStore()
   const [rangeDays, setRangeDays] = useState(366)
   const [retryAttempt, setRetryAttempt] = useState(0)
   const [result, setResult] = useState<HistoryResult | null>(null)
 
   const holding = position
-  const holdingLabel = instrumentLabel(position)
   const listingUnconfirmed = position.type === 'stock' || position.type === 'etf' ? !resolveYahooSymbol(position) : false
   const holdingRef = useRef(holding)
   holdingRef.current = holding
@@ -135,55 +154,49 @@ export function HistoryPanel({ position, active = true, watchLevels = [] }: { po
     [points],
   )
 
-  const rangeChange = useMemo(() => {
-    if (points.length < 2) return null
-    const first = points[0].close
-    const last = points[points.length - 1].close
-    if (first <= 0) return null
-    return { last, change: last - first, pct: ((last - first) / first) * 100 }
-  }, [points])
-
-  const costComparison = useMemo(() => {
-    if (points.length === 0) return null
-    const buy = holding.buyPrice
-    if (!Number.isFinite(buy) || buy <= 0) return null
-    const last = points[points.length - 1].close
-    const pct = ((last - buy) / buy) * 100
-    return {
-      buy,
-      pct,
-      change: last - buy,
-    }
-  }, [holding, points])
-
   const isMf = holding.type === 'mutual-fund'
-  const nativeCurrency = holding.currency ?? 'INR'
-  const currencySymbol = '\u20b9'
-  const formatPrice = (value: number) => `${currencySymbol}${fmtY(value)}`
-  const signedPrice = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${formatPrice(Math.abs(value))}`
-  const sourceLabel = isMf ? `NAV · ${usedLabel}` : usedLabel ? `daily close · ${usedLabel}` : 'daily close · Yahoo NSE'
-  const rangeLabel = RANGES.find((r) => r.days === rangeDays)?.label.toLowerCase() ?? 'range'
+  const rangeLabel = RANGES.find((range) => range.days === rangeDays)?.label ?? ''
+  const summary = useMemo(() => {
+    const closes = chartData.filter((row): row is { at: number; close: number } => row.close !== undefined)
+    if (closes.length < 2) return null
+    const first = closes[0], last = closes[closes.length - 1]
+    const values = closes.map((row) => row.close)
+    const low = Math.min(...values), high = Math.max(...values)
+    return {
+      low, high, last,
+      change: last.close - first.close,
+      pct: (last.close - first.close) / first.close * 100,
+      position: high > low ? (last.close - low) / (high - low) * 100 : null,
+      since: last.at - first.at < rangeDays * DAY_MS * FULL_RANGE_SHARE ? DATE_FORMAT.format(first.at) : null,
+    }
+  }, [chartData, rangeDays])
+
+  const levels = useMemo(() => {
+    const all: HistoryLevel[] = [
+      ...(Number.isFinite(holding.buyPrice) && holding.buyPrice > 0 ? [{ value: holding.buyPrice, color: COST_LINE_COLOR, label: 'Avg cost' }] : []),
+      ...watchLevels.filter((level) => Number.isFinite(level.value)),
+    ]
+    return summary ? splitLevels(all, summary.low, summary.high) : { drawn: [], outside: [] }
+  }, [holding.buyPrice, watchLevels, summary])
+  const references = useMemo(() => levels.drawn.map((level) => ({ ...level, color: level.color ?? WATCH_LINE_COLOR })), [levels])
+
+  const noun = isMf ? 'NAV' : 'price'
+  const sourceLabel = isMf ? 'NAV from mfapi.in' : `${usedLabel.endsWith('.BO') ? 'BSE' : 'NSE'} daily close via Yahoo`
+  const rangeName = summary?.since ? '' : `${rangeLabel} `
 
   return (
-    <div className="panel history-panel chart-open enter d4">
-      <div className="panel-head">
-        <div className="panel-head-titles">
-          <span className="panel-title">Holding Price History</span>
+    <div className="history-panel chart-open">
+      <div className="history-head">
+        <div className="history-heading">
+          <h3>{isMf ? 'NAV history' : 'Price history'}</h3>
+          {settings.allowExternalData && active && !error && <p className="history-change">
+            {summary ? <><strong className={gainTone(summary.pct)}>{signedPercent(summary.pct)}</strong><span>{signedPrice(summary.change)} {summary.since ? `since ${summary.since}` : `in ${rangeLabel}`}</span></> : '\u00a0'}
+          </p>}
         </div>
-        <div className="history-tools">
-          <div className="history-range seg" role="group" aria-label="Date range">
-            {RANGES.map((r) => (
-              <button
-                key={r.label}
-                type="button"
-                className="range-btn"
-                aria-pressed={rangeDays === r.days}
-                onClick={() => setRangeDays(r.days)}
-              >
-                {r.label}
-              </button>
-            ))}
-          </div>
+        <div className="history-range seg" role="group" aria-label="Date range">
+          {RANGES.map((r) => (
+            <button key={r.label} type="button" className="range-btn" aria-pressed={rangeDays === r.days} onClick={() => setRangeDays(r.days)}>{r.label}</button>
+          ))}
         </div>
       </div>
 
@@ -193,60 +206,36 @@ export function HistoryPanel({ position, active = true, watchLevels = [] }: { po
         ) : !active ? (
           <p className="hint muted">Open this view to load price history.</p>
         ) : (
-          <div className="history-stage">
-            {(loading || points.length >= 2) && (
-              <>
-                <div className="history-summary">
-                  <div className="history-summary-main">
-                    <span className="history-name sym" title={holdingLabel}>{holdingLabel}</span>
-                    {rangeChange && <div className="history-quote">
-                      <span className="history-last"><small>{currencySymbol}</small>{fmtY(rangeChange.last)}</span>
-                      <span className={`history-delta ${rangeChange.pct >= 0 ? 'up' : 'down'}`}>
-                        {signedPrice(rangeChange.change)}
-                        <span>({signedPercent(rangeChange.pct)})</span>
-                        <small>{rangeLabel}</small>
-                      </span>
-                    </div>}
-                  </div>
-                  <span className="history-source muted">{sourceLabel}</span>
-                </div>
-
-                <div className="history-chart-wrap">
-                  <div className="history-chart" style={{ opacity: loading ? 0.4 : 1, transition: 'opacity 0.15s ease' }}>
-                    {points.length >= 2 ? (
-                      <InteractiveTrendChart
-                        key={`${requestIdentity}-${rangeDays}`}
-                        rows={chartData}
-                        lines={[{ key: 'close', label: isMf ? 'NAV' : 'Close', color: LINE_COLOR }]}
-                        valueFormatter={formatPrice}
-                        yAxisLabel={`${isMf ? 'NAV' : 'Price'} (${nativeCurrency})`}
-                        appearance="price"
-                        referenceLines={[
-                          ...(costComparison ? [{ value: costComparison.buy, color: COST_LINE_COLOR, label: 'Avg cost' }] : []),
-                          ...watchLevels.map((level) => ({ ...level, color: level.color ?? WATCH_LINE_COLOR })),
-                        ]}
-                      />
-                    ) : (
-                      <p className="hint muted history-empty">Not enough data in this range yet.</p>
-                    )}
-                  </div>
-                  {loading && (
-                    <div className="history-overlay">
-                      <span>Fetching {holdingLabel}…</span>
-                    </div>
-                  )}
-                </div>
-
-                {costComparison && !loading && (
-                  <div className="history-cost-summary">
-                    <span><i aria-hidden="true" />Avg cost <strong>{formatPrice(costComparison.buy)}</strong></span>
-                    <span>Latest {isMf ? 'NAV' : 'close'} vs cost <strong className={costComparison.pct >= 0 ? 'up' : 'down'}>{signedPrice(costComparison.change)} ({signedPercent(costComparison.pct, 1)})</strong></span>
-                  </div>
-                )}
-              </>
-            )}
-            {error && <div className="hint history-error down" role="alert">{error}{!listingUnconfirmed && <button type="button" className="btn btn--ghost btn--small" onClick={() => setRetryAttempt((attempt) => attempt + 1)}>Retry</button>}</div>}
-            {!loading && points.length < 2 && !error && <p className="hint muted history-empty">Not enough data in this range.</p>}
+          <div className="history-stage" aria-busy={loading}>
+            {loading && <div className="history-skeleton">
+              <span className="sr-only" role="status">Loading {noun} history</span>
+              <svg viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 150 C60 140 80 100 140 112 S230 160 290 120 S380 60 440 82 S540 50 600 36" /></svg>
+            </div>}
+            {!loading && summary && <>
+              <div className="history-chart">
+                <InteractiveTrendChart
+                  key={`${requestIdentity}-${rangeDays}`}
+                  rows={chartData}
+                  lines={[{ key: 'close', label: isMf ? 'NAV' : 'Close', color: LINE_COLOR }]}
+                  valueFormatter={formatPrice}
+                  axisFormatter={formatAxis}
+                  yAxisLabel={`${isMf ? 'NAV' : 'Price'} (${holding.currency ?? 'INR'})`}
+                  appearance="price"
+                  fitAll
+                  clearReferenceLabels
+                  referenceLines={references}
+                />
+              </div>
+              {summary.position != null && <dl className="history-extent">
+                <div><dt>{rangeName ? `${rangeName}low` : 'Low'}</dt><dd>{formatPrice(summary.low)}</dd></div>
+                <span className="history-extent-track" aria-hidden="true"><i style={{ left: `${summary.position}%` }} /></span>
+                <div><dt>{rangeName ? `${rangeName}high` : 'High'}</dt><dd>{formatPrice(summary.high)}</dd></div>
+              </dl>}
+              {levels.outside.map((level) => <p className="history-note" key={`${level.label}-${level.value}`}>{level.label === 'Avg cost' ? 'Your average cost of' : 'Your alert at'} {formatPrice(level.value)} is {level.value > summary.high ? 'above' : 'below'} this chart.</p>)}
+              <p className="history-note">{sourceLabel} · to {DATE_FORMAT.format(summary.last.at)}</p>
+            </>}
+            {error && <div className="history-error" role="alert"><p>{error}</p>{!listingUnconfirmed && <button type="button" className="btn btn--secondary btn--small" onClick={() => setRetryAttempt((attempt) => attempt + 1)}>Retry</button>}</div>}
+            {!loading && !summary && !error && <p className="history-empty">Not enough data in this range.</p>}
           </div>
         )}
       </div>

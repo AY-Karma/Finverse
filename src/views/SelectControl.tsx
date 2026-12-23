@@ -18,16 +18,18 @@ type SelectControlProps = {
   labelledBy?: string
   describedBy?: string
   getBottomClearance?: () => number
+  /** Extra class for the menu, which renders outside the control. */
+  menuClassName?: string
 }
 
-export function SelectControl({ label, value, options, onChange, id: suppliedId, labelledBy, describedBy, getBottomClearance }: SelectControlProps) {
+export function SelectControl({ label, value, options, onChange, id: suppliedId, labelledBy, describedBy, getBottomClearance, menuClassName }: SelectControlProps) {
   const generatedId = useId()
   const id = suppliedId ?? generatedId
   const [open, setOpen] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
   const selectedBounds = useRef<DOMRect | null>(null)
   const wasOpen = useRef(false)
-  const phone = window.matchMedia('(max-width: 768px)').matches
+  const phone = window.matchMedia?.('(max-width: 768px)').matches ?? false
   const topInset = phone ? (document.querySelector('.sidebar')?.getBoundingClientRect().bottom ?? 107) + 8 : 12
   const bottomInset = Math.max(12, getBottomClearance?.() ?? 12)
   const selectedLabel = options.find((option) => option.value === value)?.label ?? value
@@ -81,7 +83,7 @@ export function SelectControl({ label, value, options, onChange, id: suppliedId,
       <Select.Icon asChild><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m6 8 4 4 4-4" /></svg></Select.Icon>
     </Select.Trigger>
     <Select.Portal>
-      <Select.Content className="select-control-menu" position="popper" sideOffset={6} align="start" collisionPadding={{ top: topInset, bottom: bottomInset, left: 12, right: 12 }} onCloseAutoFocus={(event) => event.preventDefault()} onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
+      <Select.Content className={`select-control-menu${menuClassName ? ` ${menuClassName}` : ''}`} position="popper" sideOffset={6} align="start" collisionPadding={{ top: topInset, bottom: bottomInset, left: 12, right: 12 }} onCloseAutoFocus={(event) => event.preventDefault()} onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
         <Select.Viewport className="select-control-viewport">
           {groups.map((group, index) => <Select.Group key={`${group.label ?? ''}-${index}`}>
             {group.label && <Select.Label className="select-control-group-label">{group.label}</Select.Label>}

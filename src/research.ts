@@ -57,28 +57,29 @@ export function marketLinks(position: Position): ResearchLink[] {
   return links
 }
 
-export function reviewQuestions(type: Position['type']): { id: string; text: string }[] {
+/** `source` names the marketLinks label that answers the question; a question without one is for the investor alone. */
+export function reviewQuestions(type: Position['type']): { id: string; text: string; source?: string }[] {
   if (type === 'mutual-fund') return [
-    { id: 'mandate', text: 'Confirm the scheme, plan and investment mandate' },
-    { id: 'cost', text: 'Review fees, exit load and the latest factsheet' },
-    { id: 'risk', text: 'Check risk, benchmark and underlying holdings' },
+    { id: 'mandate', text: 'Confirm the scheme, plan and investment mandate', source: 'Scheme factsheet' },
+    { id: 'cost', text: 'Review fees, exit load and risk level', source: 'Costs and risk' },
+    { id: 'risk', text: 'Check the benchmark and investment terms', source: 'Scheme documents' },
     { id: 'thesis', text: 'Revisit why this fund belongs in my portfolio' },
   ]
   if (type === 'etf') return [
-    { id: 'index', text: 'Confirm the tracked index or underlying asset' },
-    { id: 'tracking', text: 'Review costs and tracking difference' },
-    { id: 'liquidity', text: 'Check liquidity and the issuer factsheet' },
+    { id: 'index', text: 'Confirm the tracked index or underlying asset', source: 'Issuer factsheet' },
+    { id: 'tracking', text: 'Review costs and tracking difference', source: 'Issuer factsheet' },
+    { id: 'liquidity', text: 'Check liquidity on the exchange', source: 'Exchange quote' },
     { id: 'thesis', text: 'Revisit why I own this ETF' },
   ]
   if (type === 'other') return [
-    { id: 'identity', text: 'Confirm the investment and its source documents' },
-    { id: 'risk', text: 'Review costs, risks and liquidity' },
+    { id: 'identity', text: 'Confirm the investment and its source documents', source: 'Investment documents' },
+    { id: 'risk', text: 'Review costs, risks and liquidity', source: 'Investment documents' },
     { id: 'thesis', text: 'Record why I own it and what would change my view' },
   ]
   return [
-    { id: 'results', text: 'Read the latest results and business updates' },
-    { id: 'cash', text: 'Check cash flow, debt and valuation' },
-    { id: 'ownership', text: 'Review ownership and governance' },
+    { id: 'results', text: 'Read the latest results and business updates', source: 'Company financials' },
+    { id: 'cash', text: 'Check cash flow, debt and valuation', source: 'Company financials' },
+    { id: 'ownership', text: 'Review ownership and disclosures', source: 'Exchange quote' },
     { id: 'thesis', text: 'Revisit the original reason to own this company' },
   ]
 }

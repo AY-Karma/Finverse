@@ -53,7 +53,7 @@ afterEach(async () => {
   settings.allowExternalData = true
 })
 
-describe('Holding Price History', () => {
+describe('Price history', () => {
   it('keeps a request stable across quotes, quantity and stock name changes, then cancels it when inactive', async () => {
     let resolveHistory!: (points: HistoryPoint[]) => void
     history.mockImplementation(() => new Promise((resolve) => { resolveHistory = resolve }))
@@ -68,7 +68,7 @@ describe('Holding Price History', () => {
     expect(signal.aborted).toBe(true)
     await act(async () => resolveHistory([{ date: '2026-09-21', close: 100 }, { date: '2026-09-22', close: 120 }]))
     expect(container.querySelector('[data-testid="history-chart"]')).toBeNull()
-    expect(container.textContent).not.toContain('Fetching')
+    expect(container.textContent).not.toContain('Loading')
   })
 
   it('blocks initial and range requests while inactive and loads when activated', async () => {
@@ -143,19 +143,19 @@ describe('Holding Price History', () => {
       .mockImplementationOnce(() => new Promise((resolve) => { resolveOld = resolve }))
       .mockImplementationOnce(() => new Promise((resolve) => { resolveSelected = resolve }))
     await renderPanel(defaultPosition)
-    expect(container.querySelector('.history-last')?.textContent).toBe('₹120.00')
+    expect(container.querySelector('.history-change')?.textContent).toBe('+20.00%+₹20.00 since 21 Sept 2026')
     await act(async () => { root.render(<HistoryPanel position={{ ...defaultPosition, id: 'pending', ticker: 'PENDING' }} />) })
-    expect(container.querySelector('[data-testid="history-chart"], .history-cost-summary, .history-last')).toBeNull()
+    expect(container.querySelector('[data-testid="history-chart"], .history-extent, .history-change strong')).toBeNull()
     const next = { ...defaultPosition, id: 'next', ticker: 'NEXT', buyPrice: 50 }
     await act(async () => { root.render(<HistoryPanel position={next} />) })
     expect(history.mock.calls[1][3]?.aborted).toBe(true)
-    expect(container.querySelector('[data-testid="history-chart"], .history-cost-summary, .history-last')).toBeNull()
+    expect(container.querySelector('[data-testid="history-chart"], .history-extent, .history-change strong')).toBeNull()
     await act(async () => resolveOld([{ date: '2026-09-21', close: 100 }, { date: '2026-09-22', close: 999 }]))
     expect(container.textContent).not.toContain('999')
     expect(container.querySelector('[data-testid="history-chart"]')).toBeNull()
     await act(async () => resolveSelected([{ date: '2026-09-21', close: 50 }, { date: '2026-09-22', close: 75 }]))
-    expect(container.querySelector('.history-last')?.textContent).toBe('₹75.00')
-    expect(container.querySelector('.history-cost-summary')?.textContent).toContain('Avg cost ₹50.00')
+    expect(container.querySelector('.history-extent')?.textContent).toBe('Low₹50.00High₹75.00')
+    expect(chart.props?.referenceLines).toEqual([expect.objectContaining({ label: 'Avg cost', value: 50 })])
   })
 
   it('uses the mutual fund scheme name as request identity without refetching for ticker or quantity changes', async () => {
@@ -184,4 +184,33 @@ describe('Holding Price History', () => {
     expect(container.querySelector('[data-testid="history-chart"]')).not.toBeNull()
   })
 
+  it('plots the whole selected range that its headline describes', async () => {
+    const start = Date.parse('2025-12-23')
+    history.mockResolvedValue(Array.from({ length: 366 }, (_, day) => ({ date: new Date(start + day * 86_400_000).toISOString().slice(0, 10), close: 100 + day / 10 })))
+    await renderPanel(defaultPosition)
+    expect(container.querySelector('.history-change')?.textContent).toBe('+36.50%+₹36.50 in 1Y')
+    expect(container.querySelector('.history-extent')?.textContent).toBe('1Y low₹100.001Y high₹136.50')
+    const { InteractiveTrendChart } = await vi.importActual<typeof import('./InteractiveTrendChart')>('./InteractiveTrendChart')
+    const rendered = document.createElement('div')
+    rendered.innerHTML = renderToStaticMarkup(<InteractiveTrendChart {...chart.props!} />)
+    expect(rendered.querySelector('.interactive-trend-line')!.getAttribute('d')!.match(/L/g)).toHaveLength(365)
+    expect(rendered.querySelector('desc')!.textContent).toContain('₹100.00 at start, ₹136.50 at end')
+  })
+
+  it('keeps an unchanged price neutral and hides the low and high of a flat series', async () => {
+    history.mockResolvedValue([{ date: '2026-09-21', close: 100 }, { date: '2026-09-22', close: 100 }])
+    await renderPanel(defaultPosition)
+    const change = container.querySelector('.history-change strong')!
+    expect(change.textContent).toBe('0.00%')
+    expect(change.classList.length).toBe(0)
+    expect(container.querySelector('.history-extent')).toBeNull()
+  })
+
+  it('describes levels far outside the range instead of flattening the price line', async () => {
+    history.mockResolvedValue([{ date: '2026-09-21', close: 100 }, { date: '2026-09-22', close: 120 }])
+    await renderPanel(defaultPosition)
+    await act(async () => { root.render(<HistoryPanel position={defaultPosition} watchLevels={[{ value: 115, label: 'Alert below' }, { value: 400, label: 'Alert above' }]} />) })
+    expect(chart.props?.referenceLines?.map((line) => line.value)).toEqual([100, 115])
+    expect(container.textContent).toContain('Your alert at ₹400.00 is above this chart.')
+  })
 })

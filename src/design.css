@@ -2328,71 +2328,6 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
 .d3 { animation-delay: 0.12s; }
 .d4 { animation-delay: 0.16s; }
 
-/* ============ Price history panel ============ */
-.history-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-lg);
-}
-.history-stage {
-  position: relative;
-  min-height: 380px;
-}
-.history-chart-wrap {
-  position: relative;
-}
-.history-chart {
-  height: 352px;
-}
-.history-overlay {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-}
-.history-overlay span {
-  background: var(--surface-3);
-  border: 1px solid var(--hairline-strong);
-  border-radius: 999px;
-  padding: 6px 12px;
-  font-size: 12px;
-  color: var(--ink-muted);
-}
-.history-summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--sp-md) var(--sp-xl);
-  margin-bottom: var(--sp-lg);
-}
-.history-summary-main { display: grid; gap: 5px; min-width: 0; }
-.history-name { color: var(--ink-muted); font-size: 12px; font-weight: 600; }
-.history-quote { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 16px; }
-.history-last {
-  color: var(--ink);
-  font-size: 30px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.045em;
-  line-height: 1.1;
-}
-.history-last small { margin-right: 2px; color: var(--ink-muted); font-size: 18px; font-weight: 500; }
-.history-delta {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 5px;
-  font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.history-delta small { margin-left: 3px; color: var(--ink-subtle); font: 500 12px var(--font-body); }
-.history-source { padding-bottom: 2px; color: var(--ink-subtle); font-size: 12px; }
-
 /* ============ Text helpers ============ */
 .sym {
   font-family: var(--font-body);
@@ -2691,11 +2626,8 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
   .overview-sections:not([hidden]) { gap: var(--sp-lg); }
   .page-head { align-items: flex-start; flex-direction: column; padding-bottom: 4px; }
   .page-sub { text-align: left; }
-  .history-tools, .history-range { width: 100%; }
-  .history-range > .range-btn { padding-inline: 6px; }
   .interactive-trend-chart--price .interactive-trend-toolbar { gap: 7px; }
   .interactive-trend-chart--price .interactive-trend-toolbar-tools { display: none; }
-  .history-chart { height: 320px; }
 }
 @media (max-width: 560px) {
   .manage-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }

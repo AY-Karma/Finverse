@@ -23,6 +23,11 @@ function controller(rules: MonitorRule[], overrides: Partial<MonitorController> 
   return { rules, positions: [position], now: Date.now(), allowExternalData: true, hideValues: false, saveRule: vi.fn(() => true), toggleRule: vi.fn(), deleteRule: vi.fn(), ...overrides } as unknown as MonitorController
 }
 
+function type(input: HTMLInputElement, value: string) {
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+}
+
 it('lists only this holding’s rules and pauses one', async () => {
   const monitor = controller([rule(), rule({ id: 'other', holdingId: 'tcs' })])
   await act(async () => root.render(<ResearchWatchRules controller={monitor} position={position} />))
@@ -47,22 +52,58 @@ it('adds a rule for the open holding and rejects a non-positive level', async ()
   expect(container.textContent).toContain('Get an Overview alert')
   await act(async () => container.querySelector<HTMLButtonElement>('.rd-watch-head button')!.click())
   const input = container.querySelector('input')!
-  const setValue = (value: string) => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
-    input.dispatchEvent(new Event('input', { bubbles: true }))
-  }
-  await act(async () => setValue('0'))
+  expect(document.activeElement).toBe(input)
+  expect(input.placeholder).toBe('846')
+  await act(async () => type(input, '0'))
   await act(async () => container.querySelector('form')!.requestSubmit())
   expect(container.querySelector('[role="alert"]')?.textContent).toBe('Enter a positive level.')
-  await act(async () => setValue('900'))
+  expect(input.getAttribute('aria-invalid')).toBe('true')
+  expect(input.getAttribute('aria-describedby')).toBe(container.querySelector('[role="alert"]')!.id)
+  await act(async () => type(input, '900'))
+  expect(container.querySelector('[role="alert"]')).toBeNull()
   await act(async () => container.querySelector('form')!.requestSubmit())
   expect(monitor.saveRule).toHaveBeenCalledWith({ holdingId: 'hdfc', condition: 'price_above', threshold: 900 })
   expect(container.querySelector('form')).toBeNull()
+  expect(document.activeElement).toBe(container.querySelector('.rd-watch-head button'))
 })
 
-it('masks levels and blocks new rules while values are hidden', async () => {
-  await act(async () => root.render(<ResearchWatchRules controller={controller([rule()], { hideValues: true })} position={position} />))
-  expect(container.textContent).not.toContain('800')
+it('reads a pasted rupee level but not programmer notation, and names a repeated rule', async () => {
+  const monitor = controller([rule()])
+  await act(async () => root.render(<ResearchWatchRules controller={monitor} position={position} />))
+  await act(async () => container.querySelector<HTMLButtonElement>('.rd-watch-head button')!.click())
+  const input = container.querySelector('input')!
+  const submit = async (value: string) => {
+    await act(async () => type(input, value))
+    await act(async () => container.querySelector('form')!.requestSubmit())
+  }
+  for (const value of ['1e3', '0x10', '-5', '']) {
+    await submit(value)
+    expect(container.querySelector('[role="alert"]')?.textContent, value).toBe('Enter a positive level.')
+  }
+  await submit('800')
+  expect(container.querySelector('[role="alert"]')?.textContent).toBe('You already have this rule.')
+  expect(monitor.saveRule).not.toHaveBeenCalled()
+  await submit('₹1,200')
+  expect(monitor.saveRule).toHaveBeenCalledWith({ holdingId: 'hdfc', condition: 'price_above', threshold: 1200 })
+})
+
+it('returns focus on cancel and never carries a draft to another holding', async () => {
+  const monitor = controller([])
+  await act(async () => root.render(<ResearchWatchRules controller={monitor} position={position} />))
+  await act(async () => container.querySelector<HTMLButtonElement>('.rd-watch-head button')!.click())
+  await act(async () => container.querySelector<HTMLButtonElement>('.rd-watch-form-actions button[type="button"]')!.click())
+  expect(document.activeElement).toBe(container.querySelector('.rd-watch-head button'))
+  await act(async () => container.querySelector<HTMLButtonElement>('.rd-watch-head button')!.click())
+  await act(async () => type(container.querySelector('input')!, '4000'))
+  await act(async () => root.render(<ResearchWatchRules controller={monitor} position={{ ...position, id: 'infy', name: 'Infosys' }} />))
+  expect(container.querySelector('form')).toBeNull()
+  await act(async () => container.querySelector<HTMLButtonElement>('.rd-watch-head button')!.click())
+  expect(container.querySelector('input')!.value).toBe('')
+})
+
+it('masks levels and the holding type and blocks new rules while values are hidden', async () => {
+  await act(async () => root.render(<ResearchWatchRules controller={controller([rule()], { hideValues: true })} position={{ ...position, type: 'mutual-fund' }} />))
+  expect(container.innerHTML).not.toMatch(/800|NAV/)
   expect(container.querySelector<HTMLButtonElement>('.rd-watch-head button')!.disabled).toBe(true)
 })
 

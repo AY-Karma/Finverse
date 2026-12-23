@@ -6,6 +6,7 @@ import { loadSettings } from '../store'
 import { PRIVATE_VALUE_MASK } from '../privacy'
 import type { Position, Settings } from '../types'
 import { ResearchView } from './ResearchView'
+import { RESEARCH_RESELECT_EVENT } from './useResearchNavigation'
 
 const state = vi.hoisted(() => ({ positions: [] as Position[], liveQuotes: {}, settings: {} as Settings, history: vi.fn() }))
 vi.mock('../useStore', () => ({ useStore: () => state }))
@@ -32,6 +33,13 @@ async function click(text: string) {
   const button = [...container.querySelectorAll('button')].find((item) => item.textContent?.trim() === text)
   expect(button, text).toBeDefined()
   await act(async () => button!.click())
+}
+
+async function type(input: HTMLInputElement, text: string) {
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, text)
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })
 }
 
 describe('research desk', () => {
@@ -63,9 +71,10 @@ describe('research desk', () => {
     const fetcher = vi.fn()
     vi.stubGlobal('fetch', fetcher)
     await render()
-    expect(container.querySelectorAll('.rd-holding')).toHaveLength(24)
-    await click('Next')
-    expect(container.textContent).toContain('Page 2 of 209')
+    expect(container.querySelectorAll('.rd-holding')).toHaveLength(50)
+    await click('Show 50 more')
+    expect(container.querySelectorAll('.rd-holding')).toHaveLength(100)
+    expect(container.querySelector('.rd-list-head [role=status]')?.textContent).toBe('5000 holdings')
     expect(fetcher).not.toHaveBeenCalled()
     expect(state.history).not.toHaveBeenCalled()
     expect(container.querySelector('img[src^="https:"]')).toBeNull()
@@ -129,4 +138,59 @@ describe('research desk', () => {
     expect(window.location.search).toBe('')
   })
 
+  it('keeps the open holding and the typed text while searching', async () => {
+    state.positions = [position, { ...position, id: 'two', ticker: 'INFY', name: 'Infosys' }]
+    window.history.replaceState({}, '', '/app/research?holding=one')
+    await render()
+    const input = container.querySelector<HTMLInputElement>('[aria-label="Search research holdings"]')!
+    input.focus()
+    for (const text of ['t', 'ta', 'infy']) await type(input, text)
+    expect(input.value).toBe('infy')
+    expect(document.activeElement).toBe(input)
+    expect(container.querySelector('.rd-dossier h2')?.textContent).toBe(position.name)
+    expect([...container.querySelectorAll('.rd-holding')].map((row) => row.getAttribute('data-holding-id'))).toEqual(['two'])
+    await act(async () => { input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })) })
+    expect(container.querySelector('.rd-dossier h2')?.textContent).toBe('Infosys')
+  })
+
+  it('ignores unknown filters in a link and shows the row of an open holding past the first page', async () => {
+    state.positions = Array.from({ length: 80 }, (_, index) => ({ ...position, id: String(index), ticker: `HOLD${index}`, name: `Holding ${String(index).padStart(2, '0')}` }))
+    window.history.replaceState({}, '', '/app/research?asset=crypto&group=Nowhere&holding=70')
+    await render()
+    expect(container.querySelector('.rd-list-empty')).toBeNull()
+    expect(container.querySelector('[data-holding-id="70"]')?.getAttribute('aria-current')).toBe('true')
+  })
+
+  it('dates an imported price and keeps a zero return neutral', async () => {
+    state.positions = [{ ...position, lastPrice: 100, priceAsOf: '2026-11-01' }]
+    await render()
+    expect(container.querySelector('.rd-price small')?.textContent).toBe('From your import · 1 Nov 2026')
+    const gain = container.querySelectorAll('.rd-metrics dd')[1]
+    expect(gain.textContent).toBe('₹0.00 0.00%')
+    expect(gain.className).toBe('')
+  })
+
+  it('opens nothing on a phone until a holding is chosen, and tapping Research again returns to the list', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    vi.stubGlobal('scrollTo', vi.fn())
+    await render()
+    expect(container.querySelector('.rd-dossier, .rd-holding[aria-current]')).toBeNull()
+    await act(async () => container.querySelector<HTMLButtonElement>('.rd-holding')!.click())
+    expect(container.querySelector('.rd-dossier h2')?.textContent).toBe(position.name)
+    expect(container.querySelector('.rd-list-panel')).toBeNull()
+    window.history.replaceState({}, '', window.location.href)
+    let handled = false
+    await act(async () => { handled = !window.dispatchEvent(new CustomEvent(RESEARCH_RESELECT_EVENT, { cancelable: true })) })
+    expect(handled).toBe(true)
+    expect(container.querySelector('.rd-list-panel')).not.toBeNull()
+    expect(container.querySelector('.rd-dossier')).toBeNull()
+  })
+
+  it('does not let a hidden search reveal how many holdings match', async () => {
+    state.positions = [position, { ...position, id: 'two', ticker: 'INFY', name: 'Infosys' }]
+    window.history.replaceState({}, '', '/app/research?q=infosys')
+    state.settings.hideValues = true
+    await render()
+    expect(container.querySelectorAll('.rd-holding')).toHaveLength(2)
+  })
 })

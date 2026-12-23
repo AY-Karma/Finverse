@@ -1,6 +1,6 @@
 import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { PullToRefresh } from './PullToRefresh'
-import { combinedPositionMembers, computePortfolioStats, effectivePrice as livePriceOf, formatCurrency, formatPercent, gainTone, hasSupportedValuationCurrency, isLiveQuote, positionPnl, positionPnlPct, positionValue, quoteKey, signedCurrency } from '../valuation'
+import { combinedPositionMembers, computePortfolioStats, dailyPriceMove, effectivePrice as livePriceOf, formatCurrency, formatPercent, gainTone, hasSupportedValuationCurrency, positionPnl, positionPnlPct, positionValue, signedCurrency } from '../valuation'
 import { useStore } from '../useStore'
 import { dateFormatter, numberFormatter } from '../formatters'
 import { useMediaQuery, useResponsiveLayout } from '../useMediaQuery'
@@ -913,17 +913,6 @@ type PositionLike = ReturnType<typeof useStore>['positions'][number]
 const unitsFormat = numberFormatter({ maximumFractionDigits: 2 })
 function fmtUnits(n: number): string {
   return unitsFormat.format(n)
-}
-
-function dailyPriceMove(position: Position, live: Record<string, LiveQuote>): { delta: number | null; pct: number | null } {
-  const quote = isLiveQuote(position, live) ? live[quoteKey(position)] : undefined
-  if (!quote || !Number.isFinite(quote.price) || quote.price < 0) return { delta: null, pct: null }
-  const delta = quote.change != null && Number.isFinite(quote.change) ? quote.change : null
-  const previous = delta == null ? null : quote.price - delta
-  const pct = quote.changePct != null && Number.isFinite(quote.changePct)
-    ? quote.changePct
-    : delta != null && previous != null && previous > 0 ? delta / previous * 100 : null
-  return { delta, pct }
 }
 
 function moveTrend(move: number | null): string {
