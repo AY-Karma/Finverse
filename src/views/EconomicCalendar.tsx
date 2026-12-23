@@ -39,7 +39,8 @@ export function useGlobalEvents(allowed: boolean): Feed | null {
 const time = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })
 const dayLabel = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
 const istDate = (instant: number) => new Date(instant + 19_800_000).toISOString().slice(0, 10)
-/** Dates shown before "Show later dates": enough whole days to reach this many events. */
+/** Dates shown before "Show later dates": enough whole days to reach this many events. Beside the news the card
+    scrolls instead, so every date is there (monitor.css). */
 const FIRST_EVENTS = 6
 const REGION_NAMES = { IN: 'India', US: 'United States', EU: 'Euro area', GB: 'United Kingdom', JP: 'Japan', CN: 'China' } as const
 
@@ -62,11 +63,11 @@ export function EconomicCalendar({ allowed, now, followedDays, onToggleDay, read
     const near = count < FIRST_EVENTS
     count += items.length
     return near
-  })
+  }).length
   return <div className="mc-econ">
     {feed.failed && <p className="mc-note" role="status">Global releases are unavailable right now. Scheduled RBI, MoSPI and Fed events are shown.</p>}
-    {days.length ? <div className="mc-list">
-      {(showAll ? days : nearDays).map(([date, items]) => <div className="mc-group" key={date}>
+    {days.length ? <div className="mc-list" data-all={showAll || undefined}>
+      {days.map(([date, items], index) => <div className="mc-group" data-later={index >= nearDays || undefined} key={date}>
         <h3 className="mc-group-label">{groupLabel(date, now)}<NotifyToggle on={followedDays.includes(date)} disabled={readOnly} label={`Notify me about ${groupLabel(date, now).toLowerCase() === 'today' ? "today's" : `${groupLabel(date, now)}`} events`} onToggle={() => onToggleDay(date)} /></h3>
         <div className="mc-events">{items.map((event) => <article className="mc-row" key={event.id}>
           <span className="mc-when">{event.allDay ? 'All day' : time.format(Date.parse(event.at))}</span>
@@ -75,7 +76,7 @@ export function EconomicCalendar({ allowed, now, followedDays, onToggleDay, read
           {(event.forecast || event.previous) && <span className="mc-figures">{event.forecast && <span>Fcst <strong>{event.forecast}</strong></span>}{event.previous && <span>Prev <strong>{event.previous}</strong></span>}</span>}
         </article>)}</div>
       </div>)}
-      {days.length > nearDays.length && <button className="mp-show-more" type="button" aria-expanded={showAll} onClick={() => setShowAll((value) => !value)}>{showAll ? 'Show fewer dates' : 'Show later dates'}</button>}
+      {days.length > nearDays && <button className="mp-show-more" type="button" aria-expanded={showAll} onClick={() => setShowAll((value) => !value)}>{showAll ? 'Show fewer dates' : 'Show later dates'}</button>}
     </div> : <p className="mc-empty">No major scheduled events in the next few weeks.</p>}
     <p className="mc-source">Times in IST · Dates may change</p>
   </div>

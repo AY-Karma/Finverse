@@ -91,7 +91,14 @@ function MonitorNewsContent({ initialQuery = '', selectedIdentity, selectedRevis
   // Searches always list their own results; the filters belong to the general wire.
   const shownView = activeQuery || settings.hideValues ? 'all' : view
   const holdingGroups = useMemo(() => groups.filter((group) => group.item.matches.length > 0), [groups])
-  const shownGroups = shownView === 'holdings' ? holdingGroups : groups
+  const shownGroups = shownView === 'saved' ? savedGroups : shownView === 'holdings' ? holdingGroups : groups
+  // A filter or search can match very little, so the rest of the wire follows it instead of an empty card.
+  const moreGroups = useMemo(() => {
+    if (shownView === 'all' && !activeQuery) return []
+    const shown = new Set(shownGroups.map((group) => group.key))
+    const items = current.items.map((item) => ({ ...item, matches: item.matches.filter((ticker) => eligibleTickers.has(ticker)) }))
+    return groupNewsItems(items).filter((group) => !shown.has(group.key) && !articles.get(group.key)?.dismissedAt)
+  }, [shownView, activeQuery, shownGroups, current.items, eligibleTickers, articles])
   const followed = reading.follows.find((follow) => follow.query.toLowerCase() === activeQuery.toLowerCase() && follow.region === (queryRegion ?? 'IN'))
   const readingRef = useRef(reading)
   const onReadingChangeRef = useRef(onReadingChange)
@@ -292,8 +299,12 @@ function MonitorNewsContent({ initialQuery = '', selectedIdentity, selectedRevis
       {undo && <div className="mn-undo" role="status"><span>Headline dismissed</span><button className="mn-text-button" type="button" disabled={readOnly} onClick={() => update(undo.item, { dismissedAt: undefined })}>Undo</button></div>}
       {current.issues.length > 0 && <div className="mn-issues" role="status">{current.items.length > 0 && <p>Showing available headlines.</p>}{current.issues.map((issue) => <p key={`${issue.source}:${issue.message}`}>{issue.source}: {issue.message}</p>)}{retry}</div>}
       {shownView === 'saved' ? savedGroups.length > 0 ? <div className="mn-saved">{savedGroups.map((group) => <NewsStory key={group.key} {...storyProps(group)} />)}</div> : <div className="mn-empty"><p>Save a headline to read it later.</p></div>
-        : busy && groups.length === 0 ? <div className="mn-loading" aria-label="Loading market news">{[0, 1, 2].map((row) => <div key={row} aria-hidden="true"><i /><i /></div>)}</div> : shownGroups.length > 0 ? <div className="mn-stories">{shownGroups.map((group) => <NewsStory key={group.key} {...storyProps(group)} />)}</div> : <div className="mn-empty"><p>{current.issues.length ? 'Headlines unavailable.' : shownView === 'holdings' ? 'No current headlines mention your holdings.' : activeQuery ? 'No fresh stories found. Try another search or return to the wire.' : 'No fresh stories right now.'}</p></div>}
-      {shownView !== 'saved' && holdingGroups.length > 0 && <p className="mn-match-note">Holding labels are headline matches, not verified links.</p>}
+        : busy && groups.length === 0 ? <div className="mn-loading" aria-label="Loading market news">{Array.from({ length: 8 }, (_, row) => <div key={row} aria-hidden="true"><i /><i /></div>)}</div> : shownGroups.length > 0 ? <div className="mn-stories">{shownGroups.map((group) => <NewsStory key={group.key} {...storyProps(group)} />)}</div> : <div className="mn-empty"><p>{current.issues.length ? 'Headlines unavailable.' : shownView === 'holdings' ? 'No current headlines mention your holdings.' : activeQuery ? 'No fresh stories found. Try another search or return to the wire.' : 'No fresh stories right now.'}</p></div>}
+      {moreGroups.length > 0 && <div className="mn-more">
+        <h3>More market news</h3>
+        <div className="mn-stories">{moreGroups.map((group) => <NewsStory key={group.key} {...storyProps(group)} />)}</div>
+      </div>}
+      {[...shownGroups, ...moreGroups].some((group) => group.item.matches.length > 0) && <p className="mn-match-note">Holding labels are headline matches, not verified links.</p>}
     </>}
     {!settings.allowExternalData && savedGroups.length > 0 && <details className="mn-saved"><summary>Saved articles <span>{savedGroups.length}</span></summary>{savedGroups.map((group) => <NewsStory key={group.key} {...storyProps(group)} />)}</details>}
     </div>

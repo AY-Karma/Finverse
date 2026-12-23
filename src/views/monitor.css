@@ -37,11 +37,23 @@
 :is(#monitor-watch-rules, #monitor-reminders, #monitor-calendar, #monitor-news, #monitor-news-heading) { scroll-margin-top: calc(var(--shell-head-h) + 60px); }
 
 /* Your items on the left, the market on the right. In one column the endless feed comes last. */
-.mp-content-flow { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--sp-lg); }
+.mp-content-flow { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr); gap: var(--sp-lg); }
 .mp-monitor-own { display: flex; flex-direction: column; gap: var(--sp-lg); min-width: 0; }
 @media (min-width: 1200px) {
   .mp-section-links { display: none; }
   .mp-content-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Both columns always end on one line, however much either holds. Watches and reminders take the height they
+     need; the calendar and the news give up their own height (contain: size), fill what is left and scroll inside. */
+  .mp-monitor-own { display: grid; grid-template-rows: auto auto minmax(320px, 1fr); min-height: clamp(600px, calc(100dvh - 146px), 820px); }
+  .mp-monitor-own > .mc-panel, .mp-content-flow > .mn-panel { display: flex; flex-direction: column; min-height: 0; contain: size; }
+  .mp-monitor-own .mc-econ { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+  .mp-monitor-own .mc-list, .mp-content-flow .mn-feed-scroll { flex: 1 1 0; min-height: 0; padding-bottom: 20px; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: thin; scrollbar-color: var(--hairline-strong) transparent; mask-image: linear-gradient(#000 calc(100% - 20px), transparent); }
+  .mp-monitor-own .mc-list > .mp-show-more { display: none; }
+  /* With no headlines at all, the message sits in the middle of the card rather than above a hole. */
+  .mp-content-flow .mn-feed-scroll { display: flex; flex-direction: column; }
+  .mp-content-flow .mn-feed-scroll > * { flex-shrink: 0; }
+  .mp-content-flow .mn-feed-scroll > .mn-empty:not(:has(~ .mn-more)) { margin-block: auto; text-align: center; }
+  .mp-monitor-own .mc-list:not([data-all]) .mc-group[data-later] { display: grid; }
   :is(#monitor-watch-rules, #monitor-reminders, #monitor-calendar, #monitor-news, #monitor-news-heading) { scroll-margin-top: var(--sp-lg); }
 }
 
@@ -122,6 +134,7 @@
 .mc-skeleton { padding: 4px 20px 10px; }
 .mc-group { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 0 12px; padding: 5px 20px; border-top: 1px solid var(--hairline); }
 .mc-group:first-child { border-top: 0; }
+.mc-list:not([data-all]) .mc-group[data-later] { display: none; }
 .mc-group-label { display: flex; align-items: center; justify-content: space-between; gap: 6px; height: 34px; color: var(--ink-muted); font-size: 14px; font-weight: 600; white-space: nowrap; }
 .mc-row { display: grid; grid-template-columns: 62px 28px minmax(0, 1fr); align-items: baseline; gap: 0 10px; padding: 7px 0; font-size: 14px; line-height: 20px; }
 .mc-when { color: var(--ink-subtle); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }

@@ -156,6 +156,16 @@ describe('single-page Monitor', () => {
     expect(container.querySelector('.mp-section-links')?.textContent).toBe('WatchesReminders1CalendarNews')
   })
 
+  it('lists five watches until asked for the rest', async () => {
+    await renderWatch()
+    await restoreSaved(saved => { saved.rules = Array.from({ length: 7 }, (_, index) => ({ ...saved.rules[0], id: `rule-${index}`, threshold: 200 + index })) })
+    expect(container.querySelectorAll('.mp-rule-row')).toHaveLength(5)
+    await clickButton('Show all 7 watches')
+    expect(container.querySelectorAll('.mp-rule-row')).toHaveLength(7)
+    await clickButton('Show fewer watches')
+    expect(container.querySelectorAll('.mp-rule-row')).toHaveLength(5)
+  })
+
   it('sends new watch alerts to notifications', async () => {
     await renderWatch()
     const saved = JSON.parse(localStorage.getItem(MONITOR_STORAGE_KEY)!) as MonitorState

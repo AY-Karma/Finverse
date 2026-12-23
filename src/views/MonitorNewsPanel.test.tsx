@@ -118,10 +118,13 @@ describe('portfolio news', () => {
     expect(container.querySelector('.mn-saved .mn-story--opened')).not.toBeNull()
   })
 
-  it('filters to headlines that mention a holding, and reloads when the page is refreshed', async () => {
+  it('puts headlines that mention a holding above the rest of the wire, and reloads when the page is refreshed', async () => {
     await renderPanel()
+    expect(container.querySelector('.mn-more')).toBeNull()
     await clickButton('Holdings 1')
-    expect([...container.querySelectorAll('.mn-story-title')].map((title) => title.textContent)).toEqual(['Headline holding'])
+    expect([...container.querySelectorAll('.mn-story-title')].map((title) => title.textContent)).toEqual(['Headline holding', 'Headline market'])
+    expect(container.querySelector('.mn-more')?.textContent).toContain('Headline market')
+    expect(container.querySelector('.mn-more')?.textContent).not.toContain('Headline holding')
     await clickButton('Dismiss Headline holding')
     expect(container.querySelector('.mn-empty')?.textContent).toBe('No current headlines mention your holdings.')
     await clickButton('All')
@@ -129,6 +132,19 @@ describe('portfolio news', () => {
     await renderPanel({ refreshRevision: 1 })
     expect(loadFeed).toHaveBeenCalledTimes(2)
     expect(loadFeed.mock.lastCall?.[1]?.forceRefresh).toBe(true)
+  })
+
+  it('follows a search or the saved list with other headlines, never repeating one', async () => {
+    loadFeed.mockResolvedValue(feed([story('found', [], 'search'), story('wire', [])]))
+    await renderPanel({ initialQuery: 'steel' })
+    const titles = () => [...container.querySelectorAll('.mn-story-title')].map((title) => title.textContent)
+    expect(titles()).toEqual(['Headline found', 'Headline wire'])
+    expect(container.querySelector('.mn-more')?.textContent).not.toContain('Headline found')
+    await clickButton('Save: Headline wire')
+    await clickButton('Back to wire')
+    await clickButton('Saved 1')
+    expect(titles()).toEqual(['Headline wire', 'Headline found'])
+    expect(container.querySelector('.mn-more')?.textContent).not.toContain('Headline wire')
   })
 
   it('refreshes at five minutes, pauses while hidden and catches up once without clearing stories', async () => {

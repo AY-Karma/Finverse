@@ -30,6 +30,9 @@ export function useRuleObservations(controller: MonitorController) {
 /** A watch this close to its level (percent, or points for a daily move) is called out. */
 const NEAR = 2
 
+/** Watches listed before "Show all", so a long list does not push everything else away. */
+const FIRST_RULES = 5
+
 const MAX_REMINDERS = 200
 const MAX_RULES = 200
 
@@ -134,6 +137,7 @@ export function RulesPanel({ controller, request }: PanelProps & { request?: Rul
   const { workspaceReadOnly } = useStore()
   const dialog = useRef<HTMLDialogElement>(null)
   const suggestion = useRef({ id: 0, edited: false })
+  const [showAll, setShowAll] = useState(false)
   const [editing, setEditing] = useState<MonitorRule | null>(null)
   const [target, setTarget] = useState<WatchTarget | null>(null)
   const [condition, setCondition] = useState<RuleCondition>('price_above')
@@ -153,6 +157,7 @@ export function RulesPanel({ controller, request }: PanelProps & { request?: Rul
   const listedRules = controller.rules.filter(ruleAvailable)
   // Masked rules keep their saved order: sorting would reveal which ones triggered.
   const availableRules = controller.hideValues ? listedRules : listedRules.sort((a, b) => rank(a) - rank(b))
+  const shownRules = showAll ? MAX_RULES : FIRST_RULES
   const unavailableRules = controller.rules.filter((rule) => !ruleAvailable(rule))
   const ruleName = (rule: MonitorRule, position?: Position) => rule.security ? rule.holding : privateValue(position?.name || position?.ticker || rule.holding, controller.hideValues)
   const remainingRules = Math.max(0, MAX_RULES - controller.rules.length)
@@ -231,6 +236,8 @@ export function RulesPanel({ controller, request }: PanelProps & { request?: Rul
       setError(!editing && remainingRules === 0 ? 'Remove a watch rule before adding another.' : 'Could not save this rule. Check the security and threshold.')
       return
     }
+    // A new watch may sort below the fold of the short list; show where it went.
+    if (!editing) setShowAll(true)
     setError('')
     dialog.current?.close()
   }
@@ -245,7 +252,7 @@ export function RulesPanel({ controller, request }: PanelProps & { request?: Rul
       <button type="button" disabled={controller.hideValues || workspaceReadOnly || controller.rules.length >= MAX_RULES} title={controller.hideValues ? 'Turn off masking to add a watch rule.' : undefined} onClick={() => open()}>+ New rule</button>
     </div>
     <div className="mp-rule-list">
-      {availableRules.map((rule) => {
+      {availableRules.slice(0, shownRules).map((rule) => {
         const observation = observations.get(rule.id)!
         const triggered = !controller.hideValues && observation.state === 'Active' && observation.matched
         const badge = !rule.active ? 'Paused' : triggered ? 'Triggered' : !controller.hideValues && observation.state !== 'Active' ? observation.state : null
@@ -293,7 +300,7 @@ export function RulesPanel({ controller, request }: PanelProps & { request?: Rul
           </div>
         </details>
       </article>})}
-      {unavailableRules.map((rule) => <article className="mp-rule-row mp-rule-paused" key={rule.id}>
+      {unavailableRules.slice(0, Math.max(0, shownRules - availableRules.length)).map((rule) => <article className="mp-rule-row mp-rule-paused" key={rule.id}>
         <div className="mp-row-main">
           <strong>{privateValue(rule.holding || 'Unavailable holding', controller.hideValues)}</strong>
           <p className="mp-rule-condition">{controller.hideValues ? 'Watch level hidden' : conditionLabel(rule)}</p>
@@ -305,6 +312,7 @@ export function RulesPanel({ controller, request }: PanelProps & { request?: Rul
       </article>)}
     </div>
     {!controller.rules.length && <p className="mp-empty">Get an alert when a price passes your level or a day’s move is large. Checked while Monitor is open.</p>}
+    {controller.rules.length > FIRST_RULES && <button className="mp-show-more" type="button" aria-expanded={showAll} onClick={() => setShowAll((value) => !value)}>{showAll ? 'Show fewer watches' : `Show all ${controller.rules.length} watches`}</button>}
     {controller.rules.length > 0 && <p className="mp-rules-note">Checked while Monitor is open.</p>}
     <dialog className="mp-dialog" ref={dialog} aria-labelledby="mp-rule-title">
       <form className="mp-form" onSubmit={submit}>
