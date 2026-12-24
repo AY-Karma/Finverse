@@ -121,7 +121,7 @@ export function createHistoryHandler(
       } catch {
         return json({ error: 'History provider could not be reached.' }, 502)
       }
-    })
+    }, request)
   }
 }
 

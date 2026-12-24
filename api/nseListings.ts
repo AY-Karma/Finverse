@@ -92,7 +92,7 @@ export function createNseListingsHandler(dependencies: { fetcher?: typeof fetch;
       return budget(`q:${query}`, CACHE_MS, async () => {
         const listings = await loadListings()
         return listings ? cached({ results: searchListings(listings, query) }) : unavailable()
-      })
+      }, request)
     }
     const raw = params.get('isins')?.split(',') ?? []
     if (!raw.length || raw.length > MAX_NSE_LOOKUP_ISINS || raw.some((isin) => !isIsin(isin))
@@ -115,7 +115,7 @@ export function createNseListingsHandler(dependencies: { fetcher?: typeof fetch;
         return found.length === 1 && symbolIsins.get(found[0].providerSymbol)?.size === 1 ? [withoutSearchText(found[0])] : []
       })
       return cached({ candidates: matched })
-    })
+    }, request)
   }
 }
 

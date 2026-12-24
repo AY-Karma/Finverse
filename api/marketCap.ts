@@ -88,7 +88,7 @@ function createMarketCapHandler(dependencies: { fetcher?: typeof fetch; now?: ()
         const reference = parseWorkbook(await readWorkbook(file, signal), source)
         return Response.json(reference, { headers: HEADERS })
       } catch { return Response.json({ error: 'AMFI classifications are temporarily unavailable.' }, { status: 502, headers: { ...HEADERS, 'Cache-Control': 'no-store' } }) }
-    })
+    }, request)
   }
 }
 

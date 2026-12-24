@@ -105,13 +105,13 @@ describe('news API', () => {
       return new Response(STORY)
     })
     const handler = createNewsHandler({ fetcher, resolveQuery: passThrough })
-    const pending = Array.from({ length: 20 }, (_, index) => handler(
+    const pending = Array.from({ length: 40 }, (_, index) => handler(
       new Request(`http://localhost/api/news?source=search&q=S${index}`),
     ))
     release()
     const responses = await Promise.all(pending)
     expect(responses.some((response) => response.status === 429)).toBe(true)
-    expect(fetcher.mock.calls.length).toBeLessThanOrEqual(8)
+    expect(fetcher.mock.calls.length).toBeLessThanOrEqual(24)
     expect(responses.find((response) => response.status === 429)?.headers.get('retry-after')).toBeTruthy()
   })
 

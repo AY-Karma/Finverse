@@ -119,7 +119,7 @@ export function createMarketMoodHandler(dependencies: { fetcher?: typeof fetch; 
       ], vix, new Date(now()).toISOString())
       if (payload.score === null) return Response.json({ error: 'Market mood inputs are temporarily unavailable.' }, { status: 502, headers: HEADERS })
       return Response.json(payload, { headers: { ...HEADERS, 'Cache-Control': 'public, max-age=300', ...cdnCache(MOOD_TTL_MS / 1000, 3600) } })
-    })
+    }, request)
   }
 }
 

@@ -1,7 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createRequestBudget, readBoundedText } from '../api/_requestBudget'
+import { createRequestBudget, readBoundedText, visitorOf } from '../api/_requestBudget'
+import { createHistoryHandler } from '../api/history'
+import { createNewsHandler } from '../api/news'
+import { createNseListingsHandler } from '../api/nseListings'
+import { createQuoteHandler } from '../api/quotes'
+import { createWeekPositioningHandler } from '../api/weekPositioning'
 
 afterEach(() => vi.useRealTimers())
+
+/** A provider that never answers. */
+const stalled = (() => new Promise<Response>(() => {})) as unknown as typeof fetch
 
 describe('public API budgets', () => {
   it('chooses the successful cache lifetime after the provider result is loaded', async () => {
@@ -78,5 +86,60 @@ describe('public API budgets', () => {
     expect(load).toHaveBeenCalledTimes(600)
     now = 60_000
     expect((await budget('key-600', 1, load)).status).toBe(200)
+  })
+
+  const from = (address: string, path = '/') => new Request(`https://finverse.test${path}`, { headers: { 'x-vercel-forwarded-for': address } })
+
+  it('limits one visitor without spending the allowance of others', async () => {
+    let now = 0
+    const budget = createRequestBudget(() => now)
+    const load = vi.fn(async () => Response.json({ ok: true }))
+    const call = (key: string, address: string) => budget(key, 1, load, from(address)).then((response) => response.status)
+    for (let i = 0; i < 300; i++) expect(await call(`a-${i}`, '203.0.113.1')).toBe(200)
+    // Far more refused calls than the shared window holds.
+    for (let i = 0; i < 700; i++) expect(await call(`over-${i}`, '203.0.113.1')).toBe(429)
+    expect(load).toHaveBeenCalledTimes(300)
+    expect(await call('b', '203.0.113.2')).toBe(200)
+    now = 60_000
+    expect(await call('a-again', '203.0.113.1')).toBe(200)
+  })
+
+  it('frees a visitor for more calls once their open ones finish', async () => {
+    const budget = createRequestBudget(() => 0)
+    const finish: (() => void)[] = []
+    const slow = () => new Promise<Response>((resolve) => finish.push(() => resolve(Response.json({ ok: true }))))
+    const open = Array.from({ length: 12 }, (_, i) => budget(`slow-${i}`, 1000, slow, from('203.0.113.1')))
+    expect((await budget('one-more', 1000, slow, from('203.0.113.1'))).status).toBe(429)
+    const other = budget('other', 1000, slow, from('203.0.113.2'))
+    finish.forEach((done) => done())
+    expect((await other).status).toBe(200)
+    await Promise.all(open)
+    expect((await budget('after', 1000, async () => Response.json({ ok: true }), from('203.0.113.1'))).status).toBe(200)
+  })
+
+  it('identifies an IPv6 visitor by their /64 and ignores headers a visitor can set', () => {
+    expect(visitorOf(from('2001:0db8:1:2:aaaa::1'))).toBe('2001:db8:1:2')
+    expect(visitorOf(from('2001:db8:1:2:bbbb:0:0:9'))).toBe('2001:db8:1:2')
+    expect(visitorOf(from('2001:db8::9'))).toBe('2001:db8:0:0')
+    expect(visitorOf(from('203.0.113.1'))).toBe('203.0.113.1')
+    expect(visitorOf(new Request('https://finverse.test/', { headers: { 'x-forwarded-for': '203.0.113.1' } }))).toBeNull()
+  })
+
+  it.each([
+    ['quotes', () => createQuoteHandler({ fetcher: stalled }), (i: number) => `/api/quotes?symbols=T${i}.NS`],
+    ['history', () => createHistoryHandler({ fetcher: stalled }), (i: number) => `/api/history?symbol=T${i}.NS&from=2026-01-01&to=2026-02-01`],
+    ['news', () => createNewsHandler({ fetcher: stalled, resolveQuery: async (query) => query }), (i: number) => `/api/news?source=search&q=company${i}`],
+    ['listings', () => createNseListingsHandler({ fetcher: stalled }), (i: number) => `/api/nseListings?q=company${i}`],
+    ['positioning', () => createWeekPositioningHandler({ fetcher: stalled, now: () => Date.parse('2026-12-01T00:00:00Z') }), (i: number) => `/api/weekPositioning?from=2026-10-01&through=2026-10-${String(i + 1).padStart(2, '0')}`],
+  ])('keeps %s open to others while one visitor holds slow calls', async (_name, create, path) => {
+    vi.useFakeTimers()
+    const handler = create()
+    const calls = Array.from({ length: 13 }, (_, i) => handler(from('203.0.113.1', path(i))))
+    const other = handler(from('203.0.113.2', path(20)))
+    expect((await calls[12]).status).toBe(429)
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect((await other).status).not.toBe(429)
+    expect((await calls[0]).status).not.toBe(429)
+    await Promise.all(calls)
   })
 })
