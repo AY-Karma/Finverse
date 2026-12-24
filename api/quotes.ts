@@ -9,6 +9,7 @@ import {
 import { cdnCache, createRequestBudget, readBoundedText } from './_requestBudget.js'
 import { createNseSymbolResolver } from './_nseSymbolChanges.js'
 import { getMarketCalendarInfo, isRegularMarketOpen, isSpecialMarketOpen } from '../src/marketCalendar.js'
+import { BENCHMARKS } from '../src/marketIndexSelection.js'
 
 const UPSTREAM_TIMEOUT_MS = 4_000
 const YAHOO_SYMBOL_LIMIT = 20
@@ -60,9 +61,11 @@ function sessionOpen(at: number): boolean {
   return isRegularMarketOpen(new Date(at)) || isSpecialMarketOpen(new Date(at))
 }
 
-/** Indian listings cannot move while NSE is shut, unless a session opens within the longer cache window. */
+const INDIAN_INDICES = new Set(BENCHMARKS.flatMap(({ region, symbol }) => region === 'India' && symbol ? [symbol] : []))
+
+/** Indian listings and indices cannot move while NSE is shut, unless a session opens within the longer cache window. */
 function quoteCacheMs(symbols: string[], at: number): number {
-  const indian = symbols.every((symbol) => symbol.endsWith('.NS') || symbol.endsWith('.BO'))
+  const indian = symbols.every((symbol) => symbol.endsWith('.NS') || symbol.endsWith('.BO') || INDIAN_INDICES.has(symbol))
   return indian && !sessionOpen(at) && !sessionOpen(at + CLOSED_CACHE_MS) ? CLOSED_CACHE_MS : LIVE_CACHE_MS
 }
 
