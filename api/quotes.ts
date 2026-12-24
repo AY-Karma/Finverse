@@ -300,7 +300,7 @@ export function createQuoteHandler(
         ...(nextUpdateAt ? { nextUpdateAt: new Date(nextUpdateAt).toISOString() } : {}),
       }
       return json(payload, quotes.length > 0 ? 200 : 502, quotes.length > 0 ? cacheMs : 0)
-    })
+    }, request)
   }
 }
 

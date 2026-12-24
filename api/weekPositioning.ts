@@ -65,7 +65,7 @@ export function createWeekPositioningHandler(dependencies: { fetcher?: typeof fe
         vix: vix.filter((point) => point.date >= dates[0] && point.date <= through),
         ...(year.length ? { vixYear: { low: Math.min(...year), high: Math.max(...year) } } : {}),
       }, { headers: { ...HEADERS, 'Cache-Control': 'public, max-age=3600', ...cdnCache(POSITIONING_TTL_MS / 1000, 86_400) } })
-    })
+    }, request)
   }
 }
 

@@ -173,7 +173,7 @@ export function createNewsHandler(
         : await fetchCompanyFeed(urls, fetcher, signal)
       if (feed) return new Response(feed, { status: 200, headers })
       return new Response('News providers are unavailable.', { status: 502, headers: { 'Cache-Control': 'no-store' } })
-    })
+    }, request)
   }
 }
 

@@ -22,7 +22,7 @@ export function createEconomicCalendarHandler(dependencies: { fetcher?: typeof f
       } catch {
         return Response.json({ error: 'The global economic calendar could not be reached.' }, { status: 502, headers: HEADERS })
       }
-    })
+    }, request)
   }
 }
 

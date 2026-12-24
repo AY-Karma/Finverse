@@ -1,6 +1,10 @@
 const WINDOW_MS = 60_000
-const MAX_ACTIVE = 8
+const MAX_ACTIVE = 24
 const MAX_REQUESTS_PER_WINDOW = 600
+// One visitor may use at most half of either allowance, so nobody can take an endpoint away from everyone else.
+// The app itself opens up to 7 history calls at once, and mobile networks put many people behind one address.
+const MAX_ACTIVE_PER_VISITOR = 12
+const MAX_REQUESTS_PER_VISITOR = 300
 const MAX_CACHE_ENTRIES = 128
 const MAX_CACHE_BYTES = 16 * 1024 * 1024
 const FAILURE_CACHE_MS = 15_000
@@ -19,6 +23,23 @@ interface CachedResponse {
   bytes: number
 }
 
+/**
+ * The address Vercel saw the request come from; Vercel sets this header itself, so a visitor cannot choose it.
+ * An IPv6 user holds a whole /64, so the first four groups identify them. Null off Vercel, where only the shared limits apply.
+ */
+export function visitorOf(request: Request): string | null {
+  const address = request.headers.get('x-vercel-forwarded-for')?.split(',')[0].trim().toLowerCase()
+  if (!address) return null
+  if (!address.includes(':') || address.includes('.')) return address
+  const [head, tail] = address.split('::')
+  const groups = head ? head.split(':') : []
+  if (tail !== undefined) {
+    const end = tail ? tail.split(':') : []
+    groups.push(...Array<string>(Math.max(0, 8 - groups.length - end.length)).fill('0'), ...end)
+  }
+  return groups.slice(0, 4).map((group) => group.replace(/^0+(?=.)/, '')).join(':')
+}
+
 /** Warm-instance admission and caching. Deployment-wide limits still belong at the edge. */
 export function createRequestBudget(now: () => number = Date.now) {
   const cache = new Map<string, CachedResponse>()
@@ -26,6 +47,8 @@ export function createRequestBudget(now: () => number = Date.now) {
   let cacheBytes = 0
   let windowStart = now()
   let requests = 0
+  const visitorRequests = new Map<string, number>()
+  const visitorActive = new Map<string, number>()
 
   function remove(key: string) {
     cacheBytes -= cache.get(key)?.bytes ?? 0
@@ -47,11 +70,13 @@ export function createRequestBudget(now: () => number = Date.now) {
     key: string,
     successTtlMs: number | (() => number),
     load: (signal: AbortSignal) => Promise<Response>,
+    request?: Request,
   ): Promise<Response> => {
     const timestamp = now()
     if (timestamp - windowStart >= WINDOW_MS) {
       windowStart = timestamp
       requests = 0
+      visitorRequests.clear()
     }
     const reject = () => new Response(JSON.stringify({ error: 'Request budget exceeded. Try again shortly.' }), {
       status: 429,
@@ -65,8 +90,17 @@ export function createRequestBudget(now: () => number = Date.now) {
     const existing = pending.get(key)
     if (existing) return restore(await existing)
     if (pending.size >= MAX_ACTIVE) return reject()
+    const visitor = request ? visitorOf(request) : null
+    const used = visitor ? visitorRequests.get(visitor) ?? 0 : 0
+    const active = visitor ? visitorActive.get(visitor) ?? 0 : 0
+    // Checked before the shared count, so a visitor over their own limit does not use up everyone else's.
+    if (active >= MAX_ACTIVE_PER_VISITOR || used >= MAX_REQUESTS_PER_VISITOR) return reject()
     // Only provider calls spend the budget; cached and shared in-flight responses are free.
     if (++requests > MAX_REQUESTS_PER_WINDOW) return reject()
+    if (visitor) {
+      visitorRequests.set(visitor, used + 1)
+      visitorActive.set(visitor, active + 1)
+    }
 
     const controller = new AbortController()
     const timeout = setTimeout(() => controller.abort(new DOMException('Request deadline exceeded.', 'TimeoutError')), 9_000)
@@ -103,6 +137,11 @@ export function createRequestBudget(now: () => number = Date.now) {
     } finally {
       clearTimeout(timeout)
       pending.delete(key)
+      if (visitor) {
+        const remaining = (visitorActive.get(visitor) ?? 1) - 1
+        if (remaining > 0) visitorActive.set(visitor, remaining)
+        else visitorActive.delete(visitor)
+      }
     }
   }
 }
