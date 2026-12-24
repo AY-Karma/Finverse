@@ -320,16 +320,40 @@ describe('Yahoo snapshot timing', () => {
     expect(yahooSnapshotExpiry(headers(null, '10'), 1_000)).toBeNull()
   })
 
-  it('passes the expiry to the app only for a complete Yahoo answer', async () => {
-    const at = Date.parse('2026-11-19T05:00:00Z')
-    const withAge = async (input: string | URL | Request) => {
-      const response = yahooResponse(new URL(String(input)).searchParams.get('symbols')!.split(',')[0], 1309.8, Math.floor(at / 1000) - 60)
-      return new Response(response.body, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=300', age: '100' } })
-    }
-    const complete = await (await createQuoteHandler({ fetcher: vi.fn<typeof fetch>(withAge), now: () => at })(new Request('http://localhost/api/quotes?symbols=RELIANCE.NS'))).json()
+  const at = Date.parse('2026-11-19T05:00:00Z')
+  const known = (listed: string[], status = 404) => vi.fn<typeof fetch>(async (input) => {
+    const url = new URL(String(input))
+    if (!url.pathname.includes('/finance/spark')) return new Response('SYMBOL,SERIES,DATE1,PREV_CLOSE,CLOSE_PRICE\nNSEONLY,EQ,18-Nov-2026,100,101\n')
+    const found = url.searchParams.get('symbols')!.split(',').filter((symbol) => listed.includes(symbol))
+    if (!found.length) return new Response('{}', { status })
+    return new Response(yahooBatchResponse(found, at / 1000 - 60).body, { headers: { 'cache-control': 'public, max-age=300', age: '100' } })
+  })
+  const ask = async (fetcher: typeof fetch, symbols: string) => {
+    const response = await createQuoteHandler({ fetcher, now: () => at })(new Request(`http://localhost/api/quotes?symbols=${symbols}`))
+    return { status: response.status, body: await response.json() }
+  }
+
+  it('passes the expiry to the app even when a symbol is missing', async () => {
+    const { body: complete } = await ask(known(['RELIANCE.NS']), 'RELIANCE.NS')
     expect(complete.nextUpdateAt).toBe(new Date(at + 200_000).toISOString())
-    const partial = await (await createQuoteHandler({ fetcher: vi.fn<typeof fetch>(withAge), now: () => at })(new Request('http://localhost/api/quotes?symbols=RELIANCE.NS,TCS.NS'))).json()
+    const { body: partial } = await ask(known(['RELIANCE.NS']), 'RELIANCE.NS,TCS.NS')
     expect(partial.errors).toHaveLength(1)
-    expect(partial.nextUpdateAt).toBeUndefined()
+    expect(partial.nextUpdateAt).toBe(complete.nextUpdateAt)
+  })
+
+  it('asks again after five minutes for symbols Yahoo does not list, priced elsewhere or not', async () => {
+    const recheck = new Date(at + 300_000).toISOString()
+    const unknown = await ask(known([]), 'NOSUCH.NS')
+    expect(unknown).toMatchObject({ status: 502, body: { quotes: [], nextUpdateAt: recheck } })
+    const nseClose = await ask(known([]), 'NSEONLY.NS')
+    expect(nseClose).toMatchObject({ status: 200, body: { quotes: [{ source: 'nse-close', price: 101 }], nextUpdateAt: recheck } })
+    state.resolveSymbol.mockResolvedValue('NEWNAME.NS')
+    const renamed = await ask(known(['NEWNAME.NS']), 'OLDNAME.NS')
+    expect(renamed).toMatchObject({ status: 200, body: { quotes: [{ symbol: 'OLDNAME.NS', resolvedSymbol: 'NEWNAME.NS' }], nextUpdateAt: recheck } })
+  })
+
+  it.each([429, 500])('gives no time to wait for when Yahoo fails with HTTP %i', async (status) => {
+    const { body } = await ask(known([], status), 'RELIANCE.NS')
+    expect(body.nextUpdateAt).toBeUndefined()
   })
 })

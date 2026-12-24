@@ -78,22 +78,30 @@ function quoteFromPayload(payload: MarketQuotePayload, fetchedAt: number, nextUp
   }
 }
 
-const sharedQuoteBatch = createSharedRequest<Map<string, YahooResult>>()
+interface QuoteBatch {
+  quotes: Map<string, YahooResult>
+  /** Set even when no price came back, as long as the provider answered. */
+  nextUpdateAt: number | null
+}
+
+const sharedQuoteBatch = createSharedRequest<QuoteBatch>()
 const QUOTE_REQUEST_CONCURRENCY = 4
 
-async function fetchQuoteBatch(batch: string[], signal: AbortSignal): Promise<Map<string, YahooResult>> {
+async function fetchQuoteBatch(batch: string[], signal: AbortSignal): Promise<QuoteBatch> {
   const quotes = new Map<string, YahooResult>()
+  let nextUpdateAt: number | null = null
   const params = new URLSearchParams({ symbols: batch.join(',') })
   try {
     const response = await fetch(`/api/quotes?${params}`, {
       signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]),
     })
-    if (!response.ok) return quotes
+    // A 502 for symbols the provider does not know still says when to ask again.
+    if (!response.ok && response.status !== 502) return { quotes, nextUpdateAt }
     const payload = (await response.json()) as QuotesPayload
     const fetchedAt = Date.parse(payload.fetchedAt)
-    if (!Number.isFinite(fetchedAt)) return quotes
+    if (!Number.isFinite(fetchedAt)) return { quotes, nextUpdateAt }
     const hinted = Date.parse(payload.nextUpdateAt ?? '')
-    const nextUpdateAt = Number.isFinite(hinted) && hinted > fetchedAt ? hinted : null
+    nextUpdateAt = Number.isFinite(hinted) && hinted > fetchedAt ? hinted : null
     for (const item of payload.quotes ?? []) {
       const quote = quoteFromPayload(item, fetchedAt, nextUpdateAt)
       if (quote && batch.includes(item.symbol)) quotes.set(item.symbol, quote)
@@ -101,7 +109,7 @@ async function fetchQuoteBatch(batch: string[], signal: AbortSignal): Promise<Ma
   } catch {
     signal.throwIfAborted()
   }
-  return quotes
+  return { quotes, nextUpdateAt }
 }
 
 /** Symbols requested within this window share one set of batches; 0 sends each request on its own. */
@@ -131,12 +139,18 @@ function sharedBatches(symbols: string[]): Promise<string[][]> {
   return coalescing.batches
 }
 
-export async function fetchYahooPrices(symbols: string[], signal?: AbortSignal, onBatch?: (quotes: Map<string, YahooResult>) => void): Promise<Map<string, YahooResult>> {
+export async function fetchYahooPrices(symbols: string[], signal?: AbortSignal): Promise<Map<string, YahooResult>> {
+  return (await fetchTimedPrices(symbols, signal)).quotes
+}
+
+/** Prices plus when each requested symbol is worth asking about again, priced or not; null after a failed request. */
+async function fetchTimedPrices(symbols: string[], signal?: AbortSignal, onBatch?: (quotes: Map<string, YahooResult>) => void): Promise<{ quotes: Map<string, YahooResult>; nextUpdateAt: Map<string, number | null> }> {
   const unique = [...new Set(symbols.map((symbol) => symbol.toUpperCase()).filter(isMarketSymbol))].sort()
   const wanted = new Set(unique)
   const quotes = new Map<string, YahooResult>()
+  const nextUpdateAt = new Map<string, number | null>()
   const missing = new Set<string>()
-  if (!unique.length) return quotes
+  if (!unique.length) return { quotes, nextUpdateAt }
   const batches = (await sharedBatches(unique)).filter((batch) => batch.some((symbol) => wanted.has(symbol)))
   signal?.throwIfAborted()
   let next = 0
@@ -144,7 +158,8 @@ export async function fetchYahooPrices(symbols: string[], signal?: AbortSignal, 
     while (next < batches.length) {
       signal?.throwIfAborted()
       const batch = batches[next++]
-      const results = await sharedQuoteBatch(batch.join(','), (requestSignal) => fetchQuoteBatch(batch, requestSignal), signal)
+      const { quotes: results, nextUpdateAt: batchNextAt } = await sharedQuoteBatch(batch.join(','), (requestSignal) => fetchQuoteBatch(batch, requestSignal), signal)
+      for (const symbol of batch) if (wanted.has(symbol)) nextUpdateAt.set(symbol, batchNextAt)
       const own = new Map([...results].filter(([symbol]) => wanted.has(symbol)))
       for (const [symbol, quote] of own) quotes.set(symbol, quote)
       if (own.size) onBatch?.(own)
@@ -159,13 +174,14 @@ export async function fetchYahooPrices(symbols: string[], signal?: AbortSignal, 
     while (nextRecovery < recovery.length) {
       signal?.throwIfAborted()
       const symbol = recovery[nextRecovery++]
-      const results = await sharedQuoteBatch(symbol, (requestSignal) => fetchQuoteBatch([symbol], requestSignal), signal)
+      // The healthy batch already set this symbol's next check, so a failed recovery cannot speed up the other holdings.
+      const { quotes: results } = await sharedQuoteBatch(symbol, (requestSignal) => fetchQuoteBatch([symbol], requestSignal), signal)
       for (const [key, quote] of results) quotes.set(key, quote)
       if (results.size) onBatch?.(results)
     }
   }
   await Promise.all(Array.from({ length: Math.min(QUOTE_REQUEST_CONCURRENCY, recovery.length) }, recover))
-  return quotes
+  return { quotes, nextUpdateAt }
 }
 
 // ---------------------------------------------------------------------------
@@ -279,7 +295,7 @@ export async function fetchLiveQuotes(
   })
   let equityNextUpdateAt: number | undefined
   const refreshEquities = async () => {
-    const equityQuotes = await fetchYahooPrices(equities.map(({ symbol }) => symbol), signal, (batch) => {
+    const { quotes: equityQuotes, nextUpdateAt } = await fetchTimedPrices(equities.map(({ symbol }) => symbol), signal, (batch) => {
       if (!onProgress) return
       const delivered: Record<string, LiveQuote> = {}
       for (const { position, symbol } of equities) {
@@ -309,7 +325,7 @@ export async function fetchLiveQuotes(
           }
         : { key, status: 'failed' })
     }
-    const hints = equities.map(({ symbol }) => equityQuotes.get(symbol)?.nextUpdateAt ?? null)
+    const hints = equities.map(({ symbol }) => nextUpdateAt.get(symbol) ?? null)
     if (hints.length && hints.every((hint) => hint !== null)) equityNextUpdateAt = Math.min(...hints as number[])
   }
   for (const position of unique) {

@@ -15,6 +15,8 @@ const UPSTREAM_TIMEOUT_MS = 4_000
 const YAHOO_SYMBOL_LIMIT = 20
 // Yahoo's spark snapshots last 300s; anything far beyond that is not a snapshot lifetime we understand.
 const MAX_SNAPSHOT_SECONDS = 600
+// Yahoo answered but has no price for the symbol; asking again sooner would get the same answer.
+const UNLISTED_RECHECK_MS = 5 * 60_000
 const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000
 const BSE_QUOTES_DISABLED = 'Delayed BSE quotes are disabled. Use a verified NSE pricing mapping.'
 
@@ -132,7 +134,8 @@ async function fetchYahooQuoteChunk(
       },
       signal: deadline,
     })
-    if (!response.ok) return { quotes: [], error: `Quote provider returned HTTP ${response.status}.` }
+    // Yahoo answers 404 when it knows none of the symbols. Any other failure is an outage and gives no time to wait for.
+    if (!response.ok) return { quotes: [], error: `Quote provider returned HTTP ${response.status}.`, freshUntil: response.status === 404 ? now + UNLISTED_RECHECK_MS : null }
     const payload = JSON.parse(await readBoundedText(response, 1024 * 1024, deadline)) as YahooSparkResponse
     const quotes: MarketQuotePayload[] = []
     for (const item of payload.spark?.result ?? []) {
@@ -156,9 +159,10 @@ async function fetchYahooQuoteChunk(
         source: 'yahoo',
       })
     }
+    const freshUntil = yahooSnapshotExpiry(response.headers, now)
     return quotes.length > 0
-      ? { quotes, freshUntil: yahooSnapshotExpiry(response.headers, now) }
-      : { quotes, error: 'Quote provider returned no usable prices.' }
+      ? { quotes, freshUntil }
+      : { quotes, error: 'Quote provider returned no usable prices.', freshUntil: freshUntil ?? now + UNLISTED_RECHECK_MS }
   } catch {
     return { quotes: [], error: 'Quote provider could not be reached.' }
   }
@@ -286,8 +290,8 @@ export function createQuoteHandler(
           symbol,
           message: symbol.endsWith('.BO') ? BSE_QUOTES_DISABLED : stale.has(symbol) ? `The provider quote is older than the last completed NSE session (${completedDate}).` : yahoo.error ?? 'No quote returned by the provider.',
         }))
-      // Only a complete, straight-from-Yahoo answer can say when Yahoo will next have something new.
-      const nextUpdateAt = !errors.length && quotes.every((quote) => quote.source === 'yahoo' && !('resolvedSymbol' in quote)) ? yahoo.freshUntil : null
+      // A symbol Yahoo lacks, or one filled in from NSE or a renamed listing, cannot change before Yahoo's own answer does.
+      const nextUpdateAt = yahoo.freshUntil
       const payload: QuotesPayload = {
         provider: providerFor(quotes),
         fetchedAt: new Date(fetchedAt).toISOString(),
