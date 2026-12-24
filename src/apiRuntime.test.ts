@@ -15,7 +15,7 @@ it('loads compiled API entrypoints in Node ESM and handles requests without a bu
       'api/news', 'api/_newsQuery', 'api/history', 'api/quotes', 'api/nseListings',
       'api/_nseReference', 'api/_requestBudget', 'api/_nseSymbolChanges', 'api/_nseClosingPrices',
       'api/economicCalendar', 'src/economicCalendarProtocol', 'src/marketCalendar',
-      'src/marketDataProtocol', 'src/nsePricingProtocol',
+      'src/marketDataProtocol', 'src/marketIndexSelection', 'src/nsePricingProtocol',
     ]) {
       const compiled = ts.transpileModule(readFileSync(`${file}.ts`, 'utf8'), {
         compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.ESNext },

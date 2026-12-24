@@ -70,6 +70,13 @@ describe('public index quotes', () => {
     expect(failed.unavailable).toHaveLength(2)
   })
 
+  it('waits for the provider when one of the two indices has no price', async () => {
+    const { loadMarketIndexQuotes, nextMarketIndexRefreshAt } = await import('./marketIndexQuotes')
+    provider.quotes.mockResolvedValueOnce(new Map([['^NSEI', { ...quote(), nextUpdateAt: Date.now() + 200_000 }]]))
+    await loadMarketIndexQuotes()
+    expect(nextMarketIndexRefreshAt()).toBe(Date.now() + 200_000)
+  })
+
   it.each([
     quote(-1), quote(100, now + 600_000),
   ])('rejects invalid or future observations without losing the other index', async (invalid) => {

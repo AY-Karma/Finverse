@@ -471,4 +471,23 @@ describe('quote request coalescing and provider timing', () => {
       expect((await fetchLiveQuotes([stock('TCS')], {})).nextUpdateAt).toBeUndefined()
     } finally { quoteCoalescing.windowMs = 25 }
   })
+
+  it('keeps the wait when one holding has no price, but not when a batch of holdings fails', async () => {
+    const stock = (ticker: string): Position => ({ id: ticker, ticker, name: ticker, type: 'stock', exchange: 'NSE', exchangeSource: 'explicit', identityVersion: 2,
+      currency: 'INR', providerSymbol: `${ticker}.NS`, quantity: 1, buyPrice: 1, invested: 1, lastPrice: 1 })
+    const hint = '2026-11-19T05:03:00.000Z'
+    const symbolsOf = (input: string) => new URL(input, 'http://x').searchParams.get('symbols')!.split(',')
+    const unlisted = vi.fn(async (input: string) => {
+      const found = symbolsOf(input).filter((symbol) => symbol !== 'GONE.NS')
+      return found.length ? payload(found, hint) : Response.json({ fetchedAt: '2026-11-19T05:00:00.000Z', quotes: [], errors: [{ symbol: 'GONE.NS', message: '' }], nextUpdateAt: '2026-11-19T05:05:00.000Z' }, { status: 502 })
+    })
+    vi.stubGlobal('fetch', unlisted)
+    expect(await fetchLiveQuotes([stock('TCS'), stock('GONE')], {})).toMatchObject({ updated: 1, failed: 1, nextUpdateAt: Date.parse(hint) })
+    expect(unlisted).toHaveBeenCalledTimes(2)
+    // The unlisted holding is alone in the second batch of 25.
+    const many = Array.from({ length: 25 }, (_, index) => stock(`A${index}`))
+    expect(await fetchLiveQuotes([...many, stock('GONE')], {})).toMatchObject({ updated: 25, failed: 1, nextUpdateAt: Date.parse(hint) })
+    vi.stubGlobal('fetch', vi.fn(async (input: string) => symbolsOf(input).includes('GONE.NS') ? Response.json({ error: 'Busy' }, { status: 429 }) : payload(symbolsOf(input), hint)))
+    expect((await fetchLiveQuotes([...many, stock('GONE')], {})).nextUpdateAt).toBeUndefined()
+  })
 })

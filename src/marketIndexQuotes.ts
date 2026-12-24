@@ -98,9 +98,9 @@ export function loadMarketIndexQuotes(signal?: AbortSignal, force = false, selec
     savedSnapshot = { quotes: { ...savedSnapshot.quotes, ...quotes }, checkedAt: now,
       unavailable: [...savedSnapshot.unavailable.filter((symbol) => !indices.some((index) => index.symbol === symbol)), ...unavailable] }
     if (!lastSavedAt || now - lastSavedAt >= 10_000) persistMarketIndexQuotes()
-    // Yahoo's snapshot cannot change before its expiry, so the next check waits for it when every index reported one.
-    const hints = indices.map(({ symbol }) => fetched.get(symbol)?.nextUpdateAt ?? null)
-    const snapshotExpiry = hints.every((hint) => hint !== null) ? Math.min(Math.min(...hints as number[]), now + MAX_SNAPSHOT_WAIT_MS) : 0
+    // Yahoo's snapshot cannot change before its expiry, so the next check waits for it when every priced index reported one.
+    const hints = indices.flatMap(({ symbol }) => { const quote = fetched.get(symbol); return quote ? [quote.nextUpdateAt ?? null] : [] })
+    const snapshotExpiry = hints.length && hints.every((hint) => hint !== null) ? Math.min(Math.min(...hints as number[]), now + MAX_SNAPSHOT_WAIT_MS) : 0
     state.nextCheckAt = unavailable.length === indices.length ? now + FAILED_INDEX_REFRESH_MS : Math.max(now + INDEX_REFRESH_MS, snapshotExpiry)
     return state.snapshot
   }, signal)

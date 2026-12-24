@@ -68,6 +68,15 @@ function sessionTime(day: Date, minutes: number, direction: -1 | 1): Date | null
   return null
 }
 
+/** The latest regular NSE close at or before `now`. Weekdays count as sessions in years whose calendar is not bundled. */
+export function lastRegularClose(now: Date): number {
+  const ist = istClock(now)
+  const beforeClose = ist.getUTCHours() * 60 + ist.getUTCMinutes() < MARKET_CLOSE_MIN
+  const day = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate() - (beforeClose ? 1 : 0)))
+  while (!regularTradingDay(day)) day.setUTCDate(day.getUTCDate() - 1)
+  return day.getTime() + MARKET_CLOSE_MIN * 60_000 - IST_OFFSET_MS
+}
+
 /** Scheduled regular sessions, independent of quote freshness and the dev live override. */
 export function getMarketCalendarInfo(now: Date) {
   const ist = istClock(now)
