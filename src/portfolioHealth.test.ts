@@ -80,3 +80,14 @@ it('leaves out checks that do not apply and follows a corrected type', () => {
   const etf = stock('NIFTYBEES', 100)
   expect(health([etf], { positions: [{ ...etf, type: 'etf' }] }).get('one-stock')).toBeUndefined()
 })
+
+it('says what a clean result means instead of repeating the warning', () => {
+  const { checks } = health([fund(DIRECT, 950), stock('TCS', 50)], { spans: [span(DIRECT, 100, 110), span('TCS', 100, 110)] })
+  expect(checks.map((check) => `${check.share} ${check.note}`)).toEqual([
+    '0 Nothing is 10 points or more behind NIFTY 50 over the past year.',
+    '0 No stock is above 10% of your portfolio.',
+    '0 No P/E is at least twice NIFTY 50’s 20.0.',
+    '0 NSE has not flagged your stocks for unusual price moves, weak finances or insolvency.',
+    '0 All your funds are Direct plans, which pay no commission.',
+  ])
+})

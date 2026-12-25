@@ -13,7 +13,7 @@ export interface HealthCheck {
   label: string
   /** Share of the whole portfolio this check points at; null while it cannot be read. */
   share: number | null
-  /** What the check looks for, or why it has no answer. */
+  /** Why these holdings are flagged, what a clean result means, or why there is no answer. */
   note: string
   flagged: { id: string; name: string; detail: string }[]
 }
@@ -48,9 +48,10 @@ function closeOn(points: readonly HistoryPoint[], date: string): number | null {
 }
 
 function oneStock(stocks: Item[]): Finding {
+  const flagged = stocks.filter((item) => item.weight > ONE_STOCK_LIMIT).map((item) => ({ item, detail: `${item.weight.toFixed(1)}%` }))
   return {
-    note: `Stocks above ${ONE_STOCK_LIMIT}% of your portfolio, the most a fund may hold in one company.`,
-    flagged: stocks.filter((item) => item.weight > ONE_STOCK_LIMIT).map((item) => ({ item, detail: `${item.weight.toFixed(1)}%` })),
+    note: flagged.length ? `Stocks above ${ONE_STOCK_LIMIT}% of your portfolio, the most a fund may hold in one company.` : `No stock is above ${ONE_STOCK_LIMIT}% of your portfolio.`,
+    flagged,
   }
 }
 
@@ -63,9 +64,10 @@ function trailing(items: Item[], spans: readonly HoldingSpan[], nifty: readonly 
     return start && end ? [{ item, gap: (span.to.close / span.from.close - end / start) * 100 }] : []
   })
   if (!gaps.length) return { unread: true, note: loading ? 'Loading a year of prices.' : 'A year of prices is not available yet.', flagged: [] }
+  const flagged = gaps.filter(({ gap }) => gap <= -TRAILING_POINTS).sort((a, b) => a.gap - b.gap).map(({ item, gap }) => ({ item, detail: `−${Math.abs(gap).toFixed(0)} pts` }))
   return {
-    note: `${TRAILING_POINTS} points or more behind NIFTY 50 over the past year.${leftOut(items.length - gaps.length, 'without a year of prices')}`,
-    flagged: gaps.filter(({ gap }) => gap <= -TRAILING_POINTS).sort((a, b) => a.gap - b.gap).map(({ item, gap }) => ({ item, detail: `−${Math.abs(gap).toFixed(0)} pts` })),
+    note: `${flagged.length ? '' : 'Nothing is '}${TRAILING_POINTS} points or more behind NIFTY 50 over the past year.${leftOut(items.length - gaps.length, 'without a year of prices')}`,
+    flagged,
   }
 }
 
@@ -75,12 +77,13 @@ function surveillance(stocks: Item[], reference: HealthReference | null, loading
   if (!checked.length) return { unread: true, note: 'These stocks have no NSE identity to check.', flagged: [] }
   const byIsin = new Map(reference.flags.map((flag) => [flag.isin, flag]))
   const bySymbol = new Map(reference.flags.map((flag) => [flag.symbol, flag]))
+  const flagged = checked.flatMap((item) => {
+    const flag = byIsin.get(item.position.isin?.toUpperCase() ?? '') ?? bySymbol.get(symbolOf(item.position) ?? '')
+    return flag ? [{ item, detail: flag.label }] : []
+  })
   return {
-    note: `Unusual price moves, weak finances or insolvency. NSE may limit trading in these.${leftOut(stocks.length - checked.length, 'could not be checked')}`,
-    flagged: checked.flatMap((item) => {
-      const flag = byIsin.get(item.position.isin?.toUpperCase() ?? '') ?? bySymbol.get(symbolOf(item.position) ?? '')
-      return flag ? [{ item, detail: flag.label }] : []
-    }),
+    note: `${flagged.length ? 'Unusual price moves, weak finances or insolvency. NSE may limit trading in these.' : 'NSE has not flagged your stocks for unusual price moves, weak finances or insolvency.'}${leftOut(stocks.length - checked.length, 'could not be checked')}`,
+    flagged,
   }
 }
 
@@ -93,9 +96,10 @@ function earnings(stocks: Item[], reference: HealthReference | null, loading: bo
     return ratio ? [{ item, ratio }] : []
   })
   if (!rated.length) return { unread: true, note: 'NSE has no earnings figure for these stocks.', flagged: [] }
+  const flagged = rated.filter(({ ratio }) => ratio >= source.index * EARNINGS_MULTIPLE).sort((a, b) => b.ratio - a.ratio).map(({ item, ratio }) => ({ item, detail: `P/E ${ratio.toFixed(1)}` }))
   return {
-    note: `P/E at least twice NIFTY 50’s ${source.index.toFixed(1)}. Fast growers can deserve it.${leftOut(stocks.length - rated.length, 'without an earnings figure')}`,
-    flagged: rated.filter(({ ratio }) => ratio >= source.index * EARNINGS_MULTIPLE).sort((a, b) => b.ratio - a.ratio).map(({ item, ratio }) => ({ item, detail: `P/E ${ratio.toFixed(1)}` })),
+    note: `${flagged.length ? 'P/E' : 'No P/E is'} at least twice NIFTY 50’s ${source.index.toFixed(1)}.${flagged.length ? ' Fast growers can deserve it.' : ''}${leftOut(stocks.length - rated.length, 'without an earnings figure')}`,
+    flagged,
   }
 }
 
@@ -104,6 +108,7 @@ function regularPlans(funds: Item[]): Finding {
   const flagged = plans.filter(({ plan }) => plan === 'regular').map(({ item }) => ({ item, detail: 'Regular' }))
   const unnamed = plans.filter(({ plan }) => !plan).length
   if (!flagged.length && unnamed) return { unread: true, note: 'Your statement does not say which plan these funds are.', flagged }
+  if (!flagged.length) return { note: 'All your funds are Direct plans, which pay no commission.', flagged }
   return { note: `Regular plans pay a yearly commission; Direct plans do not. Check tax and exit load before switching.${leftOut(unnamed, 'without a plan name')}`, flagged }
 }
 
