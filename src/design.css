@@ -80,8 +80,8 @@
   --tabbar-h: 0px;
   --shell-head-h: 0px;
 
-  --font-display: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-body: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: Inter, 'Inter Ext', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-body: Inter, 'Inter Ext', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-sans: var(--font-body);
 
   /* Mode-aware extras */

@@ -146,3 +146,5 @@ html:has(.lp) { background: #000000; color-scheme: dark; }
   .lp-cta { padding: 88px 0; }
   .lp-footer p { flex-basis: 100%; order: 3; }
 }
+/* Sections below the first screen are laid out as they come near, so the first one paints sooner. */
+.lp main > section:not(.lp-hero) { content-visibility: auto; contain-intrinsic-size: auto 900px; }

@@ -13,6 +13,8 @@ import './sidebar.css'
 
 // Phones held sideways are wide enough for the desktop shell but too short for its sidebar: show it as an icon rail.
 const LANDSCAPE_PHONE = '(min-width: 769px) and (max-height: 500px) and (pointer: coarse)'
+/** Phones show this markup as a header and a tab bar, which leave the value out (design.css). */
+const HAS_SIDEBAR = '(min-width: 769px)'
 const COLLAPSED_KEY = 'finverse:sidebar-collapsed'
 /** Matches sidebar.css, which leaves the list out on phones and short windows. */
 const ROOM_FOR_RANGES = '(min-width: 769px) and (min-height: 721px)'
@@ -35,6 +37,7 @@ export function Sidebar({ items, view, navigate, onReselect, preload, openHoldin
 }) {
   const [collapsedByUser, setCollapsedByUser] = useState(savedCollapsed)
   const landscapePhone = useMediaQuery(LANDSCAPE_PHONE)
+  const hasSidebar = useMediaQuery(HAS_SIDEBAR)
   const collapsed = collapsedByUser || landscapePhone
   const { settings, setSettings } = useStore()
   const toggle = () => {
@@ -70,7 +73,7 @@ export function Sidebar({ items, view, navigate, onReselect, preload, openHoldin
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M9 3v18" /><path className="sidebar-toggle-chevron" d="m16 8-4 4 4 4" /></svg>
           </button>}
         </div>
-        {!collapsed && settings.sidebarValue !== false && <SidebarPortfolio />}
+        {hasSidebar && !collapsed && settings.sidebarValue !== false && <SidebarPortfolio />}
 
         <nav className="nav" id="workspace-navigation" aria-label="Workspace" style={{ '--nav-active': items.findIndex((item) => item.id === view) } as CSSProperties}>
           <i className="nav-thumb" aria-hidden="true" />

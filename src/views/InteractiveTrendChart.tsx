@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
+import { dateFormatter } from '../formatters'
 import { clampViewportStart, createChartViewport, shiftViewportStart } from '../chartViewport'
 import { ActionIcon } from './ActionIcon'
 import { observeSettledResize } from '../observeSettledResize'
@@ -10,10 +11,10 @@ const FALLBACK_HEIGHT = 340
 const PLOT_TOP = 28
 const PLOT_RIGHT = 24
 const PLOT_BOTTOM = 48
-const DATE_FORMATTER = new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
-const DAY_FORMATTER = new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short' })
-const MONTH_FORMATTER = new Intl.DateTimeFormat('en-IN', { month: 'short', year: '2-digit' })
-const TIME_FORMATTER = new Intl.DateTimeFormat('en-IN', { hour: '2-digit', minute: '2-digit' })
+const DATE_FORMATTER = dateFormatter({ day: '2-digit', month: 'short', year: 'numeric' })
+const DAY_FORMATTER = dateFormatter({ day: '2-digit', month: 'short' })
+const MONTH_FORMATTER = dateFormatter({ month: 'short', year: '2-digit' })
+const TIME_FORMATTER = dateFormatter({ hour: '2-digit', minute: '2-digit' })
 
 type TrendRow = { at: number } & Record<string, number | undefined>
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import overviewShot from './assets/overview.webp'
+import overviewPhoneShot from './assets/overview-phone.webp'
 import comparisonShot from './assets/comparison.webp'
 import exposureShot from './assets/exposure.webp'
 import monitorShot from './assets/monitor.webp'
@@ -7,10 +8,10 @@ import settingsShot from './assets/settings.webp'
 import highlightsShot from './assets/m-highlights.webp'
 import './landing.css'
 
-type Shot = { src: string; width: number; height: number; alt: string }
+type Shot = { src: string; srcSet?: string; width: number; height: number; alt: string }
 
 const SHOTS = {
-  overview: { src: overviewShot, width: 2880, height: 1888, alt: 'Overview with today’s move, two market indices, a portfolio performance chart and market mood' },
+  overview: { src: overviewShot, srcSet: `${overviewPhoneShot} 1320w, ${overviewShot} 2880w`, width: 2880, height: 1888, alt: 'Overview with today’s move, two market indices, a portfolio performance chart and market mood' },
   comparison: { src: comparisonShot, width: 1568, height: 1298, alt: 'Market comparison: a sample portfolio 4.9 points ahead of NIFTY 50 over one year' },
   exposure: { src: exposureShot, width: 1328, height: 966, alt: 'Exposure mix by sector, with weights and values and a switch to market cap' },
   monitor: { src: monitorShot, width: 1308, height: 1982, alt: 'Monitor with market news and the economic calendar' },
@@ -180,7 +181,7 @@ function Frame({ shot, label, eager = false }: { shot: Shot; label: string; eage
   return (
     <figure className="lp-frame">
       <div className="lp-frame-bar" aria-hidden="true"><i /><i /><i /><span>{label}</span></div>
-      <img src={shot.src} width={shot.width} height={shot.height} alt={shot.alt} loading={eager ? 'eager' : 'lazy'} decoding="async" fetchPriority={eager ? 'high' : undefined} />
+      <img src={shot.src} srcSet={shot.srcSet} sizes={shot.srcSet && '(max-width: 560px) calc(100vw - 32px), 2880px'} width={shot.width} height={shot.height} alt={shot.alt} loading={eager ? 'eager' : 'lazy'} decoding="async" fetchPriority={eager ? 'high' : undefined} />
     </figure>
   )
 }

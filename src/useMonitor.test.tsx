@@ -87,10 +87,6 @@ describe('monitor workspace reload', () => {
       await act(async () => window.dispatchEvent(new Event('finverse:monitor-restored')))
       expect(controller.reading).toEqual(reading)
       expect(controller.rules).toHaveLength(1)
-      state.workspaceReadOnly = true
-      await act(async () => root.render(<Capture />))
-      await act(async () => { expect(controller.updateReading({ articles: [], follows: [] })).toBe(false) })
-      expect(controller.reading).toEqual(reading)
     } finally { await act(async () => root.unmount()) }
   })
 

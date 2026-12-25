@@ -1,8 +1,8 @@
-import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { Fragment, lazy, memo, startTransition, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { PullToRefresh } from './PullToRefresh'
 import { combinedPositionMembers, computePortfolioStats, dailyPriceMove, effectivePrice as livePriceOf, formatCurrency, formatPercent, gainTone, hasSupportedValuationCurrency, positionPnl, positionPnlPct, positionValue, signedCurrency } from '../valuation'
 import { useStore } from '../useStore'
-import { dateFormatter, numberFormatter } from '../formatters'
+import { dateFormatter, istLongDate, numberFormatter } from '../formatters'
 import { useMediaQuery, useResponsiveLayout } from '../useMediaQuery'
 import { privateValue } from '../privacy'
 import { portfolioDataLabels } from '../portfolioDataLabels'
@@ -24,12 +24,13 @@ import './overviewQuality.css'
 const PortfolioPerformance = lazy(() => import('./PortfolioPerformance').then((module) => ({ default: module.PortfolioPerformance })))
 
 const LEDGER_PAGE_SIZE = 10
+/** Fills the tallest phone below Overview's header. */
+const FIRST_FRAME_ROWS = 7
 const EMPTY_QUOTES: Record<string, LiveQuote> = {}
 // Matches the breakpoint in overviewQuality.css that swaps the ledger table for the mobile list.
 const NARROW_LEDGER = '(max-width: 768px)'
 /** Wide enough for the performance chart and market mood to share one row above the holdings. */
 const CHARTS_FIRST = '(min-width: 1200px)'
-const SESSION_DATE_FORMAT = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })
 function formatCost(value: number, supported: boolean): string {
   return supported ? formatCurrency(value) : 'Unavailable'
 }
@@ -51,6 +52,10 @@ const FUND_SORT_GROUPS: LedgerSortGroup[] = [
   { label: 'Portfolio', options: [{ value: 'invested-desc', label: 'Invested: high to low' }, { value: 'invested-asc', label: 'Invested: low to high' }, { value: 'value-desc', label: 'Value: high to low' }, { value: 'value-asc', label: 'Value: low to high' }, { value: 'returns-desc', label: 'Returns: high to low' }, { value: 'returns-asc', label: 'Returns: low to high' }] },
   { label: 'Imported return', options: [{ value: 'xirr-desc', label: 'XIRR: high to low' }, { value: 'xirr-asc', label: 'XIRR: low to high' }] },
 ]
+
+// Overview redraws every 30 seconds for its market clock; the chart and the mood gauge only when their data changes.
+const PerformancePanel = memo(PortfolioPerformance)
+const MoodPanel = memo(MarketMoodSection)
 
 function LedgerToolbar({ label, groups, value, onSort, page, total, onPage, pagesLabel }: {
   label: string
@@ -170,6 +175,9 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
   const { positions, rawPositions, settings, refreshNow, snapshot, marketDataResult } = useStore()
   const chartsFirst = useMediaQuery(CHARTS_FIRST)
   const layout = useResponsiveLayout(NARROW_LEDGER)
+  // On phones the first frame holds only what fits the screen; the rest of the holdings and the charts follow it.
+  const [complete, setComplete] = useState(!layout.narrow || layout.wide)
+  useEffect(() => { startTransition(() => setComplete(true)) }, [])
   const [scope, setScope] = useState<Scope>('all')
   const [sort, setSort] = useState<{ field: SortField; dir: SortDir } | null>(null)
   const [refreshing, setRefreshing] = useState(false)
@@ -329,7 +337,7 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
     : signedCurrency(dailyMove)
   const dailyMoveDirection = dailyMove == null || dailyMove === 0 ? '' : dailyMove > 0 ? 'up' : 'down'
   const sessionDate = sessionSnapshot.dailyChangeDate
-    ? SESSION_DATE_FORMAT.format(new Date(`${sessionSnapshot.dailyChangeDate}T00:00:00+05:30`)).replace(',', '') : null
+    ? istLongDate.format(new Date(`${sessionSnapshot.dailyChangeDate}T00:00:00+05:30`)).replace(',', '') : null
 
   const toggleSort = (field: SortField) => {
     setSort((prev) => {
@@ -475,7 +483,7 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
             </table>
             </div>}
             {layout.narrow && <div className="ledger-mobile-list">
-              {visibleLedgerRows.map((row) => {
+              {(complete ? visibleLedgerRows : visibleLedgerRows.slice(0, FIRST_FRAME_ROWS)).map((row) => {
                 const pnlTone = gainTone(row.pnl)
                 const fund = row.position.type === 'mutual-fund'
                 const open = fund && expandedFundId === row.id
@@ -510,10 +518,10 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
     <div key="charts" className="overview-pair">
       <div className="panel panel--portfolio">
         <Suspense fallback={<div className="portfolio-performance-placeholder" role="status">Preparing portfolio performance…</div>}>
-          <PortfolioPerformance scope={scope} />
+          <PerformancePanel scope={scope} />
         </Suspense>
       </div>
-      <div className="panel panel--mood"><MarketMoodSection enabled={settings.allowExternalData} /></div>
+      <div className="panel panel--mood"><MoodPanel enabled={settings.allowExternalData} /></div>
     </div>
   )
 
@@ -591,8 +599,8 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
         <MarketIndexTicker allowed={settings.allowExternalData} indexIds={settings.marketIndices} />
       </div>
 
-      <div className="overview-body">
-        {chartsFirst ? [charts, holdings] : [holdings, charts]}
+      <div className="overview-body" data-changed={scope !== 'all' || sort || expandedFundId || refreshing || refreshCoolingDown ? '' : undefined}>
+        {chartsFirst ? [charts, holdings] : [holdings, complete && charts]}
       </div>
 
     </div>

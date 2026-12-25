@@ -37,11 +37,11 @@ describe('market data client', () => {
     expect(result).toMatchObject({ updated: 0, failed: 1, skipped: 0 })
   })
 
-  it.each(['future prior time'])('accepts a usable quote for %s instead of blocking provider corrections', async (scenario) => {
+  it('accepts a usable quote for a future prior time instead of blocking provider corrections', async () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-11-06T06:00:00Z'))
     const stock = position('TCS'), at = Date.now()
-    const previous = { [quoteKey(stock)]: { price: scenario === 'invalid prior price' ? -1 : 3300, at: scenario === 'same observation' ? at : at + (scenario === 'invalid prior price' ? 60_000 : 600_000), source: 'yahoo' as const } }
+    const previous = { [quoteKey(stock)]: { price: 3300, at: at + 600_000, source: 'yahoo' as const } }
     vi.stubGlobal('fetch', vi.fn<typeof fetch>(async () => Response.json({
       fetchedAt: new Date().toISOString(), quotes: [{ symbol: 'TCS.NS', price: 3301, marketTime: new Date().toISOString(), source: 'yahoo', change: 51, changePct: 1.57 }],
     })))
@@ -183,7 +183,7 @@ describe('market data client', () => {
   })
 
   it.each(['failed'])('retains the latest NAV without inventing a move when prior history is %s', async (history) => {
-    const fund: Position = { ...position('Fund Direct Growth'), type: 'mutual-fund', mfScheme: { code: history === 'missing' ? 703 : 704, name: 'Fund Direct Growth', source: 'confirmed' } }
+    const fund: Position = { ...position('Fund Direct Growth'), type: 'mutual-fund', mfScheme: { code: 704, name: 'Fund Direct Growth', source: 'confirmed' } }
     vi.stubGlobal('fetch', vi.fn(async (url) => {
       if (String(url).endsWith('/latest')) return Response.json({ data: [{ date: '25-09-2026', nav: '120' }] })
       if (history === 'failed') throw new Error('History unavailable')

@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MarketMoodPayload, MoodComponent, MoodComponentId, MoodVisual } from '../marketMood'
 import { resetMarketMoodCache } from '../useMarketMood'
+import { MOOD_PLACEHOLDER } from '../launchScreen'
 import { MarketMoodSection } from './MarketMood'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
@@ -39,6 +40,12 @@ afterEach(async () => {
 })
 
 const render = (node: ReactNode) => act(async () => { root.render(node) })
+
+it('loads with the skeleton the saved launch screen holds', async () => {
+  vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+  await render(<MarketMoodSection enabled />)
+  expect(container.querySelector('section')!.innerHTML).toBe(MOOD_PLACEHOLDER)
+})
 
 const rows = () => [...container.querySelectorAll('.market-mood-row')]
 const lines = () => rows().map((row) => row.querySelector('p')?.textContent)

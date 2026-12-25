@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { dateFormatter, numberFormatter } from '../formatters'
 import { EMPTY_FOLLOWS } from '../monitorFollows'
 import { upcomingEconomicEvents } from '../economicCalendarProtocol'
 import { useGlobalEvents } from './EconomicCalendar'
@@ -9,7 +10,7 @@ import { ActionIcon } from './ActionIcon'
 import './overviewNotifications.css'
 
 type Notice = { id: string; title: string; detail: string; open: () => void; done?: () => void }
-const eventTime = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })
+const eventTime = dateFormatter({ hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })
 
 export function OverviewNotifications({ onGoTo, pendingListings = 0, foliosNeedReview = false }: { onGoTo: (view: View, anchor?: string) => void; pendingListings?: number; foliosNeedReview?: boolean }) {
   const controller = useMonitor()
@@ -26,7 +27,7 @@ export function OverviewNotifications({ onGoTo, pendingListings = 0, foliosNeedR
   })
   const notices: Notice[] = controller.hideValues ? [] : [
     ...economyNotices,
-    ...controller.sipPlans.filter((plan) => sipDueToday(plan, today)).map((plan) => ({ id: `sip:${plan.id}`, title: plan.schemeName, detail: `SIP instalment today · ${new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(plan.amount)}`, open: () => onGoTo('settings', 'manage-holdings') })),
+    ...controller.sipPlans.filter((plan) => sipDueToday(plan, today)).map((plan) => ({ id: `sip:${plan.id}`, title: plan.schemeName, detail: `SIP instalment today · ${numberFormatter({ style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(plan.amount)}`, open: () => onGoTo('settings', 'manage-holdings') })),
     ...controller.events.filter((event) => event.reminder && !event.unresolved && event.date === today).map((event) => ({ id: `reminder:${event.id}`, title: event.title, detail: 'Reminder due today', open: () => onGoTo('holdings', 'monitor-reminders'), done: () => controller.toggleReminder(event.id) })),
     ...controller.alerts.filter((alert) => alert.state === 'open').map((alert) => ({ id: `alert:${alert.id}`, title: alert.holding, detail: [alert.title, alert.metrics[0]?.value].filter(Boolean).join(' · '), open: () => onGoTo('holdings', 'monitor-watch-rules'), done: () => controller.setAlertState(alert.id, 'reviewed') })),
     ...(pendingListings ? [{ id: 'listings', title: 'Review listings', detail: `${pendingListings} ${pendingListings === 1 ? 'holding needs' : 'holdings need'} confirmation`, open: () => onGoTo('settings', 'instrument-review') }] : []),

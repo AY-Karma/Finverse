@@ -15,15 +15,24 @@ import { isFirstVisit, markLandingSeen } from './landingVisit'
 import './fonts.css'
 import './design.css'
 
-const root = ReactDOM.createRoot(document.getElementById('root')!)
+const container = document.getElementById('root')!
+async function prepareWorkspace(): Promise<{ error: string | null }> {
+  const recovery = await recoverWorkspaceWrite()
+  return recovery.error ? { error: recovery.error } : migrateWorkspaceIdentities()
+}
+
 async function renderWorkspace() {
   const route = entryRoute(window.location.pathname, window.location.search, isFirstVisit())
   if (route.landing) {
     const { LandingPage } = await import('./landing/LandingPage')
     markLandingSeen()
-    root.render(<React.StrictMode><LandingPage /></React.StrictMode>)
+    const page = <React.StrictMode><LandingPage /></React.StrictMode>
+    // The built page already holds the landing page, so React takes it over instead of drawing it again.
+    if (container.querySelector('.lp')) ReactDOM.hydrateRoot(container, page)
+    else ReactDOM.createRoot(container).render(page)
     return
   }
+  const root = ReactDOM.createRoot(container)
   if (route.notFound) {
     root.render(<NotFound />)
     return
@@ -41,9 +50,8 @@ async function renderWorkspace() {
   }
 
   // The first screen renders only once its code is ready; a failed load is retried from the screen itself.
-  await loadView(route.view).catch(() => {})
-  const recovery = await recoverWorkspaceWrite()
-  const migration = recovery.error ? { error: recovery.error } : await migrateWorkspaceIdentities()
+  // The saved workspace is checked while that code arrives, not after it.
+  const [migration] = await Promise.all([prepareWorkspace(), loadView(route.view).catch(() => {})])
   root.render(migration.error ?
     <main className="panel" role="alert">
       <h1>Workspace recovery needs attention</h1>

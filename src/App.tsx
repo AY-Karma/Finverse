@@ -1,4 +1,5 @@
-import { Activity, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Activity, startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazyPanel } from './lazyPanel'
 import { loadedView, loadView } from './viewModules'
 import { preloadViewsWhenIdle } from './preloadViews'
 import { NAVIGATE_ANCHOR_EVENT } from './views/MonitorCalendar'
@@ -9,6 +10,7 @@ import { IdleWhenHidden, useStore } from './useStore'
 import { livePace } from './livePace'
 import { applyTheme } from './theme'
 import { entryRoute, pathForView } from './entryRoute'
+import { keepLaunchScreen, replayLaunchTap } from './launchScreen'
 import { ActionIcon } from './views/ActionIcon'
 import { MarketStoriesEntry } from './views/MarketStoriesEntry'
 import { Sidebar } from './views/Sidebar'
@@ -17,7 +19,8 @@ import { installSheetDismiss } from './sheetDismiss'
 import { installTouchTitles } from './touchTitles'
 
 
-const PortfolioImportDialog = lazy(() => import('./views/PortfolioImportDialog').then((module) => ({ default: module.PortfolioImportDialog })))
+const PortfolioImportDialog = lazyPanel(() => import('./views/PortfolioImportDialog').then((module) => module.PortfolioImportDialog),
+  <div className="view-loading" role="status">Opening import…</div>)
 
 function preloadView(view: View) {
   void loadView(view).catch(() => { /* Navigation retries a failed preload. */ })
@@ -70,6 +73,10 @@ export default function App({ initialView }: { initialView: View }) {
     const removeTouchTitles = installTouchTitles()
     return () => { removeSheetDismiss(); removeTouchTitles() }
   }, [])
+  useEffect(() => {
+    replayLaunchTap()
+    return keepLaunchScreen()
+  }, [])
   const navigation = useRef(0)
 
   // A screen opens only once its code is ready, so it never appears as a placeholder that is swapped later.
@@ -103,7 +110,11 @@ export default function App({ initialView }: { initialView: View }) {
   }, [view])
 
   useEffect(() => {
-    return preloadViewsWhenIdle(NAV.map((item) => item.id))
+    // Research is drawn hidden, as if already visited, so its first visit does not wait for the whole screen. Its
+    // effects, and with them any request, start only when it is opened. The other screens gain nothing from this.
+    return preloadViewsWhenIdle(NAV.map((item) => item.id), () => {
+      if (loadedView('research')) startTransition(() => setVisitedViews((visited) => visited.has('research') ? visited : new Set([...visited, 'research'])))
+    })
   }, [])
 
   const openFromResearch = (nextView: View, position?: Position) => {
@@ -222,7 +233,7 @@ export default function App({ initialView }: { initialView: View }) {
         ))}
         {view === 'settings' && (SettingsView ? <SettingsView onRequestImport={openPortfolioImport} /> : viewError === 'settings' && unavailable('settings', 'Settings'))}
       </main>
-      {importVisited && <Suspense fallback={<div className="view-loading" role="status">Opening import…</div>}><PortfolioImportDialog open={importOpen} accountId={importAccountId} onClose={() => setImportOpen(false)} /></Suspense>}
+      {importVisited && <PortfolioImportDialog open={importOpen} accountId={importAccountId} onClose={() => setImportOpen(false)} />}
     </Sidebar>}</MarketStoriesEntry>
   )
 }

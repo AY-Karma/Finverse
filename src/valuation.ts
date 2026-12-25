@@ -1,3 +1,4 @@
+import { numberFormatter } from './formatters'
 import type { Folio, LiveQuote, Position } from './types'
 import { instrumentKey } from './instruments'
 
@@ -210,18 +211,12 @@ export function computePortfolioStats(
 }
 
 const MINUS_SIGN = '\u2212'
-const currencyFormatters = new Map<string, Intl.NumberFormat>()
+const rupees = numberFormatter({ style: 'currency', currency: 'INR', maximumFractionDigits: 2 })
+const wholeRupees = numberFormatter({ style: 'currency', currency: 'INR', maximumFractionDigits: 0 })
 
 /** Format rupee amounts using Indian digit grouping. */
 export function formatCurrency(amount: number): string {
-  const maximumFractionDigits = Math.abs(amount) >= 1000 ? 0 : 2
-  const key = String(maximumFractionDigits)
-  let formatter = currencyFormatters.get(key)
-  if (!formatter) {
-    formatter = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits })
-    currencyFormatters.set(key, formatter)
-  }
-  const formatted = formatter.format(amount)
+  const formatted = (Math.abs(amount) >= 1000 ? wholeRupees : rupees).format(amount)
   return amount < 0 ? formatted.replace('-', MINUS_SIGN) : formatted
 }
 

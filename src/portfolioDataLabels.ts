@@ -1,9 +1,6 @@
+import { istDate } from './formatters'
 import type { InvestmentSnapshot } from './investmentWorkspace'
 import { hasSupportedValuationCurrency } from './valuation'
-
-const DATE_FORMATTER = new Intl.DateTimeFormat('en-GB', {
-  day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata',
-})
 
 /** Shared dates and coverage wording for the Overview and Insights. */
 export function portfolioDataLabels(snapshot: InvestmentSnapshot) {
@@ -17,7 +14,7 @@ export function portfolioDataLabels(snapshot: InvestmentSnapshot) {
     : sessionTotal < total ? 'INR holdings' : 'holdings'
   const sessionScope = publishedFunds ? hasEquities ? 'Stocks + ETFs + published NAVs' : 'Published NAVs' : 'Stocks + ETFs'
   const date = snapshot.dailyChangeDate
-    ? DATE_FORMATTER.format(new Date(`${snapshot.dailyChangeDate}T00:00:00+05:30`)) : null
+    ? istDate.format(new Date(`${snapshot.dailyChangeDate}T00:00:00+05:30`)) : null
   const sessionValue = snapshot.dailyChange ?? snapshot.reportedDailyChange
   const isPartialSession = snapshot.dailyChange == null && sessionValue != null
   const sessionLabel = `${date ? `Latest session · ${date}` : 'Session move'}${isPartialSession ? ' · Partial' : ''}`
@@ -36,8 +33,8 @@ export function portfolioDataLabels(snapshot: InvestmentSnapshot) {
   }
 
   const times = Object.values(snapshot.quotes).map((quote) => quote.at)
-  const oldest = DATE_FORMATTER.format(new Date(Math.min(...times)))
-  const latest = DATE_FORMATTER.format(new Date(Math.max(...times)))
+  const oldest = istDate.format(new Date(Math.min(...times)))
+  const latest = istDate.format(new Date(Math.max(...times)))
   return {
     sessionLabel, coverageLabel, sessionValue, isPartialSession, sessionTotal, sessionHoldings, sessionScope,
     healthLabel: snapshot.quotedCount < total ? 'Partial quotes' : snapshot.staleQuotes > 0 ? 'Older quotes' : 'Quoted',

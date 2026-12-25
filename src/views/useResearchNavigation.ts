@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 
 type ResearchTab = 'overview' | 'sources'
 export type ResearchSort = 'name' | 'value' | 'return'
@@ -26,7 +26,8 @@ function readNavigation(): ResearchNavigation {
 
 export function useResearchNavigation(active: boolean, onUrlChange?: (url: string) => void) {
   const [navigation, setNavigation] = useState(readNavigation)
-  useEffect(() => {
+  // Before the paint, so opening a holding never shows the list first.
+  useLayoutEffect(() => {
     if (!active) return
     const onPopState = () => {
       if (window.location.pathname !== '/app/research') return

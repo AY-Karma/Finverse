@@ -152,6 +152,8 @@ export function HistoryPanel({ position, active = true, watchLevels = [] }: { po
   )
 
   const isMf = holding.type === 'mutual-fund'
+  // One array for as long as it says the same, so the chart does not lay itself out again on every price tick.
+  const lines = useMemo(() => [{ key: 'close', label: isMf ? 'NAV' : 'Close', color: LINE_COLOR }], [isMf])
   const rangeLabel = RANGES.find((range) => range.days === rangeDays)?.label ?? ''
   const summary = useMemo(() => {
     const closes = chartData.filter((row): row is { at: number; close: number } => row.close !== undefined)
@@ -213,7 +215,7 @@ export function HistoryPanel({ position, active = true, watchLevels = [] }: { po
                 <InteractiveTrendChart
                   key={`${requestIdentity}-${rangeDays}`}
                   rows={chartData}
-                  lines={[{ key: 'close', label: isMf ? 'NAV' : 'Close', color: LINE_COLOR }]}
+                  lines={lines}
                   valueFormatter={formatPrice}
                   axisFormatter={formatAxis}
                   yAxisLabel={`${isMf ? 'NAV' : 'Price'} (${holding.currency ?? 'INR'})`}

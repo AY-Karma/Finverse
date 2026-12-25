@@ -21,7 +21,7 @@ interface WriteJournal { version: 1; id: string; phase: 'writing' | 'committed';
 
 function isCacheKey(key: string): boolean {
   return key.startsWith('finverse:history:') || key.startsWith('finverse:screenerPath:') || key === 'finverse:manualRefresh'
-    || key === 'finverse:live-quotes:v1' || key === 'finverse:index-quotes:v1'
+    || key === 'finverse:live-quotes:v1' || key === 'finverse:index-quotes:v1' || key === 'finverse:launch-screen:v1'
 }
 
 function readRecords(value: unknown): StoredRecords {
@@ -160,6 +160,8 @@ export function writeWorkspaceRecords(next: WorkspaceRecords, expected: Workspac
 
 export async function recoverWorkspaceWrite(): Promise<{ recovered: boolean; error: string | null }> {
   try {
+    // Almost every launch has nothing to recover, and the lock costs a round trip to another process.
+    if (localStorage.getItem(JOURNAL_KEY) === null) return { recovered: false, error: null }
     return await withWorkspaceLock(() => {
       const raw = localStorage.getItem(JOURNAL_KEY)
       if (!raw) return { recovered: false, error: null }
