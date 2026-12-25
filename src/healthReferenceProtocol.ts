@@ -1,9 +1,6 @@
-export type SurveillanceLevel = 'watch' | 'high'
-
 export interface SurveillanceFlag {
   symbol: string
   isin: string
-  level: SurveillanceLevel
   label: string
 }
 
@@ -29,9 +26,9 @@ function parseFlags(value: unknown): SurveillanceFlag[] | null {
   if (!Array.isArray(value) || value.length > MAX_ROWS) throw new Error('The surveillance list could not be verified.')
   return value.map((item) => {
     const row = item as Partial<SurveillanceFlag> | null
-    if (!row || !isHealthSymbol(row.symbol) || !isHealthIsin(row.isin) || (row.level !== 'watch' && row.level !== 'high')
+    if (!row || !isHealthSymbol(row.symbol) || !isHealthIsin(row.isin)
       || typeof row.label !== 'string' || !row.label || row.label.length > 80) throw new Error('The surveillance list could not be verified.')
-    return { symbol: row.symbol, isin: row.isin, level: row.level, label: row.label }
+    return { symbol: row.symbol, isin: row.isin, label: row.label }
   })
 }
 

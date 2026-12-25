@@ -17,19 +17,19 @@ const MIN_COMPANIES = 500
 const NUMERALS: Record<string, number> = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6 }
 type Row = Record<string, unknown>
 
-/** NSE's own wording, shortened. Early stages ask for caution; later stages and insolvency restrict trading. */
-export function surveillanceStatus(description: string): Pick<SurveillanceFlag, 'level' | 'label'> {
+/** NSE's own wording, shortened. `serious` picks the entry to show for a company on several lists. */
+export function surveillanceStatus(description: string): { serious: boolean; label: string } {
   const stage = (pattern: RegExp) => { const match = description.match(pattern)?.[1]; return match == null ? 0 : NUMERALS[match] ?? (Number(match) || 0) }
-  if (/insolvency|\bIBC\b/i.test(description)) return { level: 'high', label: 'Insolvency case' }
+  if (/insolvency|\bIBC\b/i.test(description)) return { serious: true, label: 'Insolvency case' }
   const graded = stage(/Graded Surveillance Measure\s*-\s*Stage ([IVX\d]+)/i) || stage(/GSM Stage ([IVX\d]+)/i)
-  if (graded) return { level: 'high', label: `Graded surveillance, stage ${graded}` }
+  if (graded) return { serious: true, label: `Graded surveillance, stage ${graded}` }
   const small = stage(/\bESM Stage ([IVX\d]+)/i)
-  if (small) return { level: small >= 2 ? 'high' : 'watch', label: `Small-company surveillance, stage ${small}` }
+  if (small) return { serious: small >= 2, label: `Small-company surveillance, stage ${small}` }
   const long = stage(/\bLTASM\)?\s*-?\s*Stage ([IVX\d]+)/i)
-  if (long) return { level: long >= 3 ? 'high' : 'watch', label: `Long-term surveillance, stage ${long}` }
+  if (long) return { serious: long >= 3, label: `Long-term surveillance, stage ${long}` }
   const short = stage(/\bSTASM\)?\s*-?\s*Stage ([IVX\d]+)/i)
-  if (short) return { level: short >= 2 ? 'high' : 'watch', label: `Short-term surveillance, stage ${short}` }
-  return { level: 'watch', label: 'On NSE’s surveillance list' }
+  if (short) return { serious: short >= 2, label: `Short-term surveillance, stage ${short}` }
+  return { serious: false, label: 'On NSE’s surveillance list' }
 }
 
 export function parseSurveillance(asm: string, gsm: string): SurveillanceFlag[] {
@@ -39,11 +39,14 @@ export function parseSurveillance(asm: string, gsm: string): SurveillanceFlag[] 
   // NSE always has companies on each list; a missing or empty one is a failed read, not a clean market.
   if (groups.some((rows) => !Array.isArray(rows) || rows.length === 0)) throw new Error('NSE surveillance lists changed.')
   const flags = new Map<string, SurveillanceFlag>()
+  const seriousIsins = new Set<string>()
   for (const row of groups.flat() as Row[]) {
     const symbol = String(row?.symbol ?? '').trim().toUpperCase(), isin = String(row?.isin ?? '').trim().toUpperCase()
     if (!isHealthSymbol(symbol) || !isHealthIsin(isin) || typeof row.survDesc !== 'string') continue
-    const flag = { symbol, isin, ...surveillanceStatus(row.survDesc) }
-    if (flags.get(isin)?.level !== 'high') flags.set(isin, flag)
+    const { serious, label } = surveillanceStatus(row.survDesc)
+    if (seriousIsins.has(isin)) continue
+    if (serious) seriousIsins.add(isin)
+    flags.set(isin, { symbol, isin, label })
   }
   if (!flags.size) throw new Error('NSE surveillance rows changed.')
   return [...flags.values()]

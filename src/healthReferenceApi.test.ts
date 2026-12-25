@@ -23,17 +23,17 @@ function feeds(overrides: Record<string, string | null> = {}) {
   return vi.fn(async (url: string | URL | Request) => files[String(url)] == null ? new Response('', { status: 404 }) : new Response(files[String(url)])) as unknown as typeof fetch
 }
 
-it('reads NSE wording into a level and a short label', () => {
-  expect(surveillanceStatus('Long Term Additional Surveillance Measure (LTASM) - Stage I')).toEqual({ level: 'watch', label: 'Long-term surveillance, stage 1' })
-  expect(surveillanceStatus('Long Term Additional Surveillance Measure (LTASM) - Stage IV').level).toBe('high')
-  expect(surveillanceStatus('Short Term Additional Surveillance Measure (STASM) - Stage II').level).toBe('high')
-  expect(surveillanceStatus('Insolvency and Bankruptcy Code (IBC) - Receipt of Disclosure or Recommenced scrip and GSM stage 0')).toEqual({ level: 'high', label: 'Insolvency case' })
-  expect(surveillanceStatus('ESM Stage I and GSM Stage 0')).toEqual({ level: 'watch', label: 'Small-company surveillance, stage 1' })
-  expect(surveillanceStatus('Shortlisted under Graded Surveillance Measure').level).toBe('watch')
+it('reads NSE wording into how serious it is and a short label', () => {
+  expect(surveillanceStatus('Long Term Additional Surveillance Measure (LTASM) - Stage I')).toEqual({ serious: false, label: 'Long-term surveillance, stage 1' })
+  expect(surveillanceStatus('Long Term Additional Surveillance Measure (LTASM) - Stage IV').serious).toBe(true)
+  expect(surveillanceStatus('Short Term Additional Surveillance Measure (STASM) - Stage II').serious).toBe(true)
+  expect(surveillanceStatus('Insolvency and Bankruptcy Code (IBC) - Receipt of Disclosure or Recommenced scrip and GSM stage 0')).toEqual({ serious: true, label: 'Insolvency case' })
+  expect(surveillanceStatus('ESM Stage I and GSM Stage 0')).toEqual({ serious: false, label: 'Small-company surveillance, stage 1' })
+  expect(surveillanceStatus('Shortlisted under Graded Surveillance Measure').serious).toBe(false)
 })
 
 it('keeps the most serious entry for a company on several lists', () => {
-  expect(parseSurveillance(asm, gsm).find((flag) => flag.symbol === 'DUAL')).toMatchObject({ level: 'high', label: 'Graded surveillance, stage 4' })
+  expect(parseSurveillance(asm, gsm).find((flag) => flag.symbol === 'DUAL')).toMatchObject({ label: 'Graded surveillance, stage 4' })
   expect(() => parseSurveillance(asm, '[]')).toThrow()
 })
 

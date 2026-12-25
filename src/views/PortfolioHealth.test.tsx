@@ -21,12 +21,13 @@ const snapshot = investmentWorkspace.readSnapshot({ folios: [{ id: 'f', name: 'F
 const render = (hideValues = false) => act(async () => root.render(<PortfolioHealth snapshot={snapshot} nifty={[]} historyLoading={false} allowExternalData hideValues={hideValues} />))
 const row = (id: string) => container.querySelector(`[data-check="${id}"]`)!
 
-it('shows the verdict, then the holdings behind a check when it is opened', async () => {
-  load.mockResolvedValue({ flags: [{ symbol: 'HFCL', isin: 'INE548A01028', level: 'watch', label: 'Long-term surveillance, stage 2' }], earnings: { asOf: '2026-12-24', index: 20, companies: { HFCL: 15 } } })
+it('answers with one figure per check and opens to the holdings behind it', async () => {
+  load.mockResolvedValue({ flags: [{ symbol: 'HFCL', isin: 'INE548A01028', label: 'Long-term surveillance, stage 2' }], earnings: { asOf: '2026-12-24', index: 20, companies: { HFCL: 15 } } })
   await render()
-  expect(container.querySelector('.health-verdict')!.textContent).toBe('1 of 4checks look good2 high · 1 to watch · 1 unavailable')
+  expect(container.querySelector('.health-answer')!.textContent).toBe('100.0% of your money needs a look')
+  expect([...container.querySelectorAll('.health-checks button > strong')].map((node) => `${node.className}:${node.textContent}`)).toEqual([':—', 'down:100.0%', 'up:None', 'down:100.0%'])
   const button = row('surveillance').querySelector('button')!
-  expect(button.getAttribute('aria-expanded')).toBe('false')
+  expect(row('surveillance').querySelectorAll('.is-flagged')).toHaveLength(1)
   await act(async () => button.click())
   expect(button.getAttribute('aria-expanded')).toBe('true')
   expect(row('surveillance').querySelector('dd')!.textContent).toBe('Long-term surveillance, stage 2')
@@ -35,13 +36,13 @@ it('shows the verdict, then the holdings behind a check when it is opened', asyn
 it('keeps the other checks when NSE cannot be reached', async () => {
   load.mockRejectedValue(new Error('offline'))
   await render()
-  expect(row('surveillance').textContent).toContain('could not be read')
-  expect(row('biggest-stock').textContent).toContain('100.0%')
+  expect(row('surveillance').querySelector('strong')!.textContent).toBe('—')
+  expect(row('one-stock').querySelector('strong')!.textContent).toBe('100.0%')
 })
 
 it('shows nothing about the holdings while values are hidden', async () => {
   load.mockResolvedValue({ flags: [], earnings: null })
   await render(true)
-  expect(container.querySelector('.health-list, .health-verdict')).toBeNull()
+  expect(container.querySelector('.health-checks, .health-answer')).toBeNull()
   expect(container.textContent).not.toContain('HFCL')
 })
