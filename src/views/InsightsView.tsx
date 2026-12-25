@@ -1,18 +1,16 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { effectivePrice, formatCurrency, formatPercent, gainTone, signedCurrency, signedPercent, signedPoints } from '../valuation'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { breakEvenGap, effectivePrice, formatCurrency, formatPercent, gainTone, signedCurrency, signedPercent, signedPoints } from '../valuation'
 import { privateValue } from '../privacy'
 import { BENCHMARKS, marketData } from '../marketData'
 import type { SectorAllocation } from '../investmentWorkspace'
 import { useStore } from '../useStore'
 import { usePortfolioBackcast } from '../usePortfolioBackcast'
 import { portfolioDataLabels } from '../portfolioDataLabels'
-import { dateFormatter } from '../formatters'
 import { buildContributionColumns, type ContributionBarItem, type ContributionDisplay } from '../contributionBars'
 import { InteractiveTrendChart } from './InteractiveTrendChart'
 import { PortfolioWelcome } from './PortfolioWelcome'
 import { HiddenValuesState } from './HiddenValuesState'
 import { backcastCoverage, PortfolioRiskChecks } from './PortfolioRiskChecks'
-import { SessionContributors } from './SessionContributors'
 import './insights.css'
 import './holdingInsights.css'
 import { HoldingMarketMoves } from './HoldingMarketMoves'
@@ -71,48 +69,6 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
   const [niftyPoints, setNiftyPoints] = useState<typeof benchmarkPoints>([])
   const reusableBenchmark = useRef<{ key: string; at: number; points: typeof benchmarkPoints } | null>(null)
   const [contributionDisplay, setContributionDisplay] = useState<ContributionDisplay>('price')
-  const [sessionExpanded, setSessionExpanded] = useState(false)
-  const summaryRef = useRef<HTMLDivElement>(null)
-
-  useLayoutEffect(() => {
-    if (!sessionExpanded) return
-    const position = () => {
-      const summary = summaryRef.current
-      const detail = summary?.querySelector<HTMLElement>('#session-detail')
-      if (!summary || !detail) return
-      const box = summary.getBoundingClientRect()
-      const below = window.innerHeight - box.bottom - 16
-      const above = box.top - 16
-      const showBelow = below >= Math.min(detail.scrollHeight, 440) || below >= above
-      detail.style.top = showBelow ? 'calc(100% + 8px)' : 'auto'
-      detail.style.bottom = showBelow ? 'auto' : 'calc(100% + 8px)'
-      detail.style.maxHeight = `${Math.max(120, Math.min(440, showBelow ? below : above))}px`
-    }
-    const dismiss = (event: MouseEvent) => {
-      if (!(event.target instanceof Node)) return
-      const trigger = summaryRef.current?.querySelector('#session-kpi')
-      const detail = summaryRef.current?.querySelector('#session-detail')
-      if (!trigger?.contains(event.target) && !detail?.contains(event.target)) {
-        setSessionExpanded(false)
-      }
-    }
-    const escape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      setSessionExpanded(false)
-      summaryRef.current?.querySelector<HTMLButtonElement>('#session-kpi')?.focus()
-    }
-    position()
-    window.addEventListener('resize', position)
-    window.addEventListener('scroll', position, true)
-    document.addEventListener('click', dismiss)
-    document.addEventListener('keydown', escape)
-    return () => {
-      window.removeEventListener('resize', position)
-      window.removeEventListener('scroll', position, true)
-      document.removeEventListener('click', dismiss)
-      document.removeEventListener('keydown', escape)
-    }
-  }, [sessionExpanded])
 
   const { backcast, history: backcastHistory, loading: backcastLoading, error: backcastError, retry: retryBackcast, days: backcastDays, key: backcastKey } = usePortfolioBackcast({
     positions: snapshot.positions, quotes: snapshot.quotes, allowExternalData: settings.allowExternalData,
@@ -250,11 +206,9 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
   }
   const exposureSectors = withOtherSectors(snapshot.sectors)
   const dataLabels = portfolioDataLabels(snapshot)
-  const sessionDate = snapshot.dailyChangeDate
-    ? dateFormatter({ day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(new Date(`${snapshot.dailyChangeDate}T00:00:00+05:30`))
-    : null
+  const breakEven = breakEvenGap(snapshot.currentValue, snapshot.pricedInvested)
+  const belowCost = snapshot.pnl < 0
   const summaryPnlTone = gainTone(snapshot.pnl)
-  const sessionDirection = hide || dataLabels.sessionValue == null || dataLabels.sessionValue === 0 ? '' : dataLabels.sessionValue > 0 ? 'up' : 'down'
 
   return (
     <div className="insights-page">
@@ -267,20 +221,17 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
 
       {!snapshot.valuationComplete && <p className="insights-valuation-notice" role="status">{snapshot.unpricedCount} holding{snapshot.unpricedCount === 1 ? '' : 's'} unpriced. Values and P&L cover {snapshot.pricedCount} priced holdings; incomplete values are excluded from tracked history.</p>}
 
-      <div ref={summaryRef} className="insights-overview-summary enter d1">
+      <div className="insights-overview-summary enter d1">
         <section className="insights-portfolio-summary" aria-label="Portfolio summary">
           <div className={`insights-summary-metrics${snapshot.valuationComplete ? '' : ' insights-summary-metrics--partial'}`} tabIndex={0} role="group" aria-label="Portfolio values">
           <div className="insights-summary-current">
             <span className="score-label">Current value</span>
             <div className="insights-summary-reading"><strong>{snapshot.pricedCount ? value(snapshot.currentValue) : 'Unpriced'}</strong></div>
           </div>
-          <button type="button" id="session-kpi" className={`insights-summary-session${sessionExpanded ? ' is-open' : ''}`} onClick={() => setSessionExpanded((open) => !open)} aria-expanded={sessionExpanded} aria-controls="session-detail">
-            <span className="insights-summary-session-label"><span>Session move</span><i className="insights-summary-chevron" aria-hidden="true" /></span>
-            <span className="insights-summary-reading">
-              <strong className={sessionDirection}>{mask(dataLabels.sessionValue == null ? 'Unavailable' : signedCurrency(dataLabels.sessionValue))}</strong>
-              <span className={`hint${snapshot.dailyChangePct != null && sessionDirection ? ` ${sessionDirection}` : ''}`}>{hide ? 'Values hidden' : snapshot.dailyChangePct != null ? formatPercent(snapshot.dailyChangePct) : dataLabels.sessionValue == null ? 'Awaiting updates' : 'Reported change'}</span>
-            </span>
-          </button>
+          <div className="insights-summary-even">
+            <span className="score-label">{hide ? 'Break-even' : belowCost ? 'To break even' : 'Profit cushion'}</span>
+            <div className="insights-summary-reading"><strong className={hide || breakEven == null ? '' : belowCost ? 'down' : 'up'}>{breakEven == null ? 'Unpriced' : mask(`${breakEven.toFixed(2)}%`)}</strong></div>
+          </div>
           <div className="insights-summary-invested">
             <span className="score-label">Invested</span>
             <div className="insights-summary-reading"><strong>{value(snapshot.invested)}</strong></div>
@@ -293,13 +244,7 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
             </div>
           </div>
           </div>
-          <div className="insights-summary-context">
-            {hide ? 'Session details hidden' : <><span>{dataLabels.isPartialSession ? 'Partial session' : 'Session'}{sessionDate && <> · {sessionDate}</>}</span><span>{dataLabels.coverageLabel}</span></>}
-          </div>
         </section>
-        {sessionExpanded && <div className="insights-summary-detail" id="session-detail" role="region" aria-labelledby="session-kpi">
-          {hide ? <HiddenValuesState /> : <SessionContributors snapshot={snapshot} formatValue={value} compact />}
-        </div>}
       </div>
 
       <div className="insight-grid enter d2">

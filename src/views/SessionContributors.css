@@ -98,3 +98,4 @@
 .session-contributors .session-contributors-row--compact .holding-move-identity { gap: 8px; font-size: 14px; }
 .session-contributors .session-contributors-row--compact .holding-move-pct { font-size: 14px; }
 .session-contributors .session-contributors-row--compact > strong { font-size: 14px; }
+.session-contributors .session-contributors-row--compact .session-contributors-track { height: 6px; }

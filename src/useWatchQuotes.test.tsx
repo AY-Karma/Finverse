@@ -38,7 +38,7 @@ describe('watched stock refreshes', () => {
     expect(fetchWatchQuote).toHaveBeenCalledTimes(7)
   })
 
-  it.each([['a weekend', '2026-11-21T06:00:00Z'], ['a holiday', '2026-12-25T06:00:00Z'], ['a year without a bundled calendar', '2027-01-09T06:00:00Z']])('loads once on %s', async (_label, at) => {
+  it.each([['a weekend', '2026-11-21T06:00:00Z'], ['a holiday', '2026-12-25T06:00:00Z'], ['a year without a bundled calendar', '2028-01-08T06:00:00Z']])('loads once on %s', async (_label, at) => {
     await start(at)
     await pass(120)
     expect(fetchWatchQuote).toHaveBeenCalledOnce()

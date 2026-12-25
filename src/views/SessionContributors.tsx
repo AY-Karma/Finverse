@@ -2,6 +2,7 @@ import type { InvestmentSnapshot } from '../investmentWorkspace'
 import { assetTypeLabel, instrumentLabel } from '../instruments'
 import { MovementCalculationHelp } from './MovementCalculationHelp'
 import { formatPercent } from '../valuation'
+import './holdingMarketMoves.css'
 import './SessionContributors.css'
 
 export function SessionContributors({ snapshot, formatValue, compact = false }: {
@@ -33,7 +34,7 @@ export function SessionContributors({ snapshot, formatValue, compact = false }: 
   if (!reported.length) {
     return <div className="session-contributors-empty" role="status">
       <strong>Change amounts unavailable</strong>
-      <p>Refresh prices on Overview to see what moved your holdings. If market data is paused, reload this tab first.</p>
+      <p>Refresh prices to see what moved your holdings. If market data is paused, reload this tab first.</p>
     </div>
   }
 

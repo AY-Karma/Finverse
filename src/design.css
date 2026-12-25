@@ -415,8 +415,8 @@ body {
 .overview-title-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 16px 24px; }
 /* Bell, refresh and (on phones) the highlights entry sit together at the end of the title row. */
 .overview-title-actions { grid-column: 2; grid-row: 1; display: flex; align-items: center; gap: 8px; }
-.overview-title-row > .overview-notices { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
-.overview-title-row > .page-title { margin-top: 24px; font-size: clamp(32px, 3.6vw, 42px); line-height: 1.15; }
+.overview-title-row > .overview-notices { grid-column: 1 / -1; justify-self: start; }
+.overview-title-row > .page-title { font-size: clamp(32px, 3.6vw, 42px); line-height: 1.15; }
 /* Action notices: a small grouped list of rows (action, what's pending, chevron), like a settings row.
    Only the pending figure carries the warning colour. */
 .overview-notices {
@@ -572,149 +572,12 @@ body {
   font-variant-numeric: tabular-nums;
 }
 .score-session-basis { display: grid; gap: 4px; }
-.session-insights-link {
-  display: inline-flex;
-  position: relative;
-  align-items: center;
-  gap: 6px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.session-insights-link svg { width: 14px; height: 14px; }
-@media (hover: hover) and (pointer: fine) { .session-insights-link:hover { color: var(--primary-hover); } }
-.session-insights-link:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; border-radius: 3px; }
-@media (pointer: coarse) {
-  .session-insights-link::after { content: ''; position: absolute; inset: -12px -6px; }
-}
-
-/* Live dot — single calm pulse */
-.live-dot {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.live-dot::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--semantic-success);
-  animation: pulse 2.4s infinite;
-}
-.live-dot--market-closed::before {
-  background: var(--market-closed);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--market-closed) 85%, transparent);
-  animation: pulse 1.4s infinite;
-  opacity: 1;
-}
-.overview-sub {
-  display: grid;
-  justify-items: end;
-  gap: 12px;
-  width: min(440px, 100%);
-}
-/* Under the title the status card is as wide as every panel below it. */
-@media (max-width: 1120px) { .overview-sub { justify-items: stretch; width: 100%; } }
 .overview-tools {
   display: flex;
   align-items: center;
   flex: none;
   gap: 8px;
 }
-.overview-meta {
-  display: grid;
-  gap: 6px;
-  width: 100%;
-  padding: 10px 12px;
-  text-align: left;
-  background: var(--surface-1);
-  border: 1px solid var(--hairline);
-  border-radius: var(--r-md);
-}
-.market-status {
-  display: grid;
-  grid-template-columns: 8px minmax(0, 1fr);
-  align-items: start;
-  gap: 9px;
-  color: var(--ink);
-  font-size: 12.5px;
-}
-.market-status .live-dot { margin-top: 7px; }
-.market-status-copy { min-width: 0; overflow-wrap: anywhere; }
-.market-status.market-open .live-dot::before {
-  background: var(--pct-up);
-}
-.market-status.market-closed .live-dot::before {
-  background: var(--market-closed);
-}
-.market-status .live-dot::before {
-  width: 7px;
-  height: 7px;
-  animation: none;
-  opacity: 1;
-}
-.market-calendar {
-  display: grid;
-  gap: 4px;
-  padding-top: 6px;
-  border-top: 1px solid var(--hairline);
-  font-size: 12px;
-  line-height: 1.45;
-}
-.market-sessions {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  font-size: 12.5px;
-}
-.market-session { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; min-width: 0; }
-.market-calendar-label { color: var(--ink-subtle); }
-.market-session dt { color: var(--ink-muted); flex-shrink: 0; }
-.market-session dd { margin: 0; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
-.market-session-time { display: inline-block; }
-.market-session-time::before { content: '· '; }
-.market-calendar-toggle-hint { color: var(--ink-subtle); font-size: 12px; text-align: right; }
-.market-calendar-toggle-hint--holiday, .market-calendar-holiday { color: var(--market-closed); }
-.market-calendar-holiday { margin: 0; }
-.market-holiday {
-  margin: 0;
-  color: var(--ink-muted);
-  overflow-wrap: anywhere;
-}
-.market-holiday time { color: var(--ink-muted); font-variant-numeric: tabular-nums; }
-.market-holiday-name { color: var(--ink); }
-.market-holiday-countdown { white-space: nowrap; }
-.market-holiday--today { color: var(--market-closed); }
-.market-calendar-details summary {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) 10px;
-  align-items: baseline;
-  gap: 8px;
-  color: var(--ink-subtle);
-  cursor: pointer;
-  list-style: none;
-}
-.market-calendar-details summary::-webkit-details-marker { display: none; }
-.market-calendar-details summary::after { content: '+'; text-align: right; }
-.market-calendar-details[open] summary::after { content: '−'; }
-@media (hover: hover) and (pointer: fine) { .market-calendar-details summary:hover { color: var(--ink); } }
-.market-calendar-expanded { display: grid; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--hairline); }
-.market-calendar-note { margin: 0; color: var(--ink-subtle); font-size: 12px; }
-.market-calendar summary:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 3px;
-  border-radius: 2px;
-}
-@keyframes pulse {
-  0% { opacity: 1; }
-  50% { opacity: 0.45; }
-  100% { opacity: 1; }
-}
-
 /* Ledger LTP and daily price movement */
 .last-trade {
   display: flex;
@@ -2447,13 +2310,10 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
 @media (max-width: 768px) {
   .panel { padding: 14px; }
   .panel-head { margin-bottom: 12px; }
-  /* Section titles lead the 15px rows beneath them; controls and calendar text keep the reading floor. */
+  /* Section titles lead the 15px rows beneath them; controls keep the reading floor. */
   .panel-title { font-size: 15px; }
   .panel .scope-btn { font-size: 14px; }
-  .market-calendar { font-size: 13px; }
-  .market-calendar-toggle-hint { font-size: 12.5px; }
   .ledger-mobile-row[aria-expanded]:active { background: var(--surface-2); }
-  .overview-heading { order: 1; }
   .holdings-manage { scroll-margin-top: 124px; }
   .panel--ledger { padding: 0; overflow-x: hidden; }
   .panel--ledger .panel-head { padding: 14px 14px 10px; margin-bottom: 0; }
@@ -2575,7 +2435,6 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
     z-index: 10;
     height: auto;
     border-right: none;
-    border-bottom: 1px solid var(--hairline);
     flex-direction: column;
     align-items: stretch;
     gap: 2px;
@@ -2638,7 +2497,7 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
 @media (max-width: 768px) {
   :root {
     --tabbar-h: calc(61px + env(safe-area-inset-bottom, 0px));
-    --shell-head-h: calc(45px + env(safe-area-inset-top, 0px));
+    --shell-head-h: calc(44px + env(safe-area-inset-top, 0px));
   }
   /* The material sits on a pseudo-element: a backdrop-filter on the header itself would trap the fixed tab bar inside it. */
   .sidebar {
@@ -2828,7 +2687,7 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
 
 /* Focus rings are opt-in (Settings → Keyboard focus outlines). Field borders still change colour on focus. */
 :root[data-focus-rings='off'] :is(:focus, :focus-visible, :focus-within) { outline: none !important; }
-:root[data-focus-rings='off'] :is(.input:focus, .select:focus, .insights-summary-session:focus-visible, .mn-search:focus-within) { box-shadow: none !important; }
+:root[data-focus-rings='off'] :is(.input:focus, .select:focus, .mn-search:focus-within) { box-shadow: none !important; }
 
 /* Shared section loader: the shape of the rows that will replace it, with a gentle pulse. */
 .skeleton-rows > div { padding: 16px 0; border-top: 1px solid var(--hairline); }
@@ -2844,9 +2703,9 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
    Compact controls keep their look; on touch screens an invisible pseudo-element grows each hit area to
    44px (Apple HIG) without moving anything. The inset only expands sides that are shorter than 44px. */
 @media (pointer: coarse) {
-  :where(.brand--home, .session-insights-link, .mn-company, .benchmark-retry, .interactive-trend-latest, .risk-help, .icon-btn, .benchmark-menu summary, .market-calendar-details summary) { position: relative; }
-  :is(.brand--home, .session-insights-link, .mn-company, .benchmark-retry, .interactive-trend-latest, .risk-help, .icon-btn, .benchmark-menu summary)::after,
-  .market-calendar-details summary::before {
+  :where(.brand--home, .mn-company, .benchmark-retry, .interactive-trend-latest, .risk-help, .icon-btn, .benchmark-menu summary, .market-status summary) { position: relative; }
+  :is(.brand--home, .mn-company, .benchmark-retry, .interactive-trend-latest, .risk-help, .icon-btn, .benchmark-menu summary)::after,
+  .market-status summary::before {
     content: '';
     position: absolute;
     inset: min(0px, calc((100% - 44px) / 2));
@@ -2874,7 +2733,7 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
 
 /* Short phones (SE-class): slimmer header and tab bar so content keeps the screen. */
 @media (max-width: 768px) and (max-height: 700px) {
-  :root { --tabbar-h: calc(53px + env(safe-area-inset-bottom, 0px)); --shell-head-h: calc(42px + env(safe-area-inset-top, 0px)); }
+  :root { --tabbar-h: calc(53px + env(safe-area-inset-bottom, 0px)); --shell-head-h: calc(41px + env(safe-area-inset-top, 0px)); }
   .sidebar { padding-block: calc(3px + env(safe-area-inset-top, 0px)) 3px; }
   .nav { padding-top: 2px; }
   .nav-item { min-height: 46px; }
@@ -2894,7 +2753,7 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
   :root { --page-gutter: 16px; }
   :root .main { padding-inline: max(var(--page-gutter), env(safe-area-inset-left, 0px)) max(var(--page-gutter), env(safe-area-inset-right, 0px)); }
   :root .main :is(
-    .panel, .overview-meta, .overview-market-strip, .insights-portfolio-summary,
+    .panel, .overview-market-strip, .insights-portfolio-summary,
     .mp-panel, .mn-panel, .rd-list-panel, .rd-dossier, .settings-group, .data-handling-grid, .imported-portfolio
   ) {
     width: auto;
@@ -2902,7 +2761,7 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
     border-inline-width: 0;
     border-radius: 0;
   }
-  :root .main :is(.panel, .overview-meta) { padding-inline: var(--page-gutter); }
+  :root .main .panel { padding-inline: var(--page-gutter); }
   :root .main .panel--ledger { padding-inline: 0; }
   :root .main .panel--ledger .panel-head { padding-inline: var(--page-gutter); }
   :root .main .ledger-mobile-row { padding-inline: var(--page-gutter); }

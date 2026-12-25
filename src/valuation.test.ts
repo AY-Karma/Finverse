@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Folio, Position } from './types'
-import { combinedPositionMembers, combinePositions, computePortfolioStats, nativePrice, positionPnl, positionsWithStatementDates, quoteKey } from './valuation'
+import { breakEvenGap, combinedPositionMembers, combinePositions, computePortfolioStats, nativePrice, positionPnl, positionsWithStatementDates, quoteKey } from './valuation'
 
 function position(overrides: Partial<Position>): Position {
   return {
@@ -103,4 +103,12 @@ describe('imported price selection', () => {
       quantity: 18, lastPrice: 130, priceAsOf: '2026-10-11', mfScheme, instrumentKey: 'MF:mfapi:43',
     })])
   })
+})
+
+it('measures the distance to break even from today\'s value on both sides of cost', () => {
+  // A 20% loss needs a 25% rise; a 25% gain survives a 20% fall.
+  expect(breakEvenGap(80, 100)).toBeCloseTo(25)
+  expect(breakEvenGap(125, 100)).toBeCloseTo(20)
+  expect(breakEvenGap(100, 100)).toBe(0)
+  expect(breakEvenGap(0, 100)).toBeNull()
 })
