@@ -21,21 +21,21 @@ afterEach(async () => {
 })
 
 const render = (date: string, props = {}) => act(async () => root.render(<MarketStatus externalEnabled now={new Date(date)} {...props} />))
-const line = () => [...container.querySelectorAll('.market-status-line > span')].map((part) => part.textContent)
+const line = () => container.querySelector('summary')!.textContent
 const panel = () => container.querySelector('.market-status-panel')!.textContent
 
 describe('market status', () => {
   it.each([
-    ['during a session', '2026-12-24T06:00:00Z', ['Market open', 'Closes 3:30 pm']],
-    ['in the Muhurat session', '2026-11-08T09:00:00Z', ['Market open', 'Closes 3:30 pm']],
-    ['before the open', '2026-12-24T03:00:00Z', ['Market closed', 'Opens today 9:15 am']],
-    ['after the close', '2026-12-23T11:00:00Z', ['Market closed', 'Opens tomorrow 9:15 am']],
-    ['on a holiday before a weekend', '2026-12-25T06:00:00Z', ['Closed for Christmas', 'Opens Mon 9:15 am']],
-    ['once the IST holiday starts', '2026-10-19T18:30:00Z', ['Closed for Dussehra', 'Opens tomorrow 9:15 am']],
-    ['without a bundled calendar', '2028-01-04T14:00:00Z', ['Market closed']],
-  ])('says what happens next %s', async (_, date, expected) => {
+    ['during a session', '2026-12-24T06:00:00Z', 'Market open'],
+    ['in the Muhurat session', '2026-11-08T09:00:00Z', 'Market open'],
+    ['before the open', '2026-12-24T03:00:00Z', 'Market closed'],
+    ['after the close', '2026-12-23T11:00:00Z', 'Market closed'],
+    ['on a holiday before a weekend', '2026-12-25T06:00:00Z', 'Closed for Christmas'],
+    ['once the IST holiday starts', '2026-10-19T18:30:00Z', 'Closed for Dussehra'],
+    ['without a bundled calendar', '2028-01-04T14:00:00Z', 'Market closed'],
+  ])('says only the state %s', async (_, date, expected) => {
     await render(date)
-    expect(line()).toEqual(expected)
+    expect(line()).toBe(expected)
     expect(container.querySelector('details')!.open).toBe(false)
   })
 
@@ -73,7 +73,7 @@ describe('market status', () => {
 
   it('shows paused prices and refresh problems', async () => {
     await render('2026-12-24T06:00:00Z', { externalEnabled: false, issue: 'Quotes could not be reached', issueRole: 'alert' })
-    expect(line()[0]).toBe('Prices paused')
+    expect(line()).toBe('Prices paused')
     expect(panel()).toContain('Showing imported prices.')
     expect(container.querySelector('[role="alert"]')?.textContent).toBe('Quotes could not be reached')
   })

@@ -7,17 +7,10 @@
 .market-status summary:focus-visible { outline: 2px solid var(--primary-focus); outline-offset: 4px; border-radius: 2px; }
 .market-status-dot { flex: none; width: 7px; height: 7px; margin-top: 7px; border-radius: 50%; background: var(--market-closed); }
 .market-status.is-open .market-status-dot { background: var(--pct-up); }
-/* A long holiday name moves the next session to a second line instead of being cut. */
-.market-status-line { display: flex; flex-wrap: wrap; gap: 0 8px; min-width: 0; }
-.market-status-next { color: var(--ink-subtle); font-variant-numeric: tabular-nums; }
 .market-status summary svg { flex: none; width: 14px; height: 14px; margin: 3px 0 0 -4px; fill: none; stroke: var(--ink-subtle); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .market-status[open] summary svg { rotate: 180deg; }
-@media (hover: hover) and (pointer: fine) { .market-status summary:hover :is(.market-status-next, svg) { color: var(--ink); stroke: var(--ink); } }
-/* Phones show only the state; the next open or close is in the panel. */
-@media (max-width: 768px) {
-  .overview-title-row .market-status { margin-top: -12px; }
-  .market-status-next { display: none; }
-}
+@media (hover: hover) and (pointer: fine) { .market-status summary:hover svg { stroke: var(--ink); } }
+@media (max-width: 768px) { .overview-title-row .market-status { margin-top: -12px; } }
 @media (min-width: 769px) {
   .overview-head .overview-title-row { grid-template-columns: 1fr minmax(0, auto) auto; }
   .overview-title-row > .overview-title-actions { grid-column: 3; }
