@@ -58,16 +58,17 @@ function HealthTable({ rows }: { rows: HealthRow[] }) {
   const [all, setAll] = useState(false)
   // A column appears only when it holds a problem, so the table never carries a check that found nothing.
   const gaps = rows.some((row) => row.over.gap), ratios = rows.some((row) => row.over.earnings)
-  const columns = 2 + Number(gaps) + Number(ratios)
+  const columns = 3 + Number(gaps) + Number(ratios)
   return <div className="health-holdings">
     <table>
-      <thead><tr><th scope="col"><span className="sr-only">Holding</span></th><th scope="col">Share</th>{gaps && <th scope="col">vs NIFTY</th>}{ratios && <th scope="col">P/E</th>}</tr></thead>
+      <thead><tr><th scope="col"><span className="sr-only">Holding</span></th><th scope="col">Share</th>{gaps && <th scope="col">vs NIFTY</th>}{ratios && <th scope="col">P/E</th>}<td className="health-arrow" /></tr></thead>
       <tbody>{(all ? rows : rows.slice(0, SHOWN)).map((row) => <Fragment key={row.id}>
-        <tr data-holding={row.id} onClick={() => setOpen((current) => current === row.id ? null : row.id)}>
-          <th scope="row"><button type="button" aria-expanded={open === row.id} aria-controls={open === row.id ? `health-${row.id}` : undefined}><span>{row.name}{row.marker && <small className="down">{row.marker}</small>}</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg></button></th>
+        <tr data-holding={row.id} className={open === row.id ? 'is-open' : undefined} onClick={() => setOpen((current) => current === row.id ? null : row.id)}>
+          <th scope="row"><button type="button" aria-expanded={open === row.id} aria-controls={open === row.id ? `health-${row.id}` : undefined}><span>{row.name}{row.marker && <small className="down">{row.marker}</small>}</span></button></th>
           <td className={row.over.weight ? 'down' : undefined}>{row.weight.toFixed(1)}%</td>
           {gaps && <td className={row.over.gap ? 'down' : undefined}>{row.gap == null ? '—' : <>{row.gap <= -1 ? '−' : row.gap >= 1 ? '+' : ''}{Math.trunc(Math.abs(row.gap))}<span className="health-unit"> pts</span></>}</td>}
           {ratios && <td className={row.over.earnings ? 'down' : undefined}>{row.earnings?.toFixed(1) ?? '—'}</td>}
+          <td className="health-arrow"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg></td>
         </tr>
         {open === row.id && <tr className="health-reasons" id={`health-${row.id}`}><td colSpan={columns}><div>{row.reasons.map((reason) => <p key={reason}>{reason}</p>)}</div></td></tr>}
       </Fragment>)}</tbody>

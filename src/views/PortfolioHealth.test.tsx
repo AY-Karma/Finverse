@@ -19,7 +19,7 @@ afterEach(async () => { await act(async () => root.unmount()); container.remove(
 const position: Position = { id: 'a', ticker: 'HFCL', name: 'HFCL', type: 'stock', quantity: 1, buyPrice: 100, invested: 100, lastPrice: 100, exchange: 'NSE', providerSymbol: 'HFCL.NS', currency: 'INR', isin: 'INE548A01028', sector: 'Telecom' }
 const snapshot = investmentWorkspace.readSnapshot({ folios: [{ id: 'f', name: 'F', importedAt: 0, positions: [position] }], quotes: {} })
 const render = (hideValues = false) => act(async () => root.render(<PortfolioHealth snapshot={snapshot} nifty={[]} historyLoading={false} allowExternalData hideValues={hideValues} />))
-const cells = () => [...container.querySelectorAll('tbody tr:first-child > td')].map((node) => `${node.className}:${node.textContent}`)
+const cells = () => [...container.querySelectorAll('tbody tr:first-child > td:not(.health-arrow)')].map((node) => `${node.className}:${node.textContent}`)
 
 it('lists a holding with its figures, only the problems in red, and opens to the reasons', async () => {
   load.mockResolvedValue({ flags: [{ symbol: 'HFCL', isin: 'INE548A01028', label: 'Long-term surveillance, stage 2' }], earnings: { asOf: '2026-12-24', index: 20, companies: { HFCL: 15 } } })

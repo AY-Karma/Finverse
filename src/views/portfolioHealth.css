@@ -15,13 +15,15 @@
 /* A figure that is fine stays quiet; the one that is the problem is the only red in its row. */
 .health-holdings td { color: var(--ink-faint); }
 .health-holdings td.down { font-weight: 600; }
-.health-holdings th > button { display: inline-flex; align-items: center; gap: 4px; min-height: 43px; padding: 6px 0; border: 0; background: none; color: var(--ink); font: 500 14px/1.35 var(--font-body); text-align: left; white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
+.health-holdings th > button { display: flex; align-items: center; min-height: 43px; padding: 6px 0; border: 0; background: none; color: var(--ink); font: 500 14px/1.35 var(--font-body); text-align: left; white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
 .health-holdings th > button:focus-visible, .health-more:focus-visible { outline: 2px solid var(--primary-focus); outline-offset: 2px; border-radius: 4px; }
 /* A problem without a figure is said under the name. */
 .health-holdings th small { display: block; font-size: 13px; line-height: 1.35; }
-.health-holdings th svg { flex: none; width: 14px; height: 14px; fill: none; stroke: var(--ink-subtle); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.health-holdings th > button[aria-expanded='true'] svg { rotate: 180deg; }
-@media (hover: hover) and (pointer: fine) { .health-holdings tbody tr:hover th svg { stroke: var(--ink); } }
+/* The arrows share one column, level with the figures. */
+.health-holdings .health-arrow { width: 0; padding-left: 8px; }
+.health-arrow svg { display: block; width: 14px; height: 14px; fill: none; stroke: var(--ink-subtle); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.is-open > .health-arrow svg { rotate: 180deg; }
+@media (hover: hover) and (pointer: fine) { .health-holdings tbody tr:hover svg { stroke: var(--ink); } }
 .health-holdings .health-reasons { cursor: auto; }
 .health-holdings .health-reasons > td { padding: 0 0 12px; white-space: normal; }
 /* Opening a row must not move the columns. */
@@ -39,6 +41,7 @@
 
 @container (max-width: 330px) {
   .health-holdings th, .health-holdings td { padding-left: 8px; font-size: 13px; }
+  .health-holdings .health-arrow { padding-left: 4px; }
   .health-unit { display: none; }
   .health-answer { font-size: 14px; }
   .health-answer strong { margin-right: 2px; font-size: 24px; }
@@ -49,5 +52,6 @@
   .health-holdings { grid-area: 1 / 2 / 3 / 3; }
   .health-holdings table { width: auto; }
   .health-holdings th, .health-holdings td { padding-left: 40px; }
+  .health-holdings .health-arrow { padding-left: 16px; }
   .health-answer strong { display: block; margin: 0 0 4px; font-size: 40px; }
 }
