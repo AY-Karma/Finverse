@@ -1,0 +1,44 @@
+/* The answer as a sentence, two lines named at their ends, then the periods. */
+.chart-answer { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; color: var(--ink-muted); font-size: 15px; line-height: 1.4; }
+.chart-answer > strong { color: var(--ink); font: 650 28px/1.15 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.chart-answer > strong.up { color: var(--pct-up); }
+.chart-answer > strong.down { color: var(--pct-down); }
+
+.versus-chart { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(64px, max-content); column-gap: 12px; font-variant-numeric: tabular-nums; }
+.versus-plot, .versus-names { position: relative; height: var(--plot-height, 190px); }
+.versus-plot { cursor: crosshair; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.versus-plot:focus { outline: none; }
+.versus-plot:focus-visible { outline: 2px solid var(--primary-focus); outline-offset: 6px; border-radius: 4px; }
+.versus-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.versus-plot > i { position: absolute; pointer-events: none; }
+/* The one reference: where both started. */
+.versus-start { inset-inline: 0; height: 1px; background: var(--hairline-strong); }
+.versus-line { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.versus-line--quiet { stroke: var(--versus-quiet); stroke-width: 1.75; }
+.versus-chart { --versus-quiet: color-mix(in srgb, var(--ink) 48%, var(--canvas)); }
+.versus-cursor { inset-block: 0; width: 1px; background: var(--ink-tertiary); }
+.versus-dot { width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: var(--ink); }
+.versus-dot--quiet { background: var(--versus-quiet); }
+.versus-names { margin: 0; font-size: 13px; line-height: 1.4; white-space: nowrap; display: grid; }
+.versus-names > div { position: relative; grid-area: 1 / 1; align-self: start; color: var(--ink); transform: translateY(-50%); }
+.versus-names > .versus-name--quiet { color: var(--ink-subtle); }
+.versus-names dd { margin: 0; font-size: 14px; font-weight: 600; }
+.versus-days { display: flex; justify-content: space-between; gap: 12px; white-space: nowrap; margin-top: 12px; color: var(--ink-subtle); font-size: 13px; line-height: 1.5; }
+/* Follows the touched day without leaving the chart. */
+.versus-day { position: relative; color: var(--ink); }
+.versus-days b { color: var(--ink); font-weight: 600; }
+
+/* The filter buttons without their frame, so only the chosen one carries weight. */
+.seg.seg--plain { background: none; box-shadow: none; }
+.versus-chart + .seg--plain { margin: 18px 0 0 -3px; }
+
+@container (max-width: 560px) { .versus-chart + .seg--plain { display: grid; width: calc(100% + 6px); } }
+@container (max-width: 330px) {
+  .chart-answer { gap: 0 6px; font-size: 14px; }
+  .chart-answer > strong { font-size: 24px; }
+  .versus-days { grid-column: 1 / -1; font-size: 12px; }
+}
+@container (min-width: 700px) {
+  .chart-answer > strong { font-size: 32px; }
+  .versus-chart { --plot-height: 230px; }
+}

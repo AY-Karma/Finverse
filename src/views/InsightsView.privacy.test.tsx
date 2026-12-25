@@ -42,13 +42,9 @@ describe('Insights privacy', () => {
     container = document.createElement('div')
     root = createRoot(container)
     await act(async () => { root.render(<InsightsView onRequestImport={() => {}} />) })
-    const move = container.querySelector('.insights-summary-session')!
-    const summary = container.querySelector('.insights-portfolio-summary')!
-    expect(summary.textContent).toContain('01 Oct 2026')
-    expect(summary.textContent).toContain('1 of 2 holdings')
-    expect(move.querySelector('strong')?.textContent).toBe('+₹10.00')
-    expect(summary.textContent).toContain('Partial')
-    expect(move.textContent).not.toContain('10.00%')
+    const move = container.querySelector('.insights-summary-even')!
+    expect(panel('What moved your portfolio').textContent).toContain('1 of 2 holdings')
+    expect(panel('What moved your portfolio').textContent).toContain('Partial')
     expect(panel('What moved your portfolio').textContent).toContain('01 Oct 2026')
     expect(panel('What moved your portfolio').querySelectorAll('.mover')).toHaveLength(1)
     state.settings = { ...loadSettings(), allowExternalData: true, hideValues: true }

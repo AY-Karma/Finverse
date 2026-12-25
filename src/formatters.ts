@@ -36,7 +36,27 @@ function plainNumber({ style, currency, minimumFractionDigits, maximumFractionDi
   }
 }
 
-const unbuilt: (() => unknown)[] = []
+const HOUR_CYCLE_KEY = 'finverse:hour-cycle:v1'
+let hour24: boolean | undefined
+/** Reads the device's 12 or 24-hour clock from the browser, and keeps it so the next visit starts without Intl. */
+function readHourCycle(): boolean {
+  // TypeScript's ES2020 library does not list hourCycle.
+  const { hourCycle } = new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions() as { hourCycle?: string }
+  const is24 = hourCycle?.startsWith('h2') ?? false
+  hour24 = is24
+  try { localStorage.setItem(HOUR_CYCLE_KEY, is24 ? '24' : '12') } catch { /* storage unavailable */ }
+  return is24
+}
+/** True when the device shows 15:30, false when it shows 3:30 pm. */
+export function uses24Hour(): boolean {
+  if (hour24 !== undefined) return hour24
+  let saved: string | null = null
+  try { saved = localStorage.getItem(HOUR_CYCLE_KEY) } catch { /* storage unavailable */ }
+  return hour24 = saved ? saved === '24' : readHourCycle()
+}
+
+// A clock setting changed since the last visit is picked up once the app is idle.
+const unbuilt: (() => unknown)[] = [readHourCycle]
 /** Builds the next formatter that no screen has used yet; false when none is left. */
 export function buildNextFormatter(): boolean {
   unbuilt.shift()?.()
@@ -64,7 +84,14 @@ export function dateFormatter(options: Intl.DateTimeFormatOptions, locale = 'en-
   let formatter = dates.get(key)
   if (!formatter) {
     let intl: Intl.DateTimeFormat | undefined
-    const build = () => intl ??= new Intl.DateTimeFormat(locale, options)
+    let builtFor: boolean | undefined
+    const build = () => {
+      // Times follow the device's clock; a format that names its own hour cycle keeps it.
+      const cycle = options.hour && !options.hourCycle ? uses24Hour() : undefined
+      if (!intl || cycle !== builtFor) intl = new Intl.DateTimeFormat(locale, cycle ? { ...options, hourCycle: 'h23' } : options)
+      builtFor = cycle
+      return intl
+    }
     formatter = { format: (date?: Date | number) => build().format(date) }
     unbuilt.push(build)
     dates.set(key, formatter)
@@ -102,7 +129,10 @@ export const istDate = istFormatter((at) => `${dayMonth(at)} ${at.getUTCFullYear
 export const istLongDate = istFormatter((at) => `${WEEKDAYS[at.getUTCDay()]}, ${dayMonth(at)} ${at.getUTCFullYear()}`)
 /** Thu 24 Dec */
 export const istShortDay = istFormatter((at) => `${WEEKDAYS[at.getUTCDay()].slice(0, 3)} ${dayMonth(at)}`)
-/** 15:30 */
-export const istClock = istFormatter((at) => `${two(at.getUTCHours())}:${two(at.getUTCMinutes())}`)
-/** 24 Dec, 3:30 pm */
-export const istMoment = istFormatter((at) => `${at.getUTCDate()} ${MONTHS[at.getUTCMonth()]}, ${at.getUTCHours() % 12 || 12}:${two(at.getUTCMinutes())} ${at.getUTCHours() < 12 ? 'am' : 'pm'}`)
+const clock = (at: Date) => uses24Hour()
+  ? `${two(at.getUTCHours())}:${two(at.getUTCMinutes())}`
+  : `${at.getUTCHours() % 12 || 12}:${two(at.getUTCMinutes())} ${at.getUTCHours() < 12 ? 'am' : 'pm'}`
+/** 3:30 pm, or 15:30 on a 24-hour device */
+export const istClock = istFormatter(clock)
+/** 24 Dec, 3:30 pm, or 24 Dec, 15:30 on a 24-hour device */
+export const istMoment = istFormatter((at) => `${at.getUTCDate()} ${MONTHS[at.getUTCMonth()]}, ${clock(at)}`)

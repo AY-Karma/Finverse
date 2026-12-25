@@ -145,6 +145,33 @@ describe('overview valuation and visible work', () => {
     } finally { await act(async () => root.unmount()) }
   })
 
+  it('puts one button beside the ledger title on phones when the holdings need action', async () => {
+    const onGoTo = vi.fn(), day = 86_400_000
+    const positions: Position[] = [{ id: 'a', ticker: 'TCS', name: 'TCS', type: 'stock', quantity: 1, buyPrice: 100, invested: 100, lastPrice: 120, exchangeSource: 'explicit' }]
+    const folio = (id: string, age: number) => ({ id, name: id, importedAt: Date.now() - age * day, positions })
+    const show = (...folios: ReturnType<typeof folio>[]) => { state.store = { positions, rawPositions: positions, snapshot: investmentWorkspace.readSnapshot({ folios, quotes: {} }), settings: { ...loadSettings(), allowExternalData: false }, setSettings: vi.fn(), refreshNow: vi.fn(), marketDataRefreshing: false } as unknown as ReturnType<typeof useStore> }
+    window.matchMedia = ((query: string) => ({ matches: query === '(max-width: 768px)' })) as typeof window.matchMedia
+    const container = document.createElement('div')
+    const root = createRoot(container)
+    const render = () => act(async () => root.render(<Overview onGoTo={onGoTo} onRequestImport={vi.fn()} />))
+    const notice = () => container.querySelector<HTMLButtonElement>('.ledger-head .ledger-action')
+    try {
+      show(folio('old', 30.5)); await render()
+      expect(notice()!.textContent).toBe('Needs Action')
+      expect(notice()!.getAttribute('aria-label')).toBe('Needs Action: 30 days old')
+      expect(container.querySelector('.overview-notices')).toBeNull()
+      await act(async () => notice()!.click())
+      expect(onGoTo).toHaveBeenCalledWith('settings', 'manage-holdings')
+      show(folio('old', 30), folio('new', 1)); await render()
+      expect(notice()!.title).toBe('1 of 2 folios outdated')
+      show(folio('new', 1)); await render()
+      expect(notice()).toBeNull()
+    } finally {
+      await act(async () => root.unmount())
+      delete (window as Partial<Window>).matchMedia
+    }
+  })
+
   it('keeps imported fund XIRRs in the ledger without averaging a portfolio XIRR', async () => {
     const positions: Position[] = [12, 24].map((xirr, index) => ({ id: String(index), ticker: `Fund ${index}`, name: `Fund ${index}`, type: 'mutual-fund', quantity: 1, buyPrice: 100, invested: 100, lastPrice: 120, xirr }))
     const folios = [{ id: 'funds', name: 'Funds', importedAt: Date.now(), positions }]
@@ -250,10 +277,18 @@ describe('overview valuation and visible work', () => {
       expect(session.querySelector('time')?.dateTime).toBe('2026-10-01')
       expect(session.querySelector('time')?.textContent).toBe('Thursday 01 Oct 2026')
       expect(session.querySelector('.score-label button')?.getAttribute('aria-label')).toBeNull()
-      expect(session.querySelector('.score-label button')?.getAttribute('title')).toBe('Open Insights')
       expect(session.lastElementChild?.classList.contains('score-session-basis')).toBe(true)
-      await act(async () => session.querySelector<HTMLButtonElement>('button')!.click())
-      expect(onGoTo).toHaveBeenCalledExactlyOnceWith('insights')
+      const toggle = session.querySelector<HTMLButtonElement>('button')!
+      const detail = () => container.querySelector('#session-move-detail')
+      expect(detail()).toBeNull()
+      await act(async () => toggle.click())
+      await act(async () => { await import('./SessionContributors') })
+      expect(detail()?.querySelectorAll('.session-contributors-row')).toHaveLength(2)
+      expect(detail()?.textContent).toContain('−₹8.00')
+      expect(toggle.getAttribute('aria-expanded')).toBe('true')
+      expect(onGoTo).not.toHaveBeenCalled()
+      await act(async () => { document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true })) })
+      expect(detail()).toBeNull()
       // Holdings grow with every import, so nothing may share their row; only the two fixed-height panels are paired.
       const sections = [...container.querySelectorAll('.overview-body > *')]
       expect(sections.map((node) => node.className)).toEqual(['panel panel--ledger', 'overview-pair'])
@@ -277,6 +312,11 @@ describe('overview valuation and visible work', () => {
       state.store = { ...state.store, settings: { ...state.store.settings, hideValues: true } }
       await act(async () => root.render(<Overview onGoTo={vi.fn()} onRequestImport={vi.fn()} />))
       expect([...summary.querySelectorAll('.score-value')].every((node) => node.textContent === '••••••')).toBe(true)
+      await act(async () => toggle.click())
+      expect(detail()?.textContent).toContain('Values are hidden')
+      expect(toggle.getAttribute('title')).toBeNull()
+      await act(async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })) })
+      expect(detail()).toBeNull()
       expect(session.querySelector('.score-value')?.getAttribute('aria-label')).toBe('Session movement hidden')
       expect(session.querySelector('.score-session-basis')?.getAttribute('title')).toBeNull()
       expect(summary.textContent).not.toMatch(/₹|WIN|LOSS|20\.00|10\.00/)

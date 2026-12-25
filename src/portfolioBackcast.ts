@@ -22,7 +22,11 @@ export interface PortfolioBackcastHistory {
   coveredPositions: Position[]
   holdingsIncluded: number
   holdingsTotal: number
+  /** Each covered holding's first and last close in the window, to compare holdings one by one. */
+  spans?: HoldingSpan[]
 }
+
+export interface HoldingSpan { positionId: string; from: HistoryPoint; to: HistoryPoint }
 
 interface PortfolioBackcast extends PortfolioBackcastHistory {
   /** Share of the currently priced INR value represented by these holdings. */
@@ -116,6 +120,7 @@ export async function buildPortfolioBackcast(
     coveredPositions: histories.map((item) => item.position),
     holdingsIncluded: histories.length,
     holdingsTotal: positions.length,
+    spans: histories.map(({ position, points }) => ({ positionId: position.id, from: points[0], to: points[points.length - 1] })),
   }
 }
 

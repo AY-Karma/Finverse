@@ -1,8 +1,7 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useStore, type View } from '../useStore'
 import { useMediaQuery } from '../useMediaQuery'
 import { holdingMoveToday } from '../holdingMarketMoves'
-import { isMarketOpen } from '../live'
 import { dateFormatter } from '../formatters'
 import { portfolioDataLabels } from '../portfolioDataLabels'
 import { privateValue } from '../privacy'
@@ -114,23 +113,14 @@ function moveDay(date: string | null | undefined, today: string): string {
 /** The total and its latest move, in view on every screen. */
 function SidebarPortfolio() {
   const { snapshot, settings } = useStore()
-  const [marketOpen, setMarketOpen] = useState(() => isMarketOpen())
-  useEffect(() => {
-    const timer = window.setInterval(() => setMarketOpen(isMarketOpen()), 30_000)
-    return () => window.clearInterval(timer)
-  }, [])
   if (!snapshot.positions.length) return null
   const hidden = settings.hideValues
   const { sessionValue, isPartialSession } = portfolioDataLabels(snapshot)
   const value = snapshot.pricedCount ? formatCurrency(snapshot.currentValue) : '—'
   const when = moveDay(snapshot.dailyChangeDate, holdingMoveToday())
-  const market = !settings.allowExternalData ? 'Prices paused' : marketOpen ? 'Market open' : 'Market closed'
 
   return <section className="sidebar-portfolio" aria-label="Portfolio value">
-    <div className="sidebar-total">
-      <strong className={value.length > 13 ? 'is-long' : undefined}>{privateValue(value, hidden)}</strong>
-      <span className={`sidebar-market${!settings.allowExternalData ? ' sidebar-market--paused' : marketOpen ? ' is-open' : ''}`} title={market}><span className="sr-only">{market}</span></span>
-    </div>
+    <strong className={`sidebar-total${value.length > 13 ? ' is-long' : ''}`}>{privateValue(value, hidden)}</strong>
     {sessionValue != null && <span className="sidebar-move">
       <b className={hidden ? undefined : gainTone(sessionValue)}>{hidden ? privateValue('', true) : `${signedCurrency(sessionValue)}${!isPartialSession && snapshot.dailyChangePct != null ? ` (${signedPercent(snapshot.dailyChangePct)})` : ''}`}</b>
       <span title={when === 'today' ? undefined : 'Last session'}>{isPartialSession ? `${when}, so far` : when}</span>

@@ -6,22 +6,23 @@ import { dateFormatter, istLongDate, numberFormatter } from '../formatters'
 import { useMediaQuery, useResponsiveLayout } from '../useMediaQuery'
 import { privateValue } from '../privacy'
 import { portfolioDataLabels } from '../portfolioDataLabels'
-import { investmentWorkspace } from '../investmentWorkspace'
+import { investmentWorkspace, type InvestmentSnapshot } from '../investmentWorkspace'
 import { hasVerifiedNsePricing, needsInstrumentReview, shortHoldingNames } from '../instruments'
-import { getFolioFreshness } from '../importFreshness'
+import { folioAgeDays, getFolioFreshness } from '../importFreshness'
 import type { LiveQuote, Position } from '../types'
 import { sipEntriesForFund, type SipEntry } from '../sipHoldings'
 import type { View } from '../useStore'
-import { MarketRefreshStatus } from './MarketRefreshStatus'
+import { MarketStatus } from './MarketStatus'
 import { quoteRefreshIssueText, resolveYahooSymbol } from '../live'
-import { MarketCalendar } from './MarketCalendar'
 import { MarketMoodSection } from './MarketMood'
-import { ActionIcon } from './ActionIcon'
 import { PortfolioWelcome } from './PortfolioWelcome'
 import { MarketIndexTicker } from './MarketIndexTicker'
 import { OverviewNotifications } from './OverviewNotifications'
+import { HiddenValuesState } from './HiddenValuesState'
+import { lazyPanel } from '../lazyPanel'
 import './overviewQuality.css'
 const PortfolioPerformance = lazy(() => import('./PortfolioPerformance').then((module) => ({ default: module.PortfolioPerformance })))
+const SessionContributors = lazyPanel(() => import('./SessionContributors').then((module) => module.SessionContributors), <p className="hint" role="status">Loading session move…</p>)
 
 const LEDGER_PAGE_SIZE = 10
 /** Fills the tallest phone below Overview's header. */
@@ -56,6 +57,32 @@ const FUND_SORT_GROUPS: LedgerSortGroup[] = [
 // Overview redraws every 30 seconds for its market clock; the chart and the mood gauge only when their data changes.
 const PerformancePanel = memo(PortfolioPerformance)
 const MoodPanel = memo(MarketMoodSection)
+
+/** What moved the portfolio this session, opened from the session cell. */
+function SessionMoveDetail({ snapshot, hideValues, setOpen }: { snapshot: InvestmentSnapshot; hideValues: boolean; setOpen: (open: boolean) => void }) {
+  const panel = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const trigger = document.getElementById('session-move')
+    const dismiss = (event: PointerEvent) => {
+      const target = event.target as Node
+      if (!panel.current?.contains(target) && !trigger?.contains(target)) setOpen(false)
+    }
+    const escape = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      setOpen(false)
+      trigger?.focus({ preventScroll: true })
+    }
+    document.addEventListener('pointerdown', dismiss)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', dismiss)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [setOpen])
+  return <div ref={panel} className="session-move-detail" id="session-move-detail" role="region" aria-labelledby="session-move">
+    {hideValues ? <HiddenValuesState /> : <SessionContributors snapshot={snapshot} formatValue={formatCurrency} compact />}
+  </div>
+}
 
 function LedgerToolbar({ label, groups, value, onSort, page, total, onPage, pagesLabel }: {
   label: string
@@ -174,6 +201,7 @@ interface LedgerRow {
 export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo: (view: View, anchor?: string) => void; onRequestImport: () => void; highlightsEntry?: ReactNode }) {
   const { positions, rawPositions, settings, refreshNow, snapshot, marketDataResult } = useStore()
   const chartsFirst = useMediaQuery(CHARTS_FIRST)
+  const phone = useMediaQuery(NARROW_LEDGER)
   const layout = useResponsiveLayout(NARROW_LEDGER)
   // On phones the first frame holds only what fits the screen; the rest of the holdings and the charts follow it.
   const [complete, setComplete] = useState(!layout.narrow || layout.wide)
@@ -187,6 +215,7 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
   const [ledgerPage, setLedgerPage] = useState(0)
   const [expandedFundId, setExpandedFundId] = useState<string | null>(null)
   const [marketNow, setMarketNow] = useState(() => new Date())
+  const [sessionOpen, setSessionOpen] = useState(false)
   const hideValues = settings.hideValues
   const navOnly = positions.length > 0 && positions.every((position) => position.type === 'mutual-fund')
 
@@ -238,7 +267,10 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
   const equityCount = positions.filter((p) => p.type !== 'mutual-fund').length
   const mfCount = positions.filter((p) => p.type === 'mutual-fund').length
   const pendingListings = positions.filter(needsInstrumentReview).length
-  const foliosNeedReview = snapshot.folios.some((folio) => getFolioFreshness(folio, marketNow.getTime()) === 'old')
+  const oldFolios = snapshot.folios.filter((folio) => getFolioFreshness(folio, marketNow.getTime()) === 'old')
+  const foliosNeedReview = oldFolios.length > 0
+  const folioAge = oldFolios.length < snapshot.folios.length ? `${oldFolios.length} of ${snapshot.folios.length} folios outdated`
+    : `${Math.max(...oldFolios.map((folio) => folioAgeDays(folio, marketNow.getTime())))} days old`
 
   const scopePositions = useMemo(
     () =>
@@ -381,12 +413,16 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
     </div>
   )
 
+  const reviewChevron = <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5" /></svg>
+  // On phones the holdings carry one button for whatever they need; wider screens list it under the page title.
+  const needs = [...(foliosNeedReview ? [folioAge] : []), ...(pendingListings ? [`${pendingListings} unconfirmed ${pendingListings === 1 ? 'listing' : 'listings'}`] : [])]
   const renderLedgerHeader = (toolbar?: ReactNode) => <div className="panel-head ledger-head">
-    <div className="panel-head-titles"><span className="panel-title">The Ledger</span></div>
+    <div className="panel-head-titles"><span className="panel-title">The Ledger</span>
+      {phone && needs.length > 0 && <button type="button" className="ledger-action" title={needs.join(' · ')} aria-label={`Needs Action: ${needs.join(', ')}`}
+        onClick={() => onGoTo('settings', foliosNeedReview ? 'manage-holdings' : 'instrument-review')}><span>Needs Action</span></button>}
+    </div>
     <div className="ledger-controls">{renderScope()}{toolbar}</div>
   </div>
-
-  const reviewChevron = <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5" /></svg>
 
   // Holdings grow with every import, so they always take a full row of their own. Only the two panels whose
   // height never depends on the portfolio sit side by side.
@@ -531,6 +567,8 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
         <div className="overview-heading">
           <div className="overview-title-row">
             <h1 className="page-title">Overview</h1>
+            <MarketStatus externalEnabled={settings.allowExternalData} now={marketNow}
+              issue={refreshError || marketDataIssue} issueRole={refreshError ? 'alert' : 'status'} />
             <div className="overview-title-actions">
               <div className="overview-tools"><OverviewNotifications onGoTo={onGoTo} pendingListings={pendingListings} foliosNeedReview={foliosNeedReview} />
                 <span className="overview-refresh-control" title={positions.length === 0 ? 'Import a portfolio first' : navOnly ? 'NAVs update at scheduled publication checks' : 'Refresh latest market prices'}>
@@ -550,7 +588,7 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
               </div>
               {highlightsEntry}
             </div>
-            {(foliosNeedReview || pendingListings > 0) && <div className="overview-notices">
+            {!phone && (foliosNeedReview || pendingListings > 0) && <div className="overview-notices">
               {foliosNeedReview && <div className="overview-review overview-review--folios" role="status">
                 <button className="overview-review-action" type="button" onClick={() => onGoTo('settings', 'manage-holdings')}>
                   <span className="overview-review-note">Update folios</span>
@@ -568,35 +606,30 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
             </div>}
           </div>
         </div>
-        <div className="page-sub overview-sub">
-          <div className="overview-meta">
-            <MarketRefreshStatus externalEnabled={settings.allowExternalData}
-              now={marketNow}
-              issue={refreshError || marketDataIssue} issueRole={refreshError ? 'alert' : 'status'} />
-            <MarketCalendar now={marketNow} />
-          </div>
-        </div>
       </div>
 
+      <div className="overview-session">
       <div className="overview-market-strip">
         <section className="scoreboard scoreboard--session-only" aria-label="Session movement">
         <div className="score score--session" role="group" aria-label="Session summary">
           <div className="score-label">
-            <button type="button" className="session-insights-link" title="Open Insights" onClick={() => onGoTo('insights')}>
-              {fundSession ? dataLabels.isPartialSession ? 'Reported NAV move' : 'NAV move' : dataLabels.isPartialSession ? 'Reported move' : 'Session move'}<ActionIcon name="insights" />
+            <button type="button" id="session-move" className="session-move-toggle" title={hideValues ? undefined : dataLabels.coverageLabel} aria-expanded={sessionOpen} aria-controls="session-move-detail" onClick={() => setSessionOpen((open) => !open)}>
+              <span>{fundSession ? dataLabels.isPartialSession ? 'Reported NAV move' : 'NAV move' : dataLabels.isPartialSession ? 'Reported move' : 'Session move'}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg></span>
             </button>
           </div>
           <div className={`score-value${hideValues || !dailyMoveDirection ? '' : ` ${dailyMoveDirection}`}`}
             aria-label={hideValues ? 'Session movement hidden' : `${dataLabels.sessionLabel} ${fundSession ? 'published NAV' : dataLabels.isPartialSession ? 'reported holdings' : mfCount > 0 ? 'stocks + ETFs' : 'portfolio'} move: ${dailyMove == null ? 'Unavailable' : dailyMoveText}`}>
             {mask(dailyMove == null ? '—' : dailyMoveText)}
           </div>
-          <div className="score-foot score-session-basis" title={hideValues ? undefined : dataLabels.coverageLabel}>
+          <div className="score-foot score-session-basis">
             {sessionDate ? <time dateTime={sessionSnapshot.dailyChangeDate!}><span className="session-weekday">{sessionDate.split(' ')[0]} </span>{sessionDate.slice(sessionDate.indexOf(' ') + 1)}</time> : fundSession ? 'Awaiting published NAVs' : listingsNeedConfirmation ? 'Confirm listings for live prices' : 'Awaiting updates'}
             {!hideValues && dataLabels.sessionTotal > 0 && (mfCount > 0 || dataLabels.isPartialSession || dataLabels.sessionTotal < sessionSnapshot.positions.length) && <span className="session-coverage">{sessionSnapshot.dailyChangeCount} of {dataLabels.sessionTotal} <span className="session-scope-long">{fundSession ? 'published NAVs' : mfCount > 0 ? 'stocks + ETFs' : dataLabels.sessionHoldings}</span><span className="session-scope-short" aria-hidden="true">{fundSession ? 'NAVs' : mfCount > 0 ? 'equity' : 'holdings'}</span></span>}
           </div>
         </div>
         </section>
         <MarketIndexTicker allowed={settings.allowExternalData} indexIds={settings.marketIndices} />
+      </div>
+      {sessionOpen && <SessionMoveDetail snapshot={sessionSnapshot} hideValues={hideValues} setOpen={setSessionOpen} />}
       </div>
 
       <div className="overview-body" data-changed={scope !== 'all' || sort || expandedFundId || refreshing || refreshCoolingDown ? '' : undefined}>

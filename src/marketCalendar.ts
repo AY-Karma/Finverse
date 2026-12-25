@@ -6,6 +6,7 @@ interface MarketHoliday {
 // NSE cash-market closures. Update from the annual circular and any amendments.
 // https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf
 // https://nsearchives.nseindia.com/content/circulars/CMTR72260.pdf
+// https://nsearchives.nseindia.com/content/circulars/CMTR78111.pdf (2027; its Muhurat session on 29 October has no timings yet)
 const HOLIDAYS_BY_YEAR: Readonly<Record<string, readonly MarketHoliday[]>> = {
   '2026': [
     { date: '2026-01-15', name: 'Maharashtra municipal elections' },
@@ -24,6 +25,18 @@ const HOLIDAYS_BY_YEAR: Readonly<Record<string, readonly MarketHoliday[]>> = {
     { date: '2026-11-10', name: 'Diwali-Balipratipada' },
     { date: '2026-11-24', name: 'Guru Nanak Jayanti' },
     { date: '2026-12-25', name: 'Christmas' },
+  ],
+  '2027': [
+    { date: '2027-01-26', name: 'Republic Day' },
+    { date: '2027-03-10', name: 'Id-Ul-Fitr' },
+    { date: '2027-03-22', name: 'Holi' },
+    { date: '2027-03-26', name: 'Good Friday' },
+    { date: '2027-04-14', name: 'Dr. Baba Saheb Ambedkar Jayanti' },
+    { date: '2027-04-15', name: 'Shri Ram Navami' },
+    { date: '2027-04-19', name: 'Shri Mahavir Jayanti' },
+    { date: '2027-05-17', name: 'Bakri Id' },
+    { date: '2027-06-16', name: 'Muharram' },
+    { date: '2027-10-29', name: 'Diwali Laxmi Pujan' },
   ],
 }
 
@@ -93,7 +106,8 @@ export function getMarketCalendarInfo(now: Date) {
     available: Boolean(calendar),
     lastSessionClose: calendar ? sessionTime(lastDay, MARKET_CLOSE_MIN, -1) : null,
     nextSessionOpen: calendar ? sessionTime(nextDay, MARKET_OPEN_MIN, 1) : null,
-    holidays: (calendar ?? []).filter((holiday) => holiday.date >= calendarDate).map((holiday) => ({
+    // After a year's last holiday the next one is in the following year, once NSE has published it.
+    holidays: (calendar ? [...calendar, ...HOLIDAYS_BY_YEAR[String(year + 1)] ?? []] : []).filter((holiday) => holiday.date >= calendarDate).map((holiday) => ({
       ...holiday,
       daysAway: Math.round((Date.parse(`${holiday.date}T00:00:00Z`) - today.getTime()) / DAY_MS),
     })),

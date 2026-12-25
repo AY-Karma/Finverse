@@ -12,11 +12,11 @@ type Shot = { src: string; srcSet?: string; width: number; height: number; alt: 
 
 const SHOTS = {
   overview: { src: overviewShot, srcSet: `${overviewPhoneShot} 1320w, ${overviewShot} 2880w`, width: 2880, height: 1888, alt: 'Overview with today’s move, two market indices, a portfolio performance chart and market mood' },
-  comparison: { src: comparisonShot, width: 1568, height: 1298, alt: 'Market comparison: a sample portfolio 4.9 points ahead of NIFTY 50 over one year' },
-  exposure: { src: exposureShot, width: 1328, height: 966, alt: 'Exposure mix by sector, with weights and values and a switch to market cap' },
-  monitor: { src: monitorShot, width: 1308, height: 1982, alt: 'Monitor with market news and the economic calendar' },
+  comparison: { src: comparisonShot, width: 1528, height: 968, alt: 'Market comparison: a sample portfolio 10 points ahead of NIFTY 50 over one year' },
+  exposure: { src: exposureShot, width: 1132, height: 1080, alt: 'Exposure mix by sector, with weights and values and a switch to market cap' },
+  monitor: { src: monitorShot, width: 1520, height: 1752, alt: 'Monitor with the economic calendar and market news' },
   settings: { src: settingsShot, width: 1520, height: 1128, alt: 'Settings with the imported portfolio, listing and scheme review, and recurring SIPs' },
-  highlights: { src: highlightsShot, width: 1170, height: 2532, alt: 'Portfolio highlights on a phone: your holdings gained more than NIFTY 50 this month' },
+  highlights: { src: highlightsShot, width: 1170, height: 2532, alt: 'Portfolio highlights on a phone: your holdings fell less than NIFTY 50 this month' },
 } satisfies Record<string, Shot>
 
 const FEATURES: { id: string; kicker: string; title: string; body: string; points: string[]; shot: Shot; tall?: boolean }[] = [

@@ -1,31 +1,28 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { effectivePrice, formatCurrency, formatPercent, gainTone, signedCurrency, signedPercent, signedPoints } from '../valuation'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { breakEvenGap, effectivePrice, formatCurrency, formatPercent, gainTone, signedCurrency } from '../valuation'
 import { privateValue } from '../privacy'
 import { BENCHMARKS, marketData } from '../marketData'
 import type { SectorAllocation } from '../investmentWorkspace'
 import { useStore } from '../useStore'
 import { usePortfolioBackcast } from '../usePortfolioBackcast'
 import { portfolioDataLabels } from '../portfolioDataLabels'
-import { dateFormatter } from '../formatters'
 import { buildContributionColumns, type ContributionBarItem, type ContributionDisplay } from '../contributionBars'
-import { InteractiveTrendChart } from './InteractiveTrendChart'
 import { PortfolioWelcome } from './PortfolioWelcome'
 import { HiddenValuesState } from './HiddenValuesState'
 import { backcastCoverage, PortfolioRiskChecks } from './PortfolioRiskChecks'
-import { SessionContributors } from './SessionContributors'
 import './insights.css'
 import './holdingInsights.css'
 import { HoldingMarketMoves } from './HoldingMarketMoves'
 import { ComparisonSketch } from './ComparisonSketch'
-import { ComparisonPeriodSwitch, MarketComparisonSummary } from './MarketComparisonSummary'
+import { ComparisonChart, ComparisonPeriodSwitch, ComparisonVerdict, type ComparedDay } from './MarketComparisonSummary'
 import { COMPARISON_PERIODS, historyForPeriod, periodAvailable, type ComparisonPeriod } from '../marketComparison'
 import { ExposureCards } from './ExposureCards'
 import { MoverCards } from './MoverCards'
+import { PortfolioHealth } from './PortfolioHealth'
 import { holdingMovePeriod, holdingMoveToday } from '../holdingMarketMoves'
 
 const BENCHMARK_REUSE_MS = 5 * 60_000
 
-type BenchmarkPoint = { ts: number; portfolio: number; benchmark?: number }
 type ContributionRange = 'today' | 'month' | 'year' | 'custom'
 
 export function InsightsView({ onRequestImport }: { onRequestImport: () => void }) {
@@ -66,50 +63,10 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
   const [benchmarkLoading, setBenchmarkLoading] = useState(false)
   const [benchmarkError, setBenchmarkError] = useState(false)
   const [benchmarkReload, setBenchmarkReload] = useState(0)
+  /** Kept while another benchmark is compared, so the health check always measures against the same index. */
+  const [niftyPoints, setNiftyPoints] = useState<typeof benchmarkPoints>([])
   const reusableBenchmark = useRef<{ key: string; at: number; points: typeof benchmarkPoints } | null>(null)
   const [contributionDisplay, setContributionDisplay] = useState<ContributionDisplay>('price')
-  const [sessionExpanded, setSessionExpanded] = useState(false)
-  const summaryRef = useRef<HTMLDivElement>(null)
-
-  useLayoutEffect(() => {
-    if (!sessionExpanded) return
-    const position = () => {
-      const summary = summaryRef.current
-      const detail = summary?.querySelector<HTMLElement>('#session-detail')
-      if (!summary || !detail) return
-      const box = summary.getBoundingClientRect()
-      const below = window.innerHeight - box.bottom - 16
-      const above = box.top - 16
-      const showBelow = below >= Math.min(detail.scrollHeight, 440) || below >= above
-      detail.style.top = showBelow ? 'calc(100% + 8px)' : 'auto'
-      detail.style.bottom = showBelow ? 'auto' : 'calc(100% + 8px)'
-      detail.style.maxHeight = `${Math.max(120, Math.min(440, showBelow ? below : above))}px`
-    }
-    const dismiss = (event: MouseEvent) => {
-      if (!(event.target instanceof Node)) return
-      const trigger = summaryRef.current?.querySelector('#session-kpi')
-      const detail = summaryRef.current?.querySelector('#session-detail')
-      if (!trigger?.contains(event.target) && !detail?.contains(event.target)) {
-        setSessionExpanded(false)
-      }
-    }
-    const escape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      setSessionExpanded(false)
-      summaryRef.current?.querySelector<HTMLButtonElement>('#session-kpi')?.focus()
-    }
-    position()
-    window.addEventListener('resize', position)
-    window.addEventListener('scroll', position, true)
-    document.addEventListener('click', dismiss)
-    document.addEventListener('keydown', escape)
-    return () => {
-      window.removeEventListener('resize', position)
-      window.removeEventListener('scroll', position, true)
-      document.removeEventListener('click', dismiss)
-      document.removeEventListener('keydown', escape)
-    }
-  }, [sessionExpanded])
 
   const { backcast, history: backcastHistory, loading: backcastLoading, error: backcastError, retry: retryBackcast, days: backcastDays, key: backcastKey } = usePortfolioBackcast({
     positions: snapshot.positions, quotes: snapshot.quotes, allowExternalData: settings.allowExternalData,
@@ -161,6 +118,7 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
       if (points.length >= 2) {
         reusableBenchmark.current = { key: requestKey, at: Date.now(), points }
         setBenchmarkPoints(points)
+        if (benchmarkId === 'nifty-50') setNiftyPoints(points)
         setBenchmarkError(false)
         setBenchmarkLoading(false)
       } else if (attempt < 2) {
@@ -187,7 +145,8 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
   const activePeriod = periodAvailability[comparisonPeriod] ? comparisonPeriod : 'all'
   const periodHistory = useMemo(() => historyForPeriod(analyticsHistory, activePeriod, Date.now()), [analyticsHistory, activePeriod])
 
-  const benchmarkSeries = useMemo<BenchmarkPoint[]>(() => {
+  // Only days both have a price, so the headline and the end of the line are the same day.
+  const comparedDays = useMemo<ComparedDay[]>(() => {
     const analyticsHistory = periodHistory
     if (analyticsHistory.length < 2) return []
     const observedDate = (at: number) => new Date(at + 5.5 * 3600000).toISOString().slice(0, 10)
@@ -196,19 +155,12 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
     const history = sharedStart > 0 ? analyticsHistory.slice(sharedStart) : analyticsHistory
     const firstPortfolio = history[0].value
     const firstBenchmark = benchmarkCloses.get(observedDate(history[0].at))
-    return history.map((point) => {
+    if (!firstBenchmark || firstPortfolio <= 0) return []
+    return history.flatMap((point) => {
       const matching = benchmarkCloses.get(observedDate(point.at))
-      return {
-        ts: point.at,
-        portfolio: firstPortfolio > 0 ? ((point.value / firstPortfolio) - 1) * 100 : 0,
-        benchmark: firstBenchmark && matching ? ((matching / firstBenchmark) - 1) * 100 : undefined,
-      }
+      return matching ? [{ ts: point.at, portfolio: (point.value / firstPortfolio - 1) * 100, benchmark: (matching / firstBenchmark - 1) * 100 }] : []
     })
   }, [periodHistory, benchmarkPoints])
-  const latestPortfolioPoint = benchmarkSeries[benchmarkSeries.length - 1]
-  const benchmarkLatest = [...benchmarkSeries].reverse().find((point) => point.benchmark != null) ?? latestPortfolioPoint
-  // The headline, its dates and its day count all end on the last day both have a price.
-  const comparedSeries = useMemo(() => benchmarkLatest ? benchmarkSeries.slice(0, benchmarkSeries.indexOf(benchmarkLatest) + 1) : benchmarkSeries, [benchmarkSeries, benchmarkLatest])
 
 
   if (snapshot.positions.length === 0) {
@@ -219,6 +171,7 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
 
   const hide = settings.hideValues
   const mask = (value: string) => privateValue(value, hide)
+  const compared = !hide && comparedDays.length >= 2 ? comparedDays[comparedDays.length - 1] : null
   const value = (amount: number) => mask(formatCurrency(amount))
   const hasDailyData = contributionColumns.tailwinds.length > 0 || contributionColumns.headwinds.length > 0
   const moverDisplay = <div className="seg" aria-label="Mover display"><button type="button" onClick={() => setContributionDisplay('price')} aria-pressed={contributionDisplay === 'price'}>Price Δ</button><button type="button" onClick={() => setContributionDisplay('percent')} aria-pressed={contributionDisplay === 'percent'}>% Δ</button></div>
@@ -239,18 +192,16 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
     : benchmarkError ? `Could not load ${selectedBenchmark.label} history.` : 'Historical portfolio prices are unavailable.'
   const comparisonNote = selectedBenchmark.unavailableReason ?? (!settings.allowExternalData ? 'Market data paused'
     : comparisonLoading ? 'Loading past prices…'
-      : backcast ? `Prices cover ${mask(`${backcast.coveragePct.toFixed(0)}%`)} of value` : null)
+      : backcast && backcast.coveragePct < 99.5 ? `Prices cover ${mask(`${backcast.coveragePct.toFixed(0)}%`)} of value` : null)
   const retryComparison = () => {
     if (backcastError) retryBackcast()
     if (benchmarkError) setBenchmarkReload((count) => count + 1)
   }
   const exposureSectors = withOtherSectors(snapshot.sectors)
   const dataLabels = portfolioDataLabels(snapshot)
-  const sessionDate = snapshot.dailyChangeDate
-    ? dateFormatter({ day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(new Date(`${snapshot.dailyChangeDate}T00:00:00+05:30`))
-    : null
+  const breakEven = breakEvenGap(snapshot.currentValue, snapshot.pricedInvested)
+  const belowCost = snapshot.pnl < 0
   const summaryPnlTone = gainTone(snapshot.pnl)
-  const sessionDirection = hide || dataLabels.sessionValue == null || dataLabels.sessionValue === 0 ? '' : dataLabels.sessionValue > 0 ? 'up' : 'down'
 
   return (
     <div className="insights-page">
@@ -263,20 +214,17 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
 
       {!snapshot.valuationComplete && <p className="insights-valuation-notice" role="status">{snapshot.unpricedCount} holding{snapshot.unpricedCount === 1 ? '' : 's'} unpriced. Values and P&L cover {snapshot.pricedCount} priced holdings; incomplete values are excluded from tracked history.</p>}
 
-      <div ref={summaryRef} className="insights-overview-summary enter d1">
+      <div className="insights-overview-summary enter d1">
         <section className="insights-portfolio-summary" aria-label="Portfolio summary">
           <div className={`insights-summary-metrics${snapshot.valuationComplete ? '' : ' insights-summary-metrics--partial'}`} tabIndex={0} role="group" aria-label="Portfolio values">
           <div className="insights-summary-current">
             <span className="score-label">Current value</span>
             <div className="insights-summary-reading"><strong>{snapshot.pricedCount ? value(snapshot.currentValue) : 'Unpriced'}</strong></div>
           </div>
-          <button type="button" id="session-kpi" className={`insights-summary-session${sessionExpanded ? ' is-open' : ''}`} onClick={() => setSessionExpanded((open) => !open)} aria-expanded={sessionExpanded} aria-controls="session-detail">
-            <span className="insights-summary-session-label"><span>Session move</span><i className="insights-summary-chevron" aria-hidden="true" /></span>
-            <span className="insights-summary-reading">
-              <strong className={sessionDirection}>{mask(dataLabels.sessionValue == null ? 'Unavailable' : signedCurrency(dataLabels.sessionValue))}</strong>
-              <span className={`hint${snapshot.dailyChangePct != null && sessionDirection ? ` ${sessionDirection}` : ''}`}>{hide ? 'Values hidden' : snapshot.dailyChangePct != null ? formatPercent(snapshot.dailyChangePct) : dataLabels.sessionValue == null ? 'Awaiting updates' : 'Reported change'}</span>
-            </span>
-          </button>
+          <div className="insights-summary-even">
+            <span className="score-label">{hide ? 'Break-even' : belowCost ? 'To break even' : 'Profit cushion'}</span>
+            <div className="insights-summary-reading"><strong className={hide || breakEven == null ? '' : belowCost ? 'down' : 'up'}>{breakEven == null ? 'Unpriced' : mask(`${breakEven.toFixed(2)}%`)}</strong></div>
+          </div>
           <div className="insights-summary-invested">
             <span className="score-label">Invested</span>
             <div className="insights-summary-reading"><strong>{value(snapshot.invested)}</strong></div>
@@ -289,66 +237,54 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
             </div>
           </div>
           </div>
-          <div className="insights-summary-context">
-            {hide ? 'Session details hidden' : <><span>{dataLabels.isPartialSession ? 'Partial session' : 'Session'}{sessionDate && <> · {sessionDate}</>}</span><span>{dataLabels.coverageLabel}</span></>}
-          </div>
         </section>
-        {sessionExpanded && <div className="insights-summary-detail" id="session-detail" role="region" aria-labelledby="session-kpi">
-          {hide ? <HiddenValuesState /> : <SessionContributors snapshot={snapshot} formatValue={value} compact />}
-        </div>}
       </div>
 
       <div className="insight-grid enter d2">
+        <PortfolioHealth snapshot={snapshot} spans={backcast?.spans} nifty={niftyPoints} historyLoading={backcastLoading || benchmarkLoading} allowExternalData={settings.allowExternalData} hideValues={hide} />
+
         <section className="panel insight-panel insight-panel--wide insight-panel--benchmark chart-open">
           <div className="performance-panel-header"><span className="panel-title">Market comparison</span>
-            <div className="comparison-controls">
-              {!hide && benchmarkSeries.length >= 2 && Object.values(periodAvailability).filter(Boolean).length > 1
-                && <ComparisonPeriodSwitch period={activePeriod} available={periodAvailability} onChange={setComparisonPeriod} />}
-              <details className="benchmark-menu">
-                <summary aria-label={`Compare with ${selectedBenchmark.label}. Choose a benchmark`}>
-                  <span>vs</span>{' '}
-                  <strong>{selectedBenchmark.label}</strong>
-                  <i aria-hidden="true" />
-                </summary>
-                <div className="benchmark-menu-popover">
-                  {(['India', 'Global'] as const).map((region) => (
-                    <div className="benchmark-menu-group" key={region}>
-                      <span>{region}</span>
-                      {BENCHMARKS.filter((item) => item.region === region).map((item) => (
-                        <button
-                          type="button"
-                          className={item.id === benchmarkId ? 'is-selected' : ''}
-                          aria-current={item.id === benchmarkId ? 'true' : undefined}
-                          key={item.id}
-                          onClick={(event) => {
-                            setBenchmarkId(item.id)
-                            event.currentTarget.closest('details')?.removeAttribute('open')
-                          }}
-                        >
-                          <span>{item.label}</span>
-                          <small>{item.unavailableReason ? 'Unavailable' : item.id === benchmarkId ? 'Selected' : ''}</small>
-                        </button>
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              </details>
-            </div>
           </div>
           <div className="performance-comparison">
+          <ComparisonVerdict compared={compared} benchmarkLabel={selectedBenchmark.label}>
+          <details className="benchmark-menu">
+            <summary aria-label={`Compare with ${selectedBenchmark.label}. Choose a benchmark`}>
+              <strong>{selectedBenchmark.label}</strong>
+              <i aria-hidden="true" />
+            </summary>
+            <div className="benchmark-menu-popover">
+              {(['India', 'Global'] as const).map((region) => (
+                <div className="benchmark-menu-group" key={region}>
+                  <span>{region}</span>
+                  {BENCHMARKS.filter((item) => item.region === region).map((item) => (
+                    <button
+                      type="button"
+                      className={item.id === benchmarkId ? 'is-selected' : ''}
+                      aria-current={item.id === benchmarkId ? 'true' : undefined}
+                      key={item.id}
+                      onClick={(event) => {
+                        setBenchmarkId(item.id)
+                        event.currentTarget.closest('details')?.removeAttribute('open')
+                      }}
+                    >
+                      <span>{item.label}</span>
+                      <small>{item.unavailableReason ? 'Unavailable' : item.id === benchmarkId ? 'Selected' : ''}</small>
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </details>
+          </ComparisonVerdict>
           {hide ? <HiddenValuesState /> : <>
-          {benchmarkSeries.length >= 2 && benchmarkLatest && <MarketComparisonSummary
-            portfolio={benchmarkLatest.portfolio}
-            benchmark={benchmarkLatest.benchmark ?? null}
-            benchmarkLabel={selectedBenchmark.label}
-            points={comparedSeries}
-          />}
-          <div className="insight-chart insight-chart--benchmark">
-            {benchmarkSeries.length >= 2 ? (
-              <BenchmarkChart key={`${benchmarkId}-${activePeriod}`} series={benchmarkSeries} benchmarkLabel={selectedBenchmark.label} />
-            ) : <div className="chart-empty chart-empty--tracking"><ComparisonSketch loading={comparisonLoading} /><strong>{comparisonTitle}</strong><span>{comparisonFailure && <>{comparisonFailure}{trackedAvailable && ' '}</>}{(!comparisonFailure || trackedAvailable) && comparisonDescription}</span>{comparisonFailure && <button type="button" className="benchmark-retry" onClick={retryComparison}>Retry</button>}</div>}
+          <div className="comparison-body">
+            {compared ? <>
+              <ComparisonChart key={`${benchmarkId}-${activePeriod}`} points={comparedDays} benchmarkLabel={selectedBenchmark.label} />
+              {Object.values(periodAvailability).filter(Boolean).length > 1 && <ComparisonPeriodSwitch period={activePeriod} available={periodAvailability} onChange={setComparisonPeriod} />}
+            </> : <div className="chart-empty chart-empty--tracking"><ComparisonSketch loading={comparisonLoading} /><strong>{comparisonTitle}</strong><span>{comparisonFailure && <>{comparisonFailure}{trackedAvailable && ' '}</>}{(!comparisonFailure || trackedAvailable) && comparisonDescription}</span>{comparisonFailure && <button type="button" className="benchmark-retry" onClick={retryComparison}>Retry</button>}</div>}
           </div>
-          {benchmarkSeries.length >= 2 && <span className="hint insight-chart-footnote">Today’s holdings at past prices, not your P&amp;L{comparisonFailure ? <> · {comparisonFailure} <button type="button" className="benchmark-retry" onClick={retryComparison}>Retry</button></> : comparisonNote && <> · {comparisonNote}</>}</span>}
+          {compared && <span className="hint insight-chart-footnote">Today’s holdings at past prices, not your P&amp;L{comparisonFailure ? <> · {comparisonFailure} <button type="button" className="benchmark-retry" onClick={retryComparison}>Retry</button></> : comparisonNote && <> · {comparisonNote}</>}</span>}
           </>}
           </div>
         </section>
@@ -378,31 +314,6 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
     </div>
   )
 }
-
-const formatReturn = (amount: number) => signedPercent(amount, 1)
-
-/** Its inputs change with new closes, not with every price update, so the chart is not redrawn in between. */
-const BenchmarkChart = memo(function BenchmarkChart({ series, benchmarkLabel }: { series: BenchmarkPoint[]; benchmarkLabel: string }) {
-  const rows = useMemo(() => series.map((item) => ({ at: item.ts, portfolio: item.portfolio, benchmark: item.benchmark })), [series])
-  const lines = useMemo(() => [
-    { key: 'portfolio', label: 'Your holdings', color: 'var(--chart-portfolio)' },
-    { key: 'benchmark', label: benchmarkLabel, color: 'var(--chart-benchmark)', connectGaps: true },
-  ], [benchmarkLabel])
-  return <InteractiveTrendChart
-    rows={rows}
-    lines={lines}
-    valueFormatter={formatReturn}
-    differenceFormatter={signedPoints}
-    differenceLabel="Return gap"
-    yAxisLabel="Return (%)"
-    includeZero
-    appearance="insight"
-    fitAll
-    showArea={false}
-    shadeGap
-    endTags
-  />
-})
 
 const MAX_SECTORS = 10
 

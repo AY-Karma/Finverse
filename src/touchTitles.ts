@@ -29,9 +29,12 @@ export function installTouchTitles(): () => void {
   let holdTimer = 0
   let press: { x: number; y: number; titled: Element } | null = null
   let swallowClick = false
+  let removal: MutationObserver | null = null
 
   const hide = () => {
     window.clearTimeout(hideTimer)
+    removal?.disconnect()
+    removal = null
     tip?.remove()
     tip = null
   }
@@ -39,7 +42,7 @@ export function installTouchTitles(): () => void {
   const show = (titled: Element) => {
     hide()
     const text = titleOf(titled)
-    if (!text) return
+    if (!text || !titled.isConnected) return
     const host = titled.closest('dialog[open]') ?? document.body
     tip = document.createElement('div')
     tip.className = 'touch-tip'
@@ -61,6 +64,9 @@ export function installTouchTitles(): () => void {
     tip.style.top = `${top}px`
     tip.style.left = `${left}px`
     hideTimer = window.setTimeout(hide, VISIBLE_MS)
+    // The same tap can replace what the label describes, such as a highlight moving on; the label goes with it.
+    removal = new MutationObserver(() => { if (!titled.isConnected) hide() })
+    removal.observe(document.body, { childList: true, subtree: true })
   }
 
   const onDown = (event: PointerEvent) => {

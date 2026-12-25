@@ -43,4 +43,17 @@ describe('touch titles', () => {
     expect(tip()).toBe('Dismiss headline')
     expect(onClick).not.toHaveBeenCalled()
   })
+
+  it('removes the label together with the element it describes', async () => {
+    document.body.innerHTML = '<section><p title="Full fund name">Fund</p></section><i></i>'
+    const text = document.querySelector('p')!
+    touch('pointerdown', text)
+    touch('pointerup', text)
+    document.querySelector('i')!.remove()
+    await Promise.resolve()
+    expect(tip()).toBe('Full fund name')
+    document.querySelector('section')!.remove()
+    await Promise.resolve()
+    expect(tip()).toBeUndefined()
+  })
 })
