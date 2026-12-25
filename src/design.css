@@ -572,25 +572,6 @@ body {
   font-variant-numeric: tabular-nums;
 }
 .score-session-basis { display: grid; gap: 4px; }
-.session-insights-link {
-  display: inline-flex;
-  position: relative;
-  align-items: center;
-  gap: 6px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.session-insights-link svg { width: 14px; height: 14px; }
-@media (hover: hover) and (pointer: fine) { .session-insights-link:hover { color: var(--primary-hover); } }
-.session-insights-link:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; border-radius: 3px; }
-@media (pointer: coarse) {
-  .session-insights-link::after { content: ''; position: absolute; inset: -12px -6px; }
-}
-
 .overview-tools {
   display: flex;
   align-items: center;
@@ -2722,8 +2703,8 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
    Compact controls keep their look; on touch screens an invisible pseudo-element grows each hit area to
    44px (Apple HIG) without moving anything. The inset only expands sides that are shorter than 44px. */
 @media (pointer: coarse) {
-  :where(.brand--home, .session-insights-link, .mn-company, .benchmark-retry, .interactive-trend-latest, .risk-help, .icon-btn, .benchmark-menu summary, .market-status summary) { position: relative; }
-  :is(.brand--home, .session-insights-link, .mn-company, .benchmark-retry, .interactive-trend-latest, .risk-help, .icon-btn, .benchmark-menu summary)::after,
+  :where(.brand--home, .mn-company, .benchmark-retry, .interactive-trend-latest, .risk-help, .icon-btn, .benchmark-menu summary, .market-status summary) { position: relative; }
+  :is(.brand--home, .mn-company, .benchmark-retry, .interactive-trend-latest, .risk-help, .icon-btn, .benchmark-menu summary)::after,
   .market-status summary::before {
     content: '';
     position: absolute;

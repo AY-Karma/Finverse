@@ -125,8 +125,20 @@
 .overview-market-strip :is(.score-foot, .ticker-delta, .ticker-status) { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 5px; max-width: 100%; margin: 0; font-size: 14px; line-height: 1.4; }
 .overview-market-strip :is(.score-foot, .ticker-delta) > * { white-space: nowrap; }
 .overview-market-strip .session-coverage::before { content: '· '; }
-/* The icon hangs beside the words, so the words are what sits centred over the value. */
-.overview-market-strip .session-insights-link svg { position: absolute; left: calc(100% + 5px); }
+/* The whole session cell opens its detail: the button's hit area covers it. */
+.session-move-toggle { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.overview-market-strip .score--session > .score-label { position: static; z-index: auto; }
+.session-move-toggle::after { content: ''; position: absolute; z-index: 2; inset: 0; }
+.session-move-toggle:is([aria-expanded='true'], :focus-visible)::after { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.session-move-toggle:focus-visible { outline: none; }
+.session-move-toggle:focus-visible::after { outline: 2px solid var(--primary-focus); outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) { .session-move-toggle:hover::after { background: color-mix(in srgb, var(--ink) 4%, transparent); } }
+/* The chevron hangs beside the words, so the words are what sits centred over the value. */
+.session-move-toggle > span { position: relative; display: inline-block; }
+.session-move-toggle svg { position: absolute; top: calc(50% - 7px); left: calc(100% + 3px); width: 14px; height: 14px; fill: none; stroke: var(--ink-subtle); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.session-move-toggle[aria-expanded='true'] svg { rotate: 180deg; }
+.overview-session { position: relative; }
+.session-move-detail { position: absolute; z-index: 5; top: calc(100% + 8px); left: 0; width: min(400px, 100%); padding: 16px; border: 1px solid var(--hairline-strong); border-radius: var(--r-md); background: var(--surface-1); box-shadow: 0 12px 32px rgb(0 0 0 / .18); }
 .ticker-note { color: var(--ink-subtle); font-weight: 400; }
 .session-scope-short { display: none; }
 @container market-strip (max-width: 1080px) { .session-weekday { display: none; } }
@@ -143,10 +155,10 @@
   .overview-market-strip time:only-child > .session-weekday { display: block; }
   .ticker-note { font-size: 11px; }
 }
-@container market-strip (max-width: 440px) { .overview-market-strip .session-insights-link svg { display: none; } }
 @container market-strip (max-width: 370px) {
   .overview-market-strip :is(.score, .ticker-item) { padding-inline: 4px; }
   .overview-market-strip :is(.score-value, .ticker-val) { font-size: 16px; }
+  .session-move-toggle svg { display: none; }
 }
 
 .performance-retry { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin: 12px 0; color: var(--ink-subtle); font-size: 12px; }
