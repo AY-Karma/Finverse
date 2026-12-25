@@ -74,7 +74,7 @@ To try it without your own data, open `/app?sample` in development (or on a Verc
 | `npm run build` | Type-check and production build |
 
 - `src/` React 19 + TypeScript app. Screens live in `src/views`, the landing page in `src/landing`.
-- `api/` serverless handlers for quotes, history, news, NSE listings, market cap and the economic calendar. They run on Vercel (`bom1`) and inside the Vite dev server.
+- `api/` serverless handlers for quotes, history, news, NSE listings, market cap, the economic calendar and the health check's public NSE lists. They run on Vercel (`bom1`) and inside the Vite dev server.
 - `vercel.json` and `public/_headers` carry the routing and security headers, including a strict CSP. Edit the inline theme script in `index.html` only together with its CSP hash.
 
 Market data is indicative and may be delayed. Finverse is not investment advice.

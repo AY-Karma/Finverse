@@ -21,6 +21,7 @@ import { ComparisonPeriodSwitch, MarketComparisonSummary } from './MarketCompari
 import { COMPARISON_PERIODS, historyForPeriod, periodAvailable, type ComparisonPeriod } from '../marketComparison'
 import { ExposureCards } from './ExposureCards'
 import { MoverCards } from './MoverCards'
+import { PortfolioHealth } from './PortfolioHealth'
 import { holdingMovePeriod, holdingMoveToday } from '../holdingMarketMoves'
 
 const BENCHMARK_REUSE_MS = 5 * 60_000
@@ -66,6 +67,8 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
   const [benchmarkLoading, setBenchmarkLoading] = useState(false)
   const [benchmarkError, setBenchmarkError] = useState(false)
   const [benchmarkReload, setBenchmarkReload] = useState(0)
+  /** Kept while another benchmark is compared, so the health check always measures against the same index. */
+  const [niftyPoints, setNiftyPoints] = useState<typeof benchmarkPoints>([])
   const reusableBenchmark = useRef<{ key: string; at: number; points: typeof benchmarkPoints } | null>(null)
   const [contributionDisplay, setContributionDisplay] = useState<ContributionDisplay>('price')
   const [sessionExpanded, setSessionExpanded] = useState(false)
@@ -161,6 +164,7 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
       if (points.length >= 2) {
         reusableBenchmark.current = { key: requestKey, at: Date.now(), points }
         setBenchmarkPoints(points)
+        if (benchmarkId === 'nifty-50') setNiftyPoints(points)
         setBenchmarkError(false)
         setBenchmarkLoading(false)
       } else if (attempt < 2) {
@@ -299,6 +303,8 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
       </div>
 
       <div className="insight-grid enter d2">
+        <PortfolioHealth snapshot={snapshot} spans={backcast?.spans} nifty={niftyPoints} historyLoading={backcastLoading || benchmarkLoading} allowExternalData={settings.allowExternalData} hideValues={hide} />
+
         <section className="panel insight-panel insight-panel--wide insight-panel--benchmark chart-open">
           <div className="performance-panel-header"><span className="panel-title">Market comparison</span>
             <div className="comparison-controls">

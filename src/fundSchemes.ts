@@ -66,6 +66,12 @@ function schemeIdentity(name: string) {
   }
 }
 
+/** The plan a scheme name states; null when it names neither, or both. */
+export function fundPlan(name: string): 'direct' | 'regular' | null {
+  const identity = schemeIdentity(name)
+  return identity.conflicted ? null : identity.plan === 'direct' ? 'direct' : identity.plan === 'regular' ? 'regular' : null
+}
+
 /** Explicit confirmation can establish an abbreviated fund name, but cannot substitute a plan or option. */
 export function canConfirmFundScheme(importedName: string, candidate: FundSchemeCandidate): boolean {
   if (!validName(importedName) || !isCandidate(candidate)) return false
