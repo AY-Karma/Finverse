@@ -20,7 +20,7 @@ afterEach(async () => {
 })
 
 const render = (date: string, props = {}) => act(async () => root.render(<MarketStatus externalEnabled now={new Date(date)} {...props} />))
-const line = () => [...container.querySelectorAll('summary > span')].map((part) => part.textContent)
+const line = () => [...container.querySelectorAll('.market-status-line > span')].map((part) => part.textContent)
 const panel = () => container.querySelector('.market-status-panel')!.textContent
 
 describe('market status', () => {

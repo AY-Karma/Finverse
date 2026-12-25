@@ -530,6 +530,8 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
         <div className="overview-heading">
           <div className="overview-title-row">
             <h1 className="page-title">Overview</h1>
+            <MarketStatus externalEnabled={settings.allowExternalData} now={marketNow}
+              issue={refreshError || marketDataIssue} issueRole={refreshError ? 'alert' : 'status'} />
             <div className="overview-title-actions">
               <div className="overview-tools"><OverviewNotifications onGoTo={onGoTo} pendingListings={pendingListings} foliosNeedReview={foliosNeedReview} />
                 <span className="overview-refresh-control" title={positions.length === 0 ? 'Import a portfolio first' : navOnly ? 'NAVs update at scheduled publication checks' : 'Refresh latest market prices'}>
@@ -549,8 +551,6 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
               </div>
               {highlightsEntry}
             </div>
-            <MarketStatus externalEnabled={settings.allowExternalData} now={marketNow}
-              issue={refreshError || marketDataIssue} issueRole={refreshError ? 'alert' : 'status'} />
             {(foliosNeedReview || pendingListings > 0) && <div className="overview-notices">
               {foliosNeedReview && <div className="overview-review overview-review--folios" role="status">
                 <button className="overview-review-action" type="button" onClick={() => onGoTo('settings', 'manage-holdings')}>

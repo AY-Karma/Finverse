@@ -36,8 +36,10 @@ export function MarketStatus({ externalEnabled, now, issue, issueRole = 'status'
     }}>
       <summary title="Market sessions and holidays">
         <i className="market-status-dot" aria-hidden="true" />
-        <span className="market-status-state" role="status">{state}</span>
-        {next && <span className="market-status-next">{next}</span>}
+        <span className="market-status-line">
+          <span role="status">{state}</span>
+          {next && <span className="market-status-next">{next}</span>}
+        </span>
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
       </summary>
       <section className="market-status-panel" aria-label="Market sessions and holidays">
