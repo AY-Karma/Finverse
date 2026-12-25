@@ -16,6 +16,9 @@ vi.mock('../marketCapReference', () => ({ loadMarketCapReference: state.classifi
 vi.mock('../useStore', () => ({ useStore: () => state.store }))
 vi.mock('../portfolioBackcast', async (original) => ({ ...await original<typeof import('../portfolioBackcast')>(), buildPortfolioBackcast: state.build }))
 vi.mock('../marketData', async (original) => ({ ...await original<typeof import('../marketData')>(), marketData: { benchmarkHistory: state.benchmark, history: state.history } }))
+vi.mock('../useMarketIndexQuotes', () => ({ useMarketIndexQuotes: () => ({
+  quotes: { '^NSEI': { price: 26000, change: 257, pct: 1, at: Date.parse('2026-10-30T15:30:00+05:30') } }, unavailable: [], loading: false,
+}) }))
 vi.mock('./InteractiveTrendChart', () => ({ InteractiveTrendChart: (props: ComponentProps<typeof import('./InteractiveTrendChart').InteractiveTrendChart>) => {
   state.chart(props)
   const { lines, rows } = props
@@ -102,7 +105,7 @@ it('keeps the last applied custom contribution results through incomplete dates 
   expect(state.history).toHaveBeenCalledOnce()
 })
 
-it('keeps session totals and contributors on stocks and ETFs until same-session NAVs publish', async () => {
+it('compares the day with NIFTY 50 on stocks and ETFs until same-session NAVs publish', async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-10-30T18:00:00+05:30'))
   const positions: Position[] = [
@@ -119,26 +122,21 @@ it('keeps session totals and contributors on stocks and ETFs until same-session 
   }
   state.store.snapshot = investmentWorkspace.readSnapshot({ folios, quotes })
   await act(async () => root!.render(<InsightsView onRequestImport={vi.fn()} />))
-  const card = container.querySelector<HTMLButtonElement>('#session-kpi')!
-  expect(card.querySelector('strong')?.textContent).toBe('+₹7.00')
+  const card = container.querySelector('.insights-summary-day')!
+  // 7 on 223 for the stock and ETF; the fund's older NAV stays out.
+  expect(card.querySelector('small')?.textContent).toBe('+3.14% vs +1.00%')
+  expect(card.querySelector('strong')?.textContent).toBe('2.14 pts ahead')
   expect(container.querySelector('.insights-summary-context')?.textContent).toContain('2 of 2 stocks + ETFs')
-  await act(async () => card.click())
-  expect(container.querySelectorAll('.session-contributors-row')).toHaveLength(2)
-  expect(container.querySelector('.session-contributors-total')).toBeNull()
-  expect(container.querySelector('.session-contributors-note')).toBeNull()
   const published = { ...quotes, [quoteKey(positions[2])]: { ...quotes[quoteKey(positions[2])], at: Date.parse('2026-10-30T00:00:00+05:30') } }
   state.store.snapshot = investmentWorkspace.readSnapshot({ folios, quotes: published })
   await act(async () => root!.render(<InsightsView onRequestImport={vi.fn()} />))
-  expect(card.querySelector('strong')?.textContent).toBe('+₹9.00')
+  expect(card.querySelector('small')?.textContent).toBe('+2.43% vs +1.00%')
   expect(container.querySelector('.insights-summary-context')?.textContent).toContain('3 of 3 session holdings')
-  expect(container.querySelectorAll('.session-contributors-row')).toHaveLength(3)
-  expect(container.querySelector('.session-contributors-total')).toBeNull()
   state.store.settings.hideValues = true
   await act(async () => root!.render(<InsightsView onRequestImport={vi.fn()} />))
   expect(card.querySelector('strong')?.textContent).toBe('••••••')
-  expect(card.querySelector('.hint')?.textContent).toBe('Values hidden')
+  expect(card.querySelector('small')?.textContent).toBe('Values hidden')
   expect(container.querySelector('.insights-summary-context')?.textContent).not.toMatch(/3 of 3|session holdings/)
-  expect(container.querySelector('.session-contributors')).toBeNull()
 })
 
 it('rebases both comparison returns on the first shared date when the benchmark has a holiday', async () => {
@@ -246,7 +244,7 @@ it('hides exposure labels, counts and relative sizes while masked, then restores
   expect(panel.querySelector('.expo-mix')).not.toBeNull()
 })
 
-it('masks the moved summary and contributor detail', async () => {
+it('masks the portfolio summary', async () => {
   await renderInsights([100, 80].map((value, index) => ({ at: Date.UTC(2026, 0, 1 + index), value, invested: 100 })))
   state.store.settings.hideValues = true
   await act(async () => root!.render(<InsightsView onRequestImport={vi.fn()} />))
@@ -254,12 +252,8 @@ it('masks the moved summary and contributor detail', async () => {
   expect(container.querySelector('.insights-summary-invested strong')?.textContent).toBe('••••••')
   expect(container.querySelector('.insights-summary-pnl strong')?.textContent).toBe('••••••')
   expect(container.querySelector('.insights-summary-pnl .up, .insights-summary-pnl .down')).toBeNull()
-  const session = container.querySelector<HTMLButtonElement>('#session-kpi')!
-  expect(session.querySelector('strong')?.textContent).toBe('••••••')
-  await act(async () => session.click())
-  expect(container.querySelector('#session-detail')?.textContent).toContain('Values are hidden')
-  expect(container.querySelector('#session-detail')?.innerHTML).not.toMatch(/AAA|\b80\b|-20\.0%/)
-  expect(container.querySelector('#session-detail .up, #session-detail .down')).toBeNull()
+  expect(container.querySelector('.insights-summary-day strong')?.textContent).toBe('••••••')
+  expect(container.querySelector('.insights-summary-day .up, .insights-summary-day .down')).toBeNull()
 })
 
 it('retries missing portfolio history without fetching the already loaded benchmark again', async () => {

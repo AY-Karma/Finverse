@@ -2687,7 +2687,7 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
 
 /* Focus rings are opt-in (Settings → Keyboard focus outlines). Field borders still change colour on focus. */
 :root[data-focus-rings='off'] :is(:focus, :focus-visible, :focus-within) { outline: none !important; }
-:root[data-focus-rings='off'] :is(.input:focus, .select:focus, .insights-summary-session:focus-visible, .mn-search:focus-within) { box-shadow: none !important; }
+:root[data-focus-rings='off'] :is(.input:focus, .select:focus, .mn-search:focus-within) { box-shadow: none !important; }
 
 /* Shared section loader: the shape of the rows that will replace it, with a gentle pulse. */
 .skeleton-rows > div { padding: 16px 0; border-top: 1px solid var(--hairline); }
