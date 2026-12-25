@@ -10,7 +10,6 @@ import { Sidebar } from './Sidebar'
 
 const state = vi.hoisted(() => ({ snapshot: {} as InvestmentSnapshot, settings: {} as Settings, setSettings: vi.fn(), history: vi.fn() }))
 vi.mock('../useStore', () => ({ useStore: () => state }))
-vi.mock('../live', () => ({ isMarketOpen: () => true }))
 vi.mock('../marketData', () => ({ marketData: { history: state.history } }))
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
@@ -51,8 +50,6 @@ it('shows the total and its move', async () => {
   await render()
   expect(query('.sidebar-portfolio strong')?.textContent).toBe('₹2,980')
   expect(query('.sidebar-move b')?.textContent).toContain('−₹20.00')
-  expect(query('.sidebar-market')?.title).toBe('Market open')
-  expect(query('.sidebar-market .sr-only')?.textContent).toBe('Market open')
   expect(query('.sidebar-portfolio .sidebar-caption')).toBeNull()
 })
 
@@ -104,14 +101,13 @@ it('masks amounts and drops holdings while values are hidden', async () => {
   expect(container.textContent).not.toContain('SECRET')
 })
 
-it('leaves out portfolio details with nothing imported and says when prices are paused', async () => {
+it('leaves out portfolio details with nothing imported and year ranges while prices are paused', async () => {
   state.snapshot = investmentWorkspace.readSnapshot({ folios: [], quotes: {} })
   await render()
   expect(query('.sidebar-portfolio, .sidebar-ranges')).toBeNull()
   hold({ A: 0 })
   state.settings.allowExternalData = false
   await render()
-  expect(query('.sidebar-market')?.textContent).toBe('Prices paused')
   expect(query('.sidebar-ranges')).toBeNull()
 })
 
