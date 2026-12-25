@@ -1,5 +1,4 @@
-﻿.overview-meta .hint { font-size: 14px; line-height: 1.5; }
-.last-trade-source { font-size: 14px; }
+﻿.last-trade-source { font-size: 14px; }
 /* Fund details: full scheme name, then one row of facts where only the AMC name may wrap. */
 .ledger-fund-detail, .ledger-mobile-detail.ledger-fund-detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px 16px; background: var(--surface-2); text-align: left; font: 400 14px/1.5 var(--font-body); }
 .ledger-fund-detail > .ledger-mobile-detail-wide, .ledger-fund-facts > div { display: grid; align-content: start; gap: 2px; min-width: 0; }
@@ -154,8 +153,7 @@
 
 @media (max-width: 768px) {
   .ledger-sort-menu > summary { scroll-margin-top: 124px; }
-  .overview-head .overview-heading { order: 0; }
-  .overview-title-row > .page-title { margin-top: 0; font-size: 28px; }
+  .overview-title-row > .page-title { font-size: 28px; }
   /* The page range lines up with the list below it, and the arrows with the right edge. */
   :root .main .panel--ledger .ledger-toolbar-pages { justify-self: stretch; justify-content: space-between; margin: 0 -14px -8px 0; padding: 0; }
   .ledger-mobile-last-trade .ltp-arrow { font-size: 12px; }

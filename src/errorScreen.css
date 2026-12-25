@@ -51,3 +51,4 @@
 @media (prefers-reduced-motion: reduce) {
   .error-screen-code > span, .error-chart-candles > g, .error-chart-fall, .error-chart-end { animation: none; }
 }
+@keyframes pulse { 50% { opacity: 0.45; } }

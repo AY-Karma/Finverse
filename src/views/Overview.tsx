@@ -12,9 +12,8 @@ import { getFolioFreshness } from '../importFreshness'
 import type { LiveQuote, Position } from '../types'
 import { sipEntriesForFund, type SipEntry } from '../sipHoldings'
 import type { View } from '../useStore'
-import { MarketRefreshStatus } from './MarketRefreshStatus'
+import { MarketStatus } from './MarketStatus'
 import { quoteRefreshIssueText, resolveYahooSymbol } from '../live'
-import { MarketCalendar } from './MarketCalendar'
 import { MarketMoodSection } from './MarketMood'
 import { ActionIcon } from './ActionIcon'
 import { PortfolioWelcome } from './PortfolioWelcome'
@@ -550,6 +549,8 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
               </div>
               {highlightsEntry}
             </div>
+            <MarketStatus externalEnabled={settings.allowExternalData} now={marketNow}
+              issue={refreshError || marketDataIssue} issueRole={refreshError ? 'alert' : 'status'} />
             {(foliosNeedReview || pendingListings > 0) && <div className="overview-notices">
               {foliosNeedReview && <div className="overview-review overview-review--folios" role="status">
                 <button className="overview-review-action" type="button" onClick={() => onGoTo('settings', 'manage-holdings')}>
@@ -566,14 +567,6 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
                 </button>
               </div>}
             </div>}
-          </div>
-        </div>
-        <div className="page-sub overview-sub">
-          <div className="overview-meta">
-            <MarketRefreshStatus externalEnabled={settings.allowExternalData}
-              now={marketNow}
-              issue={refreshError || marketDataIssue} issueRole={refreshError ? 'alert' : 'status'} />
-            <MarketCalendar now={marketNow} />
           </div>
         </div>
       </div>
