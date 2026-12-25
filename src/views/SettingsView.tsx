@@ -77,7 +77,7 @@ export function SettingsView({ onRequestImport }: { onRequestImport: (accountId?
                 ))}
               </div>
             </SettingRow>
-            <SettingRow label="Overview indices" className="setting-row--indices">
+            <SettingRow label="Market indices" className="setting-row--indices">
               {marketIndices.map((id, slot) => {
                 const label = slot === 0 ? 'First market index' : 'Second market index'
                 return <MarketIndexPreference key={slot} label={label} value={id} onChange={(next) => updateMarketIndex(slot, next)} />

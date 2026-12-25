@@ -88,6 +88,7 @@
   .insights-summary-invested .score-label,
   .insights-summary-pnl .score-label,
   .insights-summary-day .score-label { max-width: 72px; white-space: normal; }
+  .insights-summary-day .score-label { max-width: 116px; }
   .insights-summary-current .insights-summary-reading > strong,
   .insights-summary-invested .insights-summary-reading > strong,
   .insights-summary-pnl .insights-summary-reading > strong,
@@ -110,6 +111,7 @@
   .insights-summary-invested .score-label,
   .insights-summary-pnl .score-label,
   .insights-summary-day .score-label { max-width: none; white-space: nowrap; }
+  .insights-summary-day .score-label { white-space: normal; }
   .insights-summary-current .insights-summary-reading > strong,
   .insights-summary-invested .insights-summary-reading > strong,
   .insights-summary-pnl .insights-summary-reading > strong,

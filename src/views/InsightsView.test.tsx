@@ -17,7 +17,7 @@ vi.mock('../useStore', () => ({ useStore: () => state.store }))
 vi.mock('../portfolioBackcast', async (original) => ({ ...await original<typeof import('../portfolioBackcast')>(), buildPortfolioBackcast: state.build }))
 vi.mock('../marketData', async (original) => ({ ...await original<typeof import('../marketData')>(), marketData: { benchmarkHistory: state.benchmark, history: state.history } }))
 vi.mock('../useMarketIndexQuotes', () => ({ useMarketIndexQuotes: () => ({
-  quotes: { '^NSEI': { price: 26000, change: 257, pct: 1, at: Date.parse('2026-10-30T15:30:00+05:30') } }, unavailable: [], loading: false,
+  quotes: { '^NSEBANK': { price: 26000, change: 257, pct: 1, at: Date.parse('2026-10-30T15:30:00+05:30') } }, unavailable: [], loading: false,
 }) }))
 vi.mock('./InteractiveTrendChart', () => ({ InteractiveTrendChart: (props: ComponentProps<typeof import('./InteractiveTrendChart').InteractiveTrendChart>) => {
   state.chart(props)
@@ -105,7 +105,7 @@ it('keeps the last applied custom contribution results through incomplete dates 
   expect(state.history).toHaveBeenCalledOnce()
 })
 
-it('compares the day with NIFTY 50 on stocks and ETFs until same-session NAVs publish', async () => {
+it('compares the day with the first chosen index on stocks and ETFs until same-session NAVs publish', async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-10-30T18:00:00+05:30'))
   const positions: Position[] = [
