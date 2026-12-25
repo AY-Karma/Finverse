@@ -4,7 +4,7 @@ import type { HealthReference } from '../healthReferenceProtocol'
 import type { InvestmentSnapshot } from '../investmentWorkspace'
 import type { HistoryPoint } from '../live'
 import type { HoldingSpan } from '../portfolioBackcast'
-import { buildPortfolioHealth, type HealthCheck, type PortfolioHealth as Health } from '../portfolioHealth'
+import { buildPortfolioHealth, type HealthCheck } from '../portfolioHealth'
 import { useMarketCapPositions } from '../useMarketCapPositions'
 import { HiddenValuesState } from './HiddenValuesState'
 import './portfolioHealth.css'
@@ -13,7 +13,7 @@ const NO_SPANS: HoldingSpan[] = []
 const tone = (share: number | null) => share == null ? undefined : share > 0 ? 'down' : 'up'
 const reading = (share: number | null) => share == null ? '—' : share > 0 ? `${share.toFixed(1)}%` : 'None'
 
-/** One strip per check. Every strip is the whole portfolio in the same order, so a holding stays in one column. */
+/** One figure and bar per check: the share of the portfolio it points at. The holdings behind it open in place. */
 export function PortfolioHealth({ snapshot, spans = NO_SPANS, nifty, historyLoading, allowExternalData, hideValues }: {
   snapshot: InvestmentSnapshot
   spans?: HoldingSpan[]
@@ -46,22 +46,19 @@ export function PortfolioHealth({ snapshot, spans = NO_SPANS, nifty, historyLoad
     {hideValues ? <HiddenValuesState /> : !health.checks.length ? <div className="chart-empty">No priced holdings to check yet.</div> : <>
       <p className="health-answer"><strong className={tone(health.share)}>{reading(health.share)}</strong> of your money needs a look</p>
       <ul className="health-checks">
-        {health.checks.map((check) => <Check key={check.id} check={check} holdings={health.holdings} open={open === check.id}
+        {health.checks.map((check) => <Check key={check.id} check={check} open={open === check.id}
           onToggle={() => setOpen((current) => current === check.id ? null : check.id)} />)}
       </ul>
     </>}
   </section>
 }
 
-function Check({ check, holdings, open, onToggle }: { check: HealthCheck; holdings: Health['holdings']; open: boolean; onToggle: () => void }) {
-  const flagged = new Set(check.flagged.map((holding) => holding.id))
+function Check({ check, open, onToggle }: { check: HealthCheck; open: boolean; onToggle: () => void }) {
   const detailId = `health-${check.id}`
   return <li data-check={check.id}>
     <button type="button" aria-expanded={open} aria-controls={open ? detailId : undefined} onClick={onToggle}>
       <span className="health-label">{check.label}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg></span>
-      <span className="health-strip" aria-hidden="true" style={{ gridTemplateColumns: holdings.map((holding) => `minmax(0, ${holding.weight}fr)`).join(' ') }}>
-        {holdings.map((holding) => <i key={holding.id} className={flagged.has(holding.id) ? 'is-flagged' : undefined} title={holding.name} />)}
-      </span>
+      <span className="health-bar" aria-hidden="true">{check.share != null && check.share > 0 && <i style={{ width: `${check.share}%` }} />}</span>
       <strong className={tone(check.share)}>{reading(check.share)}</strong>
     </button>
     {open && <div className="health-detail" id={detailId}>

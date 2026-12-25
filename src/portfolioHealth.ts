@@ -22,8 +22,6 @@ export interface PortfolioHealth {
   /** Share of the portfolio any check points at; null while loading, or when nothing was found but a check has no answer. */
   share: number | null
   checks: HealthCheck[]
-  /** Every priced holding in one order for all checks, those with the most to look at first. */
-  holdings: { id: string; name: string; weight: number }[]
 }
 
 type HealthSnapshot = Pick<InvestmentSnapshot, 'positions' | 'contributions'>
@@ -140,12 +138,10 @@ export function buildPortfolioHealth({ snapshot, positions: corrected = snapshot
     ...check('surveillance', 'On NSE’s watch lists', stocks, () => surveillance(stocks, reference, referenceLoading)),
     ...check('regular-plans', 'Regular fund plans', funds, () => regularPlans(funds)),
   ]
-  const found = new Map<string, number>()
-  for (const { flagged } of checks) for (const { id } of flagged) found.set(id, (found.get(id) ?? 0) + 1)
+  const found = new Set(checks.flatMap(({ flagged }) => flagged.map(({ id }) => id)))
   const share = items.reduce((total, item) => total + (found.has(item.id) ? item.weight : 0), 0)
   return {
     share: !historyLoading && !(stocks.length && referenceLoading) && checks.length && (share > 0 || checks.every((item) => item.share != null)) ? share : null,
     checks,
-    holdings: items.map(({ id, name, weight }) => ({ id, name, weight })).sort((a, b) => (found.get(b.id) ?? 0) - (found.get(a.id) ?? 0) || b.weight - a.weight),
   }
 }

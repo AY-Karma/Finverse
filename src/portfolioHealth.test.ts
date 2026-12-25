@@ -59,13 +59,12 @@ it('separates Regular, Direct and unnamed fund plans', () => {
   expect(health([fund(DIRECT, 300), fund('Axis Bluechip Fund', 100)]).get('regular-plans')!.share).toBeNull()
 })
 
-it('counts a holding once in the total and lines up those with the most to look at first', () => {
+it('counts a holding once in the total', () => {
   const positions = [fund(DIRECT, 700), stock('INFY', 200), stock('HFCL', 100, 'INE548A01028')]
   const spans = [span(DIRECT, 100, 110), span('INFY', 100, 60), span('HFCL', 100, 110)]
   const result = health(positions, { spans })
   // INFY is large, expensive and trailing; HFCL is only on a watch list.
   expect(result.share).toBeCloseTo(30)
-  expect(result.holdings.map((holding) => holding.id)).toEqual(['INFY', 'HFCL', DIRECT])
 })
 
 it('gives no total while loading, or when nothing was found but a check has no answer', () => {

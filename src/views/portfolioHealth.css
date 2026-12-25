@@ -27,11 +27,9 @@
 @media (hover: hover) and (pointer: fine) { .health-checks button:hover svg { stroke: var(--ink); } }
 .health-checks button > strong { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
 
-/* Column widths are each holding's share, the same in every strip. */
-.health-strip { display: grid; height: 16px; overflow: hidden; border-radius: 3px; }
-.health-strip > i { border-right: 1px solid var(--surface-1); background: var(--surface-3); }
-.health-strip > i:last-child { border-right: 0; }
-.health-strip > i.is-flagged { background: var(--insight-negative); }
+.health-bar { height: 6px; overflow: hidden; border-radius: 3px; background: var(--surface-3); }
+/* A share too small to draw still shows as a dot. */
+.health-bar > i { display: block; min-width: 6px; height: 100%; border-radius: 3px; background: var(--insight-negative); }
 
 .health-detail { display: grid; gap: 10px; padding: 4px 72px 16px 216px; font-size: 14px; line-height: 1.5; }
 .health-detail dl { display: grid; gap: 6px; margin: 0; }
@@ -43,6 +41,6 @@
 @container (max-width: 640px) {
   .health-checks { display: grid; gap: 12px; }
   .health-checks button { grid-template-columns: minmax(0, 1fr) auto; padding: 4px 0; }
-  .health-strip { grid-row: 2; grid-column: 1 / -1; }
+  .health-bar { grid-row: 2; grid-column: 1 / -1; }
   .health-detail { padding: 8px 0 4px; }
 }

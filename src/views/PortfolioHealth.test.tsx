@@ -27,7 +27,8 @@ it('answers with one figure per check and opens to the holdings behind it', asyn
   expect(container.querySelector('.health-answer')!.textContent).toBe('100.0% of your money needs a look')
   expect([...container.querySelectorAll('.health-checks button > strong')].map((node) => `${node.className}:${node.textContent}`)).toEqual([':—', 'down:100.0%', 'up:None', 'down:100.0%'])
   const button = row('surveillance').querySelector('button')!
-  expect(row('surveillance').querySelectorAll('.is-flagged')).toHaveLength(1)
+  expect(row('surveillance').querySelector<HTMLElement>('.health-bar > i')!.style.width).toBe('100%')
+  expect(row('earnings').querySelector('.health-bar > i')).toBeNull()
   await act(async () => button.click())
   expect(button.getAttribute('aria-expanded')).toBe('true')
   expect(row('surveillance').querySelector('dd')!.textContent).toBe('Long-term surveillance, stage 2')
