@@ -12,6 +12,8 @@ interface Props {
 }
 
 const DAY_MS = 86_400_000
+/** A holiday further away than this is not worth a line yet. */
+const HOLIDAY_NOTICE_DAYS = 7
 
 /** The market's state in a line; the sessions and holidays behind it open on tap. Wider screens also say what happens next. */
 export function MarketStatus({ externalEnabled, now, issue, issueRole = 'status' }: Props) {
@@ -49,13 +51,13 @@ export function MarketStatus({ externalEnabled, now, issue, issueRole = 'status'
           {closesAt && <Session label="Closes today" at={closesAt} />}
           <Session label="Last close" at={lastSessionClose} />
           <Session label="Next open" at={nextSessionOpen} />
-          <div>
+          {holiday && holiday.daysAway <= HOLIDAY_NOTICE_DAYS && <div>
             <dt>{holidayToday ? 'Holiday today' : 'Next holiday'}</dt>
-            <dd>{holiday ? <>
+            <dd>
               {holiday.name}
               <small><time dateTime={holiday.date}>{istShortDay.format(new Date(`${holiday.date}T00:00:00+05:30`))}</time>{!holidayToday && ` · in ${holiday.daysAway} ${holiday.daysAway === 1 ? 'day' : 'days'}`}</small>
-            </> : `No more in ${year}`}</dd>
-          </div>
+            </dd>
+          </div>}
         </dl> : <p>{year} holiday calendar unavailable. Check NSE for dates.</p>}
       </section>
     </details>
