@@ -659,7 +659,9 @@ body {
   /* The two panels end level: the chart takes whatever height is left beside market mood. */
   .overview-pair > .panel--portfolio { display: flex; flex-direction: column; align-self: stretch; }
   .overview-pair .portfolio-performance { display: flex; flex: 1; flex-direction: column; }
-  .overview-pair .portfolio-performance > :is(.performance-chart, .chart-empty) { flex: 1 1 250px; }
+  .overview-pair .portfolio-performance > .chart-empty { flex: 1 1 250px; }
+  .overview-pair .versus-chart { flex: 1 1 auto; grid-template-rows: minmax(190px, 1fr) auto; }
+  .overview-pair :is(.versus-plot, .versus-names) { height: auto; }
 }
 
 .panel {
@@ -1462,8 +1464,6 @@ body {
 .interactive-trend-axis-text { fill: var(--ink-subtle); font: 12px var(--font-body); font-variant-numeric: tabular-nums; }
 .interactive-trend-area { pointer-events: none; }
 .interactive-trend-gap { pointer-events: none; }
-.interactive-trend-tag text { fill: #0b0b0c; font: 650 12px var(--font-body); font-variant-numeric: tabular-nums; }
-[data-mode='light'] .interactive-trend-tag text { fill: #fff; }
 .interactive-trend-gap--gain { fill: color-mix(in srgb, var(--semantic-success) 10%, transparent); }
 .interactive-trend-gap--loss { fill: color-mix(in srgb, var(--semantic-danger) 10%, transparent); }
 .interactive-trend-line {

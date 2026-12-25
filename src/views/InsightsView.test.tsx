@@ -16,7 +16,7 @@ vi.mock('../marketCapReference', () => ({ loadMarketCapReference: state.classifi
 vi.mock('../useStore', () => ({ useStore: () => state.store }))
 vi.mock('../portfolioBackcast', async (original) => ({ ...await original<typeof import('../portfolioBackcast')>(), buildPortfolioBackcast: state.build }))
 vi.mock('../marketData', async (original) => ({ ...await original<typeof import('../marketData')>(), marketData: { benchmarkHistory: state.benchmark, history: state.history } }))
-vi.mock('./ComparisonChart', () => ({ ComparisonChart: (props: ComponentProps<typeof import('./ComparisonChart').ComparisonChart>) => {
+vi.mock('./MarketComparisonSummary', async (original) => ({ ...await original<typeof import('./MarketComparisonSummary')>(), ComparisonChart: (props: ComponentProps<typeof import('./MarketComparisonSummary').ComparisonChart>) => {
   state.chart(props)
   const last = props.points[props.points.length - 1]
   return <div data-chart="comparison" data-portfolio={last.portfolio.toFixed(1)} data-benchmark={last.benchmark.toFixed(1)} />

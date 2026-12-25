@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { Activity, act } from 'react'
+import { Activity, act, type ComponentProps } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { investmentWorkspace } from '../investmentWorkspace'
@@ -13,9 +13,9 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 const state = vi.hoisted(() => ({ store: {} as ReturnType<typeof useStore>, build: vi.fn() }))
 vi.mock('../useStore', () => ({ useStore: () => state.store }))
 vi.mock('../portfolioBackcast', async (original) => ({ ...await original<typeof import('../portfolioBackcast')>(), buildPortfolioBackcast: state.build }))
-vi.mock('./InteractiveTrendChart', () => ({
-  InteractiveTrendChart: ({ rows }: { rows: { value: number }[] }) => (
-    <div data-chart="value,invested" data-count={rows.length} data-latest={rows[rows.length - 1].value} />
+vi.mock('./TwoLineChart', () => ({
+  TwoLineChart: ({ points, names, since }: ComponentProps<typeof import('./TwoLineChart').TwoLineChart>) => (
+    <div data-chart={names.join(',')} data-count={points.length} data-latest={points[points.length - 1].main}><span className="since">{since}</span></div>
   ),
 }))
 
@@ -109,9 +109,8 @@ it('lets saved balances remain available offline with the cash-flow explanation'
   await act(async () => button('Recorded').click())
   expect(container.querySelector('[data-chart]')?.getAttribute('data-latest')).toBe('200')
   expect(container.textContent).toContain('Balances include cash flows and account changes.')
-  // Added money is not a return, so the change carries no percentage or gain colour.
-  expect(container.querySelector('.performance-change')?.textContent).toBe('+₹100.00balance change since 1 Jan 2026')
-  expect(container.querySelector('.performance-change .up')).toBeNull()
+  // Added money is not a return, so the change is an amount, not a percentage.
+  expect(container.querySelector('.since')?.textContent).toBe('+₹100.00 since ')
 })
 
 it('discloses partial backcast coverage and hides it in recorded or private views', async () => {
@@ -119,7 +118,7 @@ it('discloses partial backcast coverage and hides it in recorded or private view
   const history = [100, 200].map((value, index) => ({ at: Date.UTC(2026, 0, 1 + index), value, invested: value, pnl: 0, holdingCount: 2 }))
   state.build.mockResolvedValueOnce({ points: points(), coveredPositions: positions.slice(0, 1), holdingsIncluded: 1, holdingsTotal: 2 })
   await renderPerformance(points(), { positions, history })
-  expect(container.querySelector('.performance-coverage')?.textContent).toBe('Value of 1 of 2 holdings, 50% of your portfolio')
+  expect(container.querySelector('.performance-coverage')?.textContent).toBe(' · 1 of 2 holdings, 50% of your portfolio')
   state.store.settings.hideValues = true
   await rerender()
   expect(container.querySelector('.performance-coverage')).toBeNull()
@@ -136,9 +135,8 @@ it('filters backcast holdings by scope and keeps full-portfolio recorded balance
   expect(button('Recorded').getAttribute('aria-pressed')).toBe('true')
   await rerender('mutual')
   expect(state.build.mock.lastCall?.[0].map((position: Position) => position.type)).toEqual(['mutual-fund'])
-  expect(button('Recorded').disabled).toBe(true)
-  expect(button('Recorded').title).toBe('Recorded balances cover all holdings')
-  expect(button('Estimated').getAttribute('aria-pressed')).toBe('true')
+  // Recorded balances cover all holdings, so a filtered view offers no choice.
+  expect(button('Recorded')).toBeUndefined()
   await rerender('equity')
   expect(state.build.mock.lastCall?.[0].map((position: Position) => position.ticker)).toEqual(['AAA'])
 })
@@ -149,7 +147,7 @@ it('removes chart geometry, values and observation dates while masking is enable
   state.store.settings.hideValues = true
   await rerender()
   expect(container.textContent).toContain('Values are hidden')
-  expect(container.querySelector('[data-chart], .performance-answer, .performance-window, .performance-range, .up, .down')).toBeNull()
+  expect(container.querySelector('[data-chart], .performance-answer, .performance-periods, .up, .down')).toBeNull()
   expect(container.innerHTML).not.toMatch(/220|Sept|₹/)
   state.store.settings.hideValues = false
   await rerender()
@@ -175,28 +173,29 @@ it('retains useful history after failure and cancels a retry without accepting i
   expect(container.textContent).not.toContain('Updating past prices')
 })
 
-it('leads with the value, its gain in words and the change over the chosen period', async () => {
+it('leads with the gain on what was invested, and gives the chosen period its own change', async () => {
   await renderPerformance(daily(364, 400))
-  const text = (selector: string) => container.querySelector(selector)?.textContent
-  expect(text('.performance-value')).toBe('₹400.00+300.00%')
-  expect(text('.performance-verdict')).toBe('₹300.00 above the ₹100.00 you invested')
+  expect(container.querySelector('.performance-answer')?.textContent).toBe('300.0%above what you invested')
+  expect(container.querySelector('.performance-answer .up')).not.toBeNull()
   // The first close can fall a few days inside a year that is otherwise complete.
   expect([...container.querySelectorAll('.performance-periods button')].map((item) => item.textContent)).toEqual(['1M', '3M', '6M', '1Y', 'All'])
   expect(button('1Y').getAttribute('aria-pressed')).toBe('true')
   await act(async () => button('1M').click())
   expect(container.querySelector('[data-chart]')?.getAttribute('data-count')).toBe('31')
-  expect(text('.performance-change')).toBe('+₹30.00 (+8.11%)since 30 Aug 2026')
-  expect(text('.performance-range')).toBe('Low ₹370.0030 Aug 2026High ₹400.0029 Sept 2026')
+  expect(container.querySelector('.since')?.textContent).toBe('+8.1% since ')
 })
 
-it('says when the value is below or level with the cost', async () => {
-  await renderPerformance(points([120, 80]))
-  expect(container.querySelector('.performance-verdict')?.textContent).toBe('₹20.00 below the ₹100.00 you invested')
-  expect(container.querySelector('.performance-value .down')?.textContent).toBe('−20.00%')
-  expect(container.querySelector('.performance-periods')).toBeNull()
-  await act(async () => root!.unmount())
-  await renderPerformance(points([120, 100]))
-  expect(container.querySelector('.performance-verdict')?.textContent).toBe('Level with the ₹100.00 you invested')
+it('says when the value is below or level with the cost, or the cost is unknown', async () => {
+  const answer = async (history: ReturnType<typeof points>) => {
+    await renderPerformance(history)
+    const text = container.querySelector('.performance-answer')?.textContent, tone = container.querySelector('.performance-answer strong')?.className, chart = container.querySelector('[data-chart]')?.getAttribute('data-chart')
+    await act(async () => root!.unmount())
+    root = undefined
+    return [text, tone, chart]
+  }
+  expect(await answer(points([120, 80]))).toEqual(['20.0%below what you invested', 'down', 'Value,Invested'])
+  expect(await answer(points([120, 100]))).toEqual(['Levelwith what you invested', '', 'Value,Invested'])
+  expect(await answer(points([120, 100]).map((point) => ({ ...point, invested: 0 })))).toEqual(['Invested amount unavailable', undefined, 'Value,'])
 })
 
 it('asks for the full history only when All is chosen', async () => {

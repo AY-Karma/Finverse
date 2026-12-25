@@ -3,7 +3,8 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { BENCHMARKS } from '../marketData'
-import { ComparisonChart, labelPlaces, shortIndexName, type ComparedDay } from './ComparisonChart'
+import { ComparisonChart, shortIndexName, type ComparedDay } from './MarketComparisonSummary'
+import { labelPlaces, TwoLineChart } from './TwoLineChart'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 let root: Root
@@ -45,4 +46,13 @@ it('keeps the two names apart and inside the chart, in the order of the lines', 
 it('has a short name for every index', () => {
   for (const { label } of BENCHMARKS) expect(shortIndexName(label).length).toBeLessThanOrEqual(9)
   expect(['NIFTY 50', 'NIFTY Midcap 50', 'BSE Sensex'].map(shortIndexName)).toEqual(['NIFTY 50', 'NIFTY', 'Sensex'])
+})
+
+it('draws one line without a second name, and says what comes before the first date', async () => {
+  const points = [100, 120].map((main, index) => ({ ts: Date.UTC(2026, 0, 1 + index), main, other: 0 }))
+  await act(async () => root.render(<TwoLineChart points={points} label="Value" names={['Value', null]} format={(value) => `₹${value}`} since="+20% since " />))
+  // Zero is not part of the scale here, so the line uses the whole height.
+  expect([...container.querySelectorAll('.versus-line')].map((line) => line.getAttribute('d'))).toEqual(['M0.0,200.0 L1000.0,0.0'])
+  expect([text('.versus-names'), text('.versus-days')]).toEqual(['Value₹120', '+20% since 1 Jan 20262 Jan 2026'])
+  expect(container.querySelector('.versus-start')).toBeNull()
 })

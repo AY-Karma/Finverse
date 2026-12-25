@@ -2,10 +2,7 @@
 .insight-panel--benchmark .performance-panel-header { margin-bottom: 12px; }
 .insight-panel--benchmark .performance-comparison { container-type: inline-size; }
 
-.comparison-verdict { position: relative; z-index: 5; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; color: var(--ink-muted); font-size: 15px; line-height: 1.4; }
-.comparison-verdict > strong { color: var(--ink); font: 650 28px/1.15 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
-.comparison-verdict > strong.up { color: var(--pct-up); }
-.comparison-verdict > strong.down { color: var(--pct-down); }
+.comparison-verdict { position: relative; z-index: 5; }
 
 /* The index is a word of the sentence. Its menu opens from the start of the line, so it fits any screen. */
 .comparison-verdict .benchmark-menu { position: static; margin: -10px 0 -10px -2px; }
@@ -19,40 +16,5 @@
 @media (hover: hover) and (pointer: fine) { .comparison-verdict .benchmark-menu summary:hover { background: none; color: var(--ink); } }
 
 .comparison-body { margin-top: 28px; }
-.versus-chart { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 64px; column-gap: 12px; font-variant-numeric: tabular-nums; }
-.versus-plot, .versus-names { position: relative; height: 190px; }
-.versus-plot { cursor: crosshair; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
-.versus-plot:focus { outline: none; }
-.versus-plot:focus-visible { outline: 2px solid var(--primary-focus); outline-offset: 6px; border-radius: 4px; }
-.versus-plot svg { display: block; position: relative; width: 100%; height: 100%; overflow: visible; }
-.versus-plot > i { position: absolute; pointer-events: none; }
-/* The one reference: where both started. */
-.versus-start { inset-inline: 0; height: 1px; background: var(--hairline-strong); }
-.versus-line { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.versus-line--index { stroke: var(--versus-index); stroke-width: 1.75; }
-.versus-chart { --versus-index: color-mix(in srgb, var(--ink) 48%, var(--canvas)); }
-.versus-cursor { inset-block: 0; width: 1px; background: var(--ink-tertiary); }
-.versus-dot { width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: var(--ink); }
-.versus-dot--index { background: var(--versus-index); }
-.versus-names { margin: 0; font-size: 13px; line-height: 1.4; white-space: nowrap; }
-.versus-names > div { position: absolute; left: 0; color: var(--ink); transform: translateY(-50%); }
-.versus-names > .versus-name--index { color: var(--ink-subtle); }
-.versus-names dd { margin: 0; font-size: 14px; font-weight: 600; }
-.versus-days { display: flex; justify-content: space-between; margin-top: 12px; color: var(--ink-subtle); font-size: 13px; line-height: 1.5; }
-/* Follows the touched day without leaving the chart. */
-.versus-day { position: relative; color: var(--ink); }
-
-/* The filter buttons without their frame, so only the chosen period carries weight. */
-.comparison-periods { margin: 18px 0 0 -3px; background: none; box-shadow: none; }
 .insight-panel--benchmark .insight-chart-footnote { margin-top: 14px; }
 .comparison-body > .chart-empty { min-height: 260px; border: 0; }
-
-@container (max-width: 560px) { .comparison-periods { display: grid; width: calc(100% + 6px); } }
-@container (max-width: 330px) {
-  .comparison-verdict { gap: 0 6px; font-size: 14px; }
-  .comparison-verdict > strong { font-size: 24px; }
-}
-@container (min-width: 700px) {
-  .comparison-verdict > strong { font-size: 32px; }
-  .versus-plot, .versus-names { height: 230px; }
-}
