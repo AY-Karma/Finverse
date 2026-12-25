@@ -120,8 +120,10 @@ export function ResearchView({ onRequestImport, onGoTo, active = true, onUrlChan
   }, [positions])
 
   // Beside the list, the first holding is open until one is chosen. Searching and sorting do not swap it.
-  const [initialId] = useState(() => ordered[0]?.position.id)
-  const fallback = narrow ? undefined : positions.find((position) => position.id === initialId) ?? ordered[0]?.position
+  // Chosen when the screen is opened: it is drawn before that, when the portfolio may still be empty or change.
+  const initialId = useRef<string | undefined>(undefined)
+  if (active) initialId.current ??= ordered[0]?.position.id
+  const fallback = narrow ? undefined : positions.find((position) => position.id === initialId.current) ?? ordered[0]?.position
   const selected = navigation.holding ? positions.find((position) => position.id === navigation.holding) : fallback
   const selectedId = selected?.id
   const selectedIndex = navigation.holding ? filtered.findIndex(({ position }) => position.id === navigation.holding) : -1

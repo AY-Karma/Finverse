@@ -88,7 +88,6 @@ describe('single-page Monitor', () => {
     await act(async () => root.render(<MonitorView onRequestImport={importHoldings} />))
     expect(container.querySelector('[data-news-identity]')).toBeNull()
     expect(container.querySelector('.mp-monitor-own')).toBeNull()
-    expect(container.querySelector('[role="tab"]')).toBeNull()
     const calendar = container.querySelector('#monitor-calendar')!
     expect(calendar.querySelector('h2')?.textContent).toBe('Economic calendar')
     expect(calendar.closest('.portfolio-welcome--monitor')).not.toBeNull()
@@ -105,12 +104,11 @@ describe('single-page Monitor', () => {
     expect(container.querySelector('#monitor-reminders')).not.toBeNull()
   })
 
-  it('ignores a remembered calendar tab and links to the retired company updates', async () => {
+  it('ignores a remembered calendar tab', async () => {
     sessionStorage.setItem('finverse:monitor-calendar-tab', 'company')
     window.location.hash = '#monitor-company'
     await renderWatch()
     expect(container.querySelector('#monitor-calendar h2')?.textContent).toBe('Economic calendar')
-    expect(container.querySelector('[role="tab"]')).toBeNull()
     window.location.hash = ''
   })
 

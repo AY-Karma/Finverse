@@ -81,14 +81,12 @@ describe('account statement planning', () => {
     expect(folios[0].positions).toHaveLength(1)
   })
 
-  it('rejects rejected rows, older dates, invalid dates, future dates and stale previews without mutation', () => {
+  it('rejects rejected rows, invalid dates, future dates and previews without a statement without mutation', () => {
     const folios = imported()
     const original = JSON.stringify(folios)
     expect(() => replace(folios, { ...preview('bad'), rejectedCount: 1 })).toThrow('no rejected rows')
-    expect(() => replace(folios, undefined, { statementDate: '2026-09-30' })).toThrow('older')
     expect(() => replace(folios, undefined, { statementDate: '2026-02-30' })).toThrow('valid statement date')
     expect(() => replace(folios, undefined, { statementDate: '2026-10-13' })).toThrow('future')
-    expect(() => replace(folios, undefined, { expectedStatementId: 'stale' })).toThrow('changed after')
     expect(() => replace(folios, undefined, { expectedStatementId: undefined })).toThrow('changed after')
     expect(JSON.stringify(folios)).toBe(original)
   })

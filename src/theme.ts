@@ -24,6 +24,12 @@ export const LIGHT_BLUE_ACCENT = {
   primaryFocus: '#1d4ed8',
 }
 
+/** The accent applyTheme sets, as CSS for a screen built into the page before it runs. */
+export function accentStyles(): string {
+  return ([['default', BLUE_ACCENT], ['dark', BLACK_BLUE_ACCENT], ['light', LIGHT_BLUE_ACCENT]] as const).map(([mode, accent]) =>
+    `html[data-mode='${mode}']{--primary:${accent.primary};--primary-hover:${accent.primaryHover};--primary-focus:${accent.primaryFocus};--spark:${accent.spark}}`).join('')
+}
+
 let themeTransition: ViewTransition | undefined
 let themeRequest = 0
 

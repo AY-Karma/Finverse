@@ -153,6 +153,23 @@ describe('research desk', () => {
     expect(container.querySelector('.rd-dossier h2')?.textContent).toBe('Infosys')
   })
 
+  it('keeps its first holding while sorting when drawn before the import, and picks it only once opened', async () => {
+    const second = { ...position, id: 'two', ticker: 'ZEN', name: 'Zen', quantity: 90 }
+    const open = () => container.querySelector('.history-panel')?.getAttribute('data-history-holding')
+    state.positions = []
+    await render(false)
+    state.positions = [second]
+    await render(false)
+    // Added while hidden, and first by name.
+    state.positions = [second, position]
+    await render()
+    expect(open()).toBe('one')
+    window.history.replaceState({}, '', '/app/research?sort=value')
+    await act(async () => window.dispatchEvent(new PopStateEvent('popstate')))
+    expect(container.querySelector('[data-holding-id]')?.getAttribute('data-holding-id')).toBe('two')
+    expect(open()).toBe('one')
+  })
+
   it('starts a filtered list from its top', async () => {
     state.positions = [position, { ...position, id: 'two', ticker: 'INFY', name: 'Infosys' }, { ...position, id: 'fund', ticker: 'FUND', name: 'Index Fund', type: 'mutual-fund' }]
     await render()

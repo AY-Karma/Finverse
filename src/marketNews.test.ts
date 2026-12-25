@@ -83,20 +83,12 @@ describe('rssItems', () => {
 })
 
 describe('matchedTickers', () => {
-  const holdings = positions.filter((position) => position.type !== 'mutual-fund').map(({ ticker, name }) => ({ ticker, name }))
-
-  it('matches a standalone ticker word but not a substring of another word', () => {
-    expect(matchedTickers('TCS share price rises after results', holdings)).toEqual(['TCS'])
-    expect(matchedTickers('ATCS Logistics ships quarterly volumes', holdings)).toEqual([])
-  })
-
   it('requires every significant company-name word when the ticker word alone is ambiguous', () => {
     const steelHoldings = [{ ticker: 'TATASTEEL', name: 'Tata Steel Ltd' }]
     expect(matchedTickers('Tata Steel board approves buyback', steelHoldings)).toEqual(['TATASTEEL'])
     expect(matchedTickers('Tata Motors launches an electric SUV line', steelHoldings)).toEqual([])
     expect(matchedTickers('Reliance Industries announces bonus issue', [{ ticker: 'RELIANCE', name: 'Reliance Industries' }])).toEqual(['RELIANCE'])
   })
-
 })
 
 describe('matchedTickers word boundaries', () => {

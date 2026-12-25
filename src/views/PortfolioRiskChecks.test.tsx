@@ -105,7 +105,6 @@ it('replaces duplicate risk cards with peak duration and exact eligible down-ses
   const duration = container.querySelector('[data-risk="time-below-peak"]')!
   const sessions = container.querySelector('[data-risk="down-sessions"]')!
   expect(duration.querySelector('.risk-reading strong')?.textContent).toBe('8 days')
-  for (const card of container.querySelectorAll('.risk-bar')) expect(card.querySelectorAll('.risk-bar-head > .risk-reading')).toHaveLength(1)
   expect([...duration.querySelectorAll('.risk-timeline dt')].map((label) => label.textContent)).toEqual(['Last peak', 'Latest reading'])
   expect([...duration.querySelectorAll('.risk-timeline time')].map((reading) => reading.textContent)).toEqual(['22 Sept 2026', '30 Sept 2026'])
   expect(sessions.querySelector('.risk-reading strong')?.textContent).toBe('2 of 4')

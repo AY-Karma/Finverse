@@ -68,7 +68,9 @@ To try it without your own data, open `/app?sample` in development (or on a Verc
 | --- | --- |
 | `npm run dev` | Vite dev server with the local market-data API (`api/*`) mounted |
 | `npm run dev:monitor` | Dev server opened on Monitor |
+| `npm run check` | Tests, type check and production build side by side, as CI runs them |
 | `npm test` | Vitest suite |
+| `npm run test:changed` | Only the tests that import what changed since `main`; not a replacement for the full suite |
 | `npm run build` | Type-check and production build |
 
 - `src/` React 19 + TypeScript app. Screens live in `src/views`, the landing page in `src/landing`.

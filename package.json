@@ -6,8 +6,10 @@
   "scripts": {
     "dev": "vite",
     "dev:monitor": "vite --host 127.0.0.1 --port 5190 --open \"/app/monitor\"",
-    "build": "tsc -b && vite build",
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/build.mjs --test",
     "test": "vitest run",
+    "test:changed": "vitest run --changed origin/main",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -22,6 +24,7 @@
     "@types/react-dom": "^19.2.4",
     "@vitejs/plugin-react": "^4.3.4",
     "jsdom": "^29.1.1",
+    "postcss": "^8.5.26",
     "typescript": "~5.6.2",
     "vite": "^6.0.3",
     "vitest": "^4.1.11"

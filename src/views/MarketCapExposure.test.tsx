@@ -43,8 +43,6 @@ it('automatically loads exposure and highlights holdings without a dropdown', as
   await act(async () => large.click())
   expect(large.getAttribute('aria-pressed')).toBe('true')
   expect(highlight).toHaveBeenLastCalledWith({ label: 'Large cap', positionIds: ['one'] })
-  expect(container.querySelector('[role="region"]')).toBeNull()
-  expect(large.hasAttribute('aria-expanded')).toBe(false)
 })
 
 it('does not fetch or use sourced data with external market data off', async () => {

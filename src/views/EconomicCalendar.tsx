@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { dateFormatter } from '../formatters'
 import { isEconomicEvent, upcomingEconomicEvents, type EconomicEvent } from '../economicCalendarProtocol'
 import { SkeletonRows } from './SkeletonRows'
 import { NotifyToggle } from './NotifyToggle'
@@ -36,8 +37,8 @@ export function useGlobalEvents(allowed: boolean): Feed | null {
   return allowed ? feed : { events: [], failed: true }
 }
 
-const time = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })
-const dayLabel = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
+const time = dateFormatter({ hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })
+const dayLabel = dateFormatter({ weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
 const istDate = (instant: number) => new Date(instant + 19_800_000).toISOString().slice(0, 10)
 /** Dates shown before "Show later dates": enough whole days to reach this many events. Beside the news the card
     scrolls instead, so every date is there (monitor.css). */

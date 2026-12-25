@@ -1,4 +1,4 @@
-import { numberFormatter, dateFormatter } from '../formatters'
+import { istMoment, numberFormatter } from '../formatters'
 import { isMarketOpen } from '../live'
 import { getMarketCalendarInfo } from '../marketCalendar'
 import { selectedMarketIndices } from '../marketIndexSelection'
@@ -8,7 +8,6 @@ import { TickerTape } from './TickerTape'
 const level = numberFormatter({ minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const moveNumber = numberFormatter({ minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero' })
 const move = { format: (value: number) => moveNumber.format(value).replace('-', '−') }
-const observed = dateFormatter({ day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })
 
 export function MarketIndexTicker({ allowed, indexIds }: { allowed: boolean; indexIds?: readonly string[] }) {
   const { quotes, loading, unavailable } = useMarketIndexQuotes(allowed, indexIds)
@@ -21,7 +20,7 @@ export function MarketIndexTicker({ allowed, indexIds }: { allowed: boolean; ind
     const delayed = Boolean(index.region === 'India' && quote && (open ? now - quote.at > 5 * 60_000 : lastClose && quote.at < lastClose - 5 * 60_000))
     const trend = quote?.change ?? quote?.pct ?? 0
     const direction = trend > 0 ? 'up' : trend < 0 ? 'down' : 'muted'
-    return <div className="ticker-item" key={index.id} title={quote ? `${index.label} · As of ${observed.format(quote.at)} IST${saved ? ' · Saved quote' : delayed ? ' · Delayed quote' : ''}` : `${index.label} · Quote unavailable`}>
+    return <div className="ticker-item" key={index.id} title={quote ? `${index.label} · As of ${istMoment.format(quote.at)} IST${saved ? ' · Saved quote' : delayed ? ' · Delayed quote' : ''}` : `${index.label} · Quote unavailable`}>
       <span className="ticker-sym">{index.label}{quote && (saved || delayed) && <span className="ticker-note"> {saved ? 'Saved' : 'Delayed'}</span>}</span>
       <span className="ticker-quote">
         <span className="ticker-val">{quote ? level.format(quote.price) : '—'}</span>

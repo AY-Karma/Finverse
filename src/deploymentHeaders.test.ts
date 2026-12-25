@@ -29,14 +29,14 @@ describe('deployment security headers', () => {
     expect(csp).not.toContain("script-src 'self' 'unsafe-inline'")
   })
 
-  it('allows only the boot theme script inline, by its exact hash', () => {
+  it('allows only the theme and launch scripts inline, by their exact hashes', () => {
     const html = readFileSync('index.html', 'utf8')
     const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1])
-    expect(inline).toHaveLength(1)
-    const hash = `'sha256-${createHash('sha256').update(inline[0]).digest('base64')}'`
+    expect(inline).toHaveLength(3)
+    const hashes = inline.map((script) => `'sha256-${createHash('sha256').update(script).digest('base64')}'`).join(' ')
     const config = JSON.parse(readFileSync('vercel.json', 'utf8')) as { headers: { source: string; headers: { key: string; value: string }[] }[] }
     const csp = config.headers.find((rule) => rule.source === '/(.*)')?.headers.find(({ key }) => key === 'Content-Security-Policy')?.value ?? ''
-    expect(csp).toContain(`script-src 'self' ${hash};`)
+    expect(csp).toContain(`script-src 'self' ${hashes};`)
   })
 
   it.each([
@@ -48,9 +48,33 @@ describe('deployment security headers', () => {
     const documentElement = { dataset: {} as Record<string, string> }
     const document = { documentElement, querySelector: () => meta }
     const localStorage = { getItem: () => saved }
-    new Function('document', 'localStorage', script)(document, localStorage)
+    new Function('document', 'localStorage', 'addEventListener', script)(document, localStorage, () => {})
     expect(documentElement.dataset.mode).toBe(mode)
     expect(meta.content).toBe(themeColor)
+  })
+
+  it('reloads once, not in a loop, when the app file of a saved page is gone', () => {
+    const script = /<script>([\s\S]*?)<\/script>/.exec(readFileSync('index.html', 'utf8'))![1]
+    let failed = (_event: object) => {}
+    const saved = new Map<string, string>()
+    const sessionStorage = { getItem: (key: string) => saved.get(key) ?? null, setItem: (key: string, value: unknown) => { saved.set(key, String(value)) } }
+    const location = { reloads: 0, reload() { this.reloads += 1 } }
+    new Function('document', 'localStorage', 'sessionStorage', 'location', 'addEventListener', script)({ documentElement: { dataset: {} }, querySelector: () => null }, { getItem: () => null }, sessionStorage, location, (_type: string, listener: typeof failed) => { failed = listener })
+    failed({ target: { tagName: 'IMG' } })
+    expect(location.reloads).toBe(0)
+    failed({ target: { tagName: 'SCRIPT', type: 'module' } })
+    failed({ target: { tagName: 'SCRIPT', type: 'module' } })
+    expect(location.reloads).toBe(1)
+  })
+
+  it('has an iOS launch image, at its exact size, for every one the page names', () => {
+    const images = [...readFileSync('index.html', 'utf8').matchAll(/device-width: (\d+)px\) and \(device-height: (\d+)px\) and \(-webkit-device-pixel-ratio: (\d)\)[^>]*href="([^"]+)"/g)]
+    expect(images.length).toBeGreaterThan(10)
+    for (const [, width, height, ratio, href] of images) {
+      // A PNG names its size in its header; iOS ignores an image of any other size.
+      const png = readFileSync(`public${href}`)
+      expect([href, png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([href, Number(width) * Number(ratio), Number(height) * Number(ratio)])
+    }
   })
 
   it('stays within the Hobby plan limit of 12 serverless functions', () => {

@@ -1,12 +1,11 @@
-import { Activity, lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { useStore, type View } from '../useStore'
 import { holdingMoveToday } from '../holdingMarketMoves'
 import { storyEditions } from '../recapSchedule'
-import { usePreparedHighlights } from './usePreparedHighlights'
 import './marketStories.css'
 
-const loadMarketStories = () => import('./MarketStories').then((module) => ({ default: module.MarketStories }))
-const MarketStories = lazy(loadMarketStories)
+const loadHighlights = () => import('./HighlightsViewer').then((module) => ({ default: module.HighlightsViewer }))
+const HighlightsViewer = lazy(loadHighlights)
 const SEEN_KEY = 'finverse:highlights-seen:v2'
 
 export function MarketStoriesEntry({ navigate, children }: { navigate: (view: View) => void; children?: (entry: ReactNode) => ReactNode }) {
@@ -16,7 +15,6 @@ export function MarketStoriesEntry({ navigate, children }: { navigate: (view: Vi
   const [visited, setVisited] = useState(false)
   const [preparing, setPreparing] = useState(false)
   const [today, setToday] = useState(holdingMoveToday)
-  const prepared = usePreparedHighlights(today, preparing)
   const [seenEditions, setSeenEditions] = useState<string[]>(() => {
     try {
       const saved: unknown = JSON.parse(localStorage.getItem(SEEN_KEY) ?? 'null')
@@ -43,7 +41,7 @@ export function MarketStoriesEntry({ navigate, children }: { navigate: (view: Vi
     })
   }
 
-  const prepare = () => { setPreparing(true); void loadMarketStories().catch(() => {}) }
+  const prepare = () => { loadHighlights().then(() => setPreparing(true), () => { /* Opening the highlights retries. */ }) }
   const entry = hasPortfolio ? <button className={`stories-entry${seen ? ' stories-entry--seen' : ''}`} type="button"
       aria-label="Open your portfolio and market highlights" aria-haspopup="dialog" aria-expanded={open}
       title="Your highlights" onPointerEnter={prepare} onFocus={prepare} onTouchStart={prepare}
@@ -60,8 +58,8 @@ export function MarketStoriesEntry({ navigate, children }: { navigate: (view: Vi
 
   return <>
     {children ? children(entry) : entry}
-    {hasPortfolio && visited && <Activity mode={open ? 'visible' : 'hidden'}><Suspense fallback={<span className="stories-loading" role="status">Opening highlights…</span>}>
-      <MarketStories today={today} prepared={prepared} onClose={() => setOpen(false)} onComplete={complete} onNavigate={(view) => { setOpen(false); navigate(view) }} />
-    </Suspense></Activity>}
+    {hasPortfolio && (preparing || visited) && <Suspense fallback={visited && open ? <span className="stories-loading" role="status">Opening highlights…</span> : null}>
+      <HighlightsViewer visited={visited} open={open} today={today} onClose={() => setOpen(false)} onComplete={complete} onNavigate={(view) => { setOpen(false); navigate(view) }} />
+    </Suspense>}
   </>
 }

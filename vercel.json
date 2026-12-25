@@ -3,16 +3,14 @@
   "regions": ["bom1"],
   "fluid": true,
   "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
-    }
+    { "source": "/welcome", "destination": "/index.html" },
+    { "source": "/(.*)", "destination": "/app.html" }
   ],
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; script-src 'self' 'sha256-XASkSadT/HDRsEWqysowxZ6gtt6wBNJrD+ZadhwanQY='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://cdn.jsdelivr.net https://eodhd.com; connect-src 'self' https://api.mfapi.in; object-src 'none'" },
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; script-src 'self' 'sha256-QWs7i8C5ACLW2W5Q3rzo+9RPtf5RRgunohYJff+LXfo=' 'sha256-bcbVjQYeiPHjBb+3WKX6SBNPCVN+tFDsHqKW3B8ELUw=' 'sha256-cUYKZpVRS0WPc3n1hnQb5aH1gaJ0JaeVKOAJC+/zAsY='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://cdn.jsdelivr.net https://eodhd.com; connect-src 'self' https://api.mfapi.in; object-src 'none'" },
         { "key": "X-Frame-Options", "value": "DENY" },
         { "key": "Referrer-Policy", "value": "no-referrer" },
         { "key": "X-Content-Type-Options", "value": "nosniff" },

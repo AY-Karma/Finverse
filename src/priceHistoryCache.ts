@@ -33,6 +33,8 @@ export function setItemOverPriceHistory(key: string, raw: string): void {
     localStorage.setItem(key, raw)
   } catch (error) {
     const cached = entries()
+    // The launch screen is only a copy, so it goes too (launchScreen.ts).
+    if (localStorage.getItem('finverse:launch-screen:v1') !== null) cached.push({ key: 'finverse:launch-screen:v1', at: 0 })
     if (!cached.length) throw error
     for (const entry of cached) localStorage.removeItem(entry.key)
     localStorage.setItem(key, raw)

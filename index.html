@@ -9,25 +9,39 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Finverse" />
+    <!-- iOS shows these the moment the Home Screen icon is tapped; without them it shows an empty screen until the page paints. It saves them when the icon is added. -->
+    <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/splash/375x667@2.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/414x736@3.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/375x812@3.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/splash/414x896@2.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/414x896@3.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/390x844@3.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/428x926@3.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/393x852@3.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/430x932@3.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/402x874@3.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/420x912@3.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/440x956@3.png" />
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; base-uri 'self'; form-action 'self'; script-src 'self' 'sha256-XASkSadT/HDRsEWqysowxZ6gtt6wBNJrD+ZadhwanQY='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://cdn.jsdelivr.net https://eodhd.com; connect-src 'self' https://api.mfapi.in; object-src 'none'"
+      content="default-src 'self'; base-uri 'self'; form-action 'self'; script-src 'self' 'sha256-QWs7i8C5ACLW2W5Q3rzo+9RPtf5RRgunohYJff+LXfo=' 'sha256-bcbVjQYeiPHjBb+3WKX6SBNPCVN+tFDsHqKW3B8ELUw=' 'sha256-cUYKZpVRS0WPc3n1hnQb5aH1gaJ0JaeVKOAJC+/zAsY='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://cdn.jsdelivr.net https://eodhd.com; connect-src 'self' https://api.mfapi.in; object-src 'none'"
     />
     <title>Finverse</title>
     <meta name="description" content="Finverse is a private portfolio workspace for Indian investors: import broker holdings, follow market moves, and review allocation and risk in one place." />
     <meta name="theme-color" content="#0d0d0c" />
     <!-- Reads the saved theme before first paint so light-mode users get a light boot screen. Allowed by its hash in the CSP; edit it only with the hash. -->
-    <script>try{var m=JSON.parse(localStorage.getItem('finverse:settings')).mode;if(m==='light'||m==='dark'){document.documentElement.dataset.mode=m;document.querySelector('meta[name=theme-color]').content=m==='light'?'#e6e6e3':'#000000'}}catch{}</script>
+    <script>addEventListener('error',function(e){var t=e.target,k='finverse:reloaded-at';if(!t||t.tagName!=='SCRIPT'||t.type!=='module')return;try{if(Date.now()-sessionStorage.getItem(k)<6e4)return;sessionStorage.setItem(k,Date.now());location.reload()}catch(_){}},true);try{var m=JSON.parse(localStorage.getItem('finverse:settings')).mode;if(m==='light'||m==='dark'){document.documentElement.dataset.mode=m;document.querySelector('meta[name=theme-color]').content=m==='light'?'#e6e6e3':'#000000'}}catch{}</script>
     <style>
-      /* Boot screen: paints with the HTML, before the app's CSS and JS arrive. React replaces it on first render. */
+      /* Boot screen: paints with the HTML, before the app's CSS and JS arrive, and continues the iOS launch image (same mark, same place).
+         React replaces it on first render. The bar shows only when loading takes long enough to notice. */
       html:not([data-mode='light']) { background: #0d0d0c; color-scheme: dark; }
       html[data-mode='dark'], html[data-mode='dark'] .boot { background: #000000; }
       html[data-mode='light'] { background: #f2f2ef; color-scheme: light; }
       body { margin: 0; }
-      .boot { position: fixed; inset: 0; display: grid; font-family: system-ui, sans-serif; place-content: center; justify-items: center; gap: 20px; background: #0d0d0c; opacity: 0; animation: boot-in 300ms cubic-bezier(0.23, 1, 0.32, 1) 200ms forwards; }
+      .boot { position: fixed; inset: 0; display: grid; font-family: system-ui, sans-serif; place-content: center; justify-items: center; gap: 20px; background: #0d0d0c; }
       .boot svg { display: block; width: 44px; height: 44px; }
-      .boot-bar { position: relative; width: 88px; height: 2px; overflow: hidden; border-radius: 2px; background: rgba(244, 244, 242, 0.12); }
+      .boot-bar { position: relative; width: 88px; height: 2px; overflow: hidden; border-radius: 2px; background: rgba(244, 244, 242, 0.12); opacity: 0; animation: boot-in 300ms cubic-bezier(0.23, 1, 0.32, 1) 400ms forwards; }
       .boot-bar::after { content: ""; position: absolute; inset: 0; width: 40%; border-radius: inherit; background: #3b82f6; animation: boot-slide 1100ms cubic-bezier(0.65, 0, 0.35, 1) infinite; }
       /* Light boot is a step dimmer than the app canvas, so a cold start does not flash full brightness. */
       html[data-mode='light'] .boot { background: #e6e6e3; }
@@ -46,6 +60,11 @@
         <span class="boot-bar"></span>
       </div>
     </div>
+    <!-- Show the first screen before the app's code runs; React then replaces it. The first script shows the landing or welcome
+         screen, which carry their own styles. The second waits for the stylesheets, Overview's own included, and shows Overview
+         as it was last seen (src/launchScreen.ts). Both are allowed by their hashes in the CSP; edit them only with the hashes. -->
+    <script>(function(){try{var d=document,r=d.getElementById('root'),p=location.pathname,g=function(k){return localStorage.getItem('finverse:'+k)},put=function(id){var t=d.getElementById(id);if(t)r.replaceChildren(t.content.cloneNode(true))},none=!g('folios')||g('folios')==='[]';if(p==='/welcome'||p==='/'&&!g('landing-seen')&&!g('folios')&&!g('settings'))put('landing');else if(d.getElementById('app-links'))d.head.append(d.getElementById('app-links').content.cloneNode(true));if((p==='/app'||p==='/')&&!location.search&&none&&!g('positions')&&!g('workspace-write:v1')){var e=d.documentElement;e.dataset.mode=e.dataset.mode||'default';put('welcome')}r.addEventListener('click',function(v){var b=v.target.closest('.nav-item,.btn--import');if(b&&r.querySelector('[data-launch]'))window.finverseTap=b.matches('.nav-item')?b.getAttribute('aria-label'):'import'})}catch(x){}})()</script>
+    <script>(function(){try{var e=document.documentElement,n=0,i=0;var p=location.pathname,g=function(k){return localStorage.getItem('finverse:'+k)},f=g('folios'),c=JSON.parse(g('launch-screen:v1'));if(c&&f)for(;i<f.length;i++)n=Math.imul(n,31)+f.charCodeAt(i)|0;if(c&&f&&(p==='/app'||p==='/')&&!location.search&&c.folios===n&&c.settings===g('settings')&&c.width===innerWidth&&Date.now()-c.at<6048e5&&!g('workspace-write:v1')){var d=document,r=d.getElementById('root'),s=d.getElementById('saved-fonts'),t=d.getElementById('overview-styles'),l=t?[].slice.call(t.content.cloneNode(true).children):[],w=l.length,show=function(){if(--w>0||!r.querySelector('.boot'))return;e.setAttribute('style',c.style);e.dataset.mode=e.dataset.mode||'default';e.dataset.density=c.density;r.innerHTML=c.html};if(s&&navigator.serviceWorker&&navigator.serviceWorker.controller)d.head.append(s.content.cloneNode(true));if(!w)show();l.forEach(function(k){k.onload=show;d.body.append(k)})}}catch(x){}})()</script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

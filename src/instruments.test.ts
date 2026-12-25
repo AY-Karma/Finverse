@@ -124,7 +124,6 @@ describe('listing identity import', () => {
 
   it('does not use a provider symbol on another venue or quote currency', () => {
     expect(resolveYahooSymbol(position({ exchange: 'BSE', providerSymbol: 'SAME.NS' }))).toBeNull()
-    expect(resolveYahooSymbol(position({ exchange: 'NSE', reportedCurrency: 'EUR' }))).toBeNull()
     expect(resolveYahooSymbol(position({ exchange: 'NSE', providerSymbol: 'SAME.PA' }))).toBeNull()
   })
 

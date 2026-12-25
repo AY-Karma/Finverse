@@ -1,22 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
+import { istClock, istShortDay } from '../formatters'
 import { getMarketCalendarInfo } from '../marketCalendar'
 
 const HOLIDAY_NOTICE_MS = 6_000
 const HOLIDAY_NOTICE_KEY = 'finverse:marketHolidayNotice'
 
-const dateFormat = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'Asia/Kolkata', weekday: 'short', day: '2-digit', month: 'short',
-})
-const timeFormat = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-})
+function holidayNoticeDue(date: string | null): boolean {
+  if (!date) return false
+  try { return sessionStorage.getItem(HOLIDAY_NOTICE_KEY) !== date } catch { return true }
+}
 
 export function MarketCalendar({ now }: { now: Date }) {
   const calendar = getMarketCalendarInfo(now)
   const nextHoliday = calendar.holidays[0]
   const holidayToday = nextHoliday?.daysAway === 0 ? nextHoliday : undefined
   const holidayDate = holidayToday?.date ?? null
-  const [display, setDisplay] = useState<'closed' | 'manual' | 'automatic'>('closed')
+  // Open from the first frame when due: opening it afterwards would push the whole screen down.
+  const [display, setDisplay] = useState<'closed' | 'manual' | 'automatic'>(() => holidayNoticeDue(holidayDate) ? 'automatic' : 'closed')
   const notifiedHoliday = useRef<string | null>(null)
 
   useEffect(() => {
@@ -61,7 +61,7 @@ export function MarketCalendar({ now }: { now: Date }) {
           {nextHoliday ? (
             <p className={holidayToday ? 'market-holiday market-holiday--today' : 'market-holiday'} aria-label="Next market holiday">
               {holidayToday ? 'Holiday Today' : 'Upcoming Holiday'} -{' '}
-              <time dateTime={nextHoliday.date}>{dateFormat.format(new Date(`${nextHoliday.date}T00:00:00+05:30`))}</time>,{' '}
+              <time dateTime={nextHoliday.date}>{istShortDay.format(new Date(`${nextHoliday.date}T00:00:00+05:30`))}</time>,{' '}
               <span className="market-holiday-name">{nextHoliday.name}</span>
               {!holidayToday && <> <span className="market-holiday-countdown">in {nextHoliday.daysAway} {nextHoliday.daysAway === 1 ? 'day' : 'days'}</span></>}
             </p>
@@ -82,7 +82,7 @@ function Session({ label, at }: { label: string; at: Date | null }) {
       <dd>
         {at ? (
           <time dateTime={at.toISOString()}>
-            {dateFormat.format(at)} <span className="market-session-time">{timeFormat.format(at)} IST</span>
+            {istShortDay.format(at)} <span className="market-session-time">{istClock.format(at)} IST</span>
           </time>
         ) : <span className="market-calendar-note">Check NSE calendar</span>}
       </dd>
