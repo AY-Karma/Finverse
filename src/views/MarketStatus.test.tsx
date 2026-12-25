@@ -42,7 +42,7 @@ describe('market status', () => {
   it('keeps the full dates and the holiday in the panel', async () => {
     await render('2026-10-19T04:00:00Z')
     expect(panel()).toContain('Closes todayMon 19 Oct, 3:30 pm IST')
-    expect(panel()).toContain('Last closeFri 16 Oct, 3:30 pm IST')
+    expect(panel()).not.toContain('Last close')
     expect(panel()).toContain('Next openWed 21 Oct, 9:15 am IST')
     expect(panel()).toContain('Next holidayDussehraTue 20 Oct · in 1 day')
     await render('2026-12-25T06:00:00Z')

@@ -19,7 +19,7 @@ const HOLIDAY_NOTICE_DAYS = 7
 export function MarketStatus({ externalEnabled, now, issue, issueRole = 'status' }: Props) {
   const panel = useRef<HTMLDetailsElement>(null)
   const open = isMarketOpen(now)
-  const { available, year, holidays, lastSessionClose, nextSessionOpen } = getMarketCalendarInfo(now)
+  const { available, year, holidays, nextSessionOpen } = getMarketCalendarInfo(now)
   const holiday = holidays[0]
   const holidayToday = holiday?.daysAway === 0
   const state = !externalEnabled ? 'Prices paused' : open ? 'Market open' : holidayToday ? `Closed for ${holiday.name}` : 'Market closed'
@@ -49,7 +49,6 @@ export function MarketStatus({ externalEnabled, now, issue, issueRole = 'status'
         {!externalEnabled && <p>Showing imported prices.</p>}
         {available ? <dl>
           {closesAt && <Session label="Closes today" at={closesAt} />}
-          <Session label="Last close" at={lastSessionClose} />
           <Session label="Next open" at={nextSessionOpen} />
           {holiday && holiday.daysAway <= HOLIDAY_NOTICE_DAYS && <div>
             <dt>{holidayToday ? 'Holiday today' : 'Next holiday'}</dt>
