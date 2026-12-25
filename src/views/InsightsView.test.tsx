@@ -124,18 +124,17 @@ it('compares the day with the first chosen index on stocks and ETFs until same-s
   await act(async () => root!.render(<InsightsView onRequestImport={vi.fn()} />))
   const card = container.querySelector('.insights-summary-day')!
   // 7 on 223 for the stock and ETF; the fund's older NAV stays out.
-  expect(card.querySelector('small')?.textContent).toBe('+3.14% vs +1.00%')
-  expect(card.querySelector('strong')?.textContent).toBe('2.14 pts ahead')
+  expect(card.querySelector('strong')?.textContent).toBe('+2.14%')
   expect(container.querySelector('.insights-summary-context')?.textContent).toContain('2 of 2 stocks + ETFs')
   const published = { ...quotes, [quoteKey(positions[2])]: { ...quotes[quoteKey(positions[2])], at: Date.parse('2026-10-30T00:00:00+05:30') } }
   state.store.snapshot = investmentWorkspace.readSnapshot({ folios, quotes: published })
   await act(async () => root!.render(<InsightsView onRequestImport={vi.fn()} />))
-  expect(card.querySelector('small')?.textContent).toBe('+2.43% vs +1.00%')
+  expect(card.querySelector('strong')?.textContent).toBe('+1.43%')
   expect(container.querySelector('.insights-summary-context')?.textContent).toContain('3 of 3 session holdings')
   state.store.settings.hideValues = true
   await act(async () => root!.render(<InsightsView onRequestImport={vi.fn()} />))
   expect(card.querySelector('strong')?.textContent).toBe('••••••')
-  expect(card.querySelector('small')?.textContent).toBe('Values hidden')
+  expect(card.querySelector('small')).toBeNull()
   expect(container.querySelector('.insights-summary-context')?.textContent).not.toMatch(/3 of 3|session holdings/)
 })
 
