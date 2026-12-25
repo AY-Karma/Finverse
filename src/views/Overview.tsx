@@ -8,7 +8,7 @@ import { privateValue } from '../privacy'
 import { portfolioDataLabels } from '../portfolioDataLabels'
 import { investmentWorkspace, type InvestmentSnapshot } from '../investmentWorkspace'
 import { hasVerifiedNsePricing, needsInstrumentReview, shortHoldingNames } from '../instruments'
-import { getFolioFreshness } from '../importFreshness'
+import { folioAgeDays, getFolioFreshness } from '../importFreshness'
 import type { LiveQuote, Position } from '../types'
 import { sipEntriesForFund, type SipEntry } from '../sipHoldings'
 import type { View } from '../useStore'
@@ -201,6 +201,7 @@ interface LedgerRow {
 export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo: (view: View, anchor?: string) => void; onRequestImport: () => void; highlightsEntry?: ReactNode }) {
   const { positions, rawPositions, settings, refreshNow, snapshot, marketDataResult } = useStore()
   const chartsFirst = useMediaQuery(CHARTS_FIRST)
+  const phone = useMediaQuery(NARROW_LEDGER)
   const layout = useResponsiveLayout(NARROW_LEDGER)
   // On phones the first frame holds only what fits the screen; the rest of the holdings and the charts follow it.
   const [complete, setComplete] = useState(!layout.narrow || layout.wide)
@@ -266,7 +267,10 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
   const equityCount = positions.filter((p) => p.type !== 'mutual-fund').length
   const mfCount = positions.filter((p) => p.type === 'mutual-fund').length
   const pendingListings = positions.filter(needsInstrumentReview).length
-  const foliosNeedReview = snapshot.folios.some((folio) => getFolioFreshness(folio, marketNow.getTime()) === 'old')
+  const oldFolios = snapshot.folios.filter((folio) => getFolioFreshness(folio, marketNow.getTime()) === 'old')
+  const foliosNeedReview = oldFolios.length > 0
+  const folioAge = oldFolios.length < snapshot.folios.length ? `${oldFolios.length} of ${snapshot.folios.length} folios outdated`
+    : `${Math.max(...oldFolios.map((folio) => folioAgeDays(folio, marketNow.getTime())))} days old`
 
   const scopePositions = useMemo(
     () =>
@@ -409,12 +413,15 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
     </div>
   )
 
+  const reviewChevron = <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5" /></svg>
+  // On phones what the holdings need is said under their own title; wider screens have room for it beside the page title.
   const renderLedgerHeader = (toolbar?: ReactNode) => <div className="panel-head ledger-head">
-    <div className="panel-head-titles"><span className="panel-title">The Ledger</span></div>
+    <div className="panel-head-titles"><span className="panel-title">The Ledger</span>
+      {phone && foliosNeedReview && <button type="button" className="ledger-notice" onClick={() => onGoTo('settings', 'manage-holdings')}><span className="down">{folioAge}</span> Update{reviewChevron}</button>}
+      {phone && pendingListings > 0 && <button type="button" className="ledger-notice" onClick={() => onGoTo('settings', 'instrument-review')}><span className="down">{pendingListings} unconfirmed</span> Review{reviewChevron}</button>}
+    </div>
     <div className="ledger-controls">{renderScope()}{toolbar}</div>
   </div>
-
-  const reviewChevron = <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5" /></svg>
 
   // Holdings grow with every import, so they always take a full row of their own. Only the two panels whose
   // height never depends on the portfolio sit side by side.
@@ -580,7 +587,7 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
               </div>
               {highlightsEntry}
             </div>
-            {(foliosNeedReview || pendingListings > 0) && <div className="overview-notices">
+            {!phone && (foliosNeedReview || pendingListings > 0) && <div className="overview-notices">
               {foliosNeedReview && <div className="overview-review overview-review--folios" role="status">
                 <button className="overview-review-action" type="button" onClick={() => onGoTo('settings', 'manage-holdings')}>
                   <span className="overview-review-note">Update folios</span>

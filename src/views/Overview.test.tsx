@@ -145,6 +145,32 @@ describe('overview valuation and visible work', () => {
     } finally { await act(async () => root.unmount()) }
   })
 
+  it('says how old the holdings are under the ledger title on phones', async () => {
+    const onGoTo = vi.fn(), day = 86_400_000
+    const positions: Position[] = [{ id: 'a', ticker: 'TCS', name: 'TCS', type: 'stock', quantity: 1, buyPrice: 100, invested: 100, lastPrice: 120, exchangeSource: 'explicit' }]
+    const folio = (id: string, age: number) => ({ id, name: id, importedAt: Date.now() - age * day, positions })
+    const show = (...folios: ReturnType<typeof folio>[]) => { state.store = { positions, rawPositions: positions, snapshot: investmentWorkspace.readSnapshot({ folios, quotes: {} }), settings: { ...loadSettings(), allowExternalData: false }, setSettings: vi.fn(), refreshNow: vi.fn(), marketDataRefreshing: false } as unknown as ReturnType<typeof useStore> }
+    window.matchMedia = ((query: string) => ({ matches: query === '(max-width: 768px)' })) as typeof window.matchMedia
+    const container = document.createElement('div')
+    const root = createRoot(container)
+    const render = () => act(async () => root.render(<Overview onGoTo={onGoTo} onRequestImport={vi.fn()} />))
+    const notice = () => container.querySelector<HTMLButtonElement>('.ledger-head .ledger-notice')
+    try {
+      show(folio('old', 30.5)); await render()
+      expect(notice()!.textContent).toBe('30 days old Update')
+      expect(container.querySelector('.overview-notices')).toBeNull()
+      await act(async () => notice()!.click())
+      expect(onGoTo).toHaveBeenCalledWith('settings', 'manage-holdings')
+      show(folio('old', 30), folio('new', 1)); await render()
+      expect(notice()!.textContent).toBe('1 of 2 folios outdated Update')
+      show(folio('new', 1)); await render()
+      expect(notice()).toBeNull()
+    } finally {
+      await act(async () => root.unmount())
+      delete (window as Partial<Window>).matchMedia
+    }
+  })
+
   it('keeps imported fund XIRRs in the ledger without averaging a portfolio XIRR', async () => {
     const positions: Position[] = [12, 24].map((xirr, index) => ({ id: String(index), ticker: `Fund ${index}`, name: `Fund ${index}`, type: 'mutual-fund', quantity: 1, buyPrice: 100, invested: 100, lastPrice: 120, xirr }))
     const folios = [{ id: 'funds', name: 'Funds', importedAt: Date.now(), positions }]

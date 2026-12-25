@@ -17,6 +17,10 @@ export function getFolioFreshness(folio: Pick<Folio, 'importedAt' | 'reviewedAt'
   return getImportFreshness(Math.max(folio.importedAt, folio.reviewedAt ?? folio.importedAt), now)
 }
 
+export function folioAgeDays(folio: Pick<Folio, 'importedAt' | 'reviewedAt'>, now = Date.now()): number {
+  return Math.floor(Math.max(0, now - Math.max(folio.importedAt, folio.reviewedAt ?? folio.importedAt)) / DAY_MS)
+}
+
 export function canConfirmFolioUnchanged(folio: Pick<Folio, 'importedAt' | 'reviewedAt'>, now = Date.now()): boolean {
   const freshness = getFolioFreshness(folio, now)
   return freshness === 'aging' || freshness === 'old'
