@@ -40,8 +40,9 @@ async function renderInsights(backcast: PortfolioBackcastHistory['points'], hist
   await act(async () => root!.render(<InsightsView onRequestImport={vi.fn()} />))
 }
 
-const figure = (kind: 'portfolio' | 'benchmark' | 'result') => container.querySelector(`.comparison-metric--${kind} strong`)?.textContent
-const verdict = () => container.querySelector('.comparison-metric--result small')?.textContent
+const figure = (kind: 'portfolio' | 'benchmark') => container.querySelector(`.comparison-key--${kind} dd`)?.textContent
+/** The answer as it reads, ending in the name on the picker. */
+const verdict = () => [...container.querySelectorAll('.comparison-verdict > strong, .comparison-verdict > span, .comparison-verdict summary > strong')].map((node) => node.textContent).join(' ')
 
 afterEach(async () => {
   if (root) await act(async () => root!.unmount())
@@ -62,7 +63,7 @@ it('removes comparison geometry and readouts while masked and restores loaded re
   state.chart.mockClear()
   await act(async () => root!.render(<InsightsView onRequestImport={vi.fn()} />))
   const comparison = container.querySelector('.performance-comparison')!
-  expect(comparison.querySelector('[data-chart], .comparison-answer, .comparison-metric, [style]')).toBeNull()
+  expect(comparison.querySelector('[data-chart], .comparison-verdict > strong, .comparison-key, [style]')).toBeNull()
   expect(comparison.textContent).toContain('Values are hidden')
   expect(state.chart).not.toHaveBeenCalled()
   state.store = { ...state.store, settings: { ...state.store.settings, hideValues: false } }
@@ -133,9 +134,9 @@ it('keeps the session coverage on stocks and ETFs until same-session NAVs publis
 it('rebases both comparison returns on the first shared date when the benchmark has a holiday', async () => {
   state.benchmark.mockResolvedValueOnce([{ date: '2026-09-08', close: 100 }, { date: '2026-09-09', close: 110 }])
   await renderInsights([100, 200, 220].map((value, index) => ({ at: Date.parse(`2026-09-0${7 + index}T00:00:00+05:30`), value, invested: 100 })))
-  expect(figure('portfolio')).toBe('rose 10.0%')
-  expect(figure('benchmark')).toBe('rose 10.0%')
-  expect(verdict()).toBe('In line with NIFTY 50')
+  expect(figure('portfolio')).toBe('+10.0%')
+  expect(figure('benchmark')).toBe('+10.0%')
+  expect(verdict()).toBe('Level with NIFTY 50')
 })
 
 it('narrows the comparison to the chosen period and rebases both returns on its first day', async () => {
@@ -144,16 +145,15 @@ it('narrows the comparison to the chosen period and rebases both returns on its 
   const dates = [0, 80, 100].map((offset) => new Date(start + offset * day + 5.5 * 3600000).toISOString().slice(0, 10))
   state.benchmark.mockResolvedValueOnce(dates.map((date, index) => ({ date, close: [100, 120, 110][index] })))
   await renderInsights([0, 80, 100].map((offset, index) => ({ at: start + offset * day, value: [100, 150, 135][index], invested: 100 })))
-  expect(figure('portfolio')).toBe('rose 35.0%')
-  expect(figure('benchmark')).toBe('rose 10.0%')
+  expect(figure('portfolio')).toBe('+35.0%')
+  expect(figure('benchmark')).toBe('+10.0%')
   const periods = [...container.querySelectorAll<HTMLButtonElement>('.comparison-periods button')]
   expect(periods.map((button) => button.textContent)).toEqual(['1M', '3M', 'All'])
   await act(async () => periods[1].click())
   expect(container.querySelector('.comparison-periods [aria-pressed="true"]')?.textContent).toBe('3M')
-  expect(figure('portfolio')).toBe('fell 10.0%')
-  expect(figure('benchmark')).toBe('fell 8.3%')
-  expect(figure('result')).toBe('1.7 points behind')
-  expect(verdict()).toBe('You fell more than NIFTY 50')
+  expect(figure('portfolio')).toBe('−10.0%')
+  expect(figure('benchmark')).toBe('−8.3%')
+  expect(verdict()).toBe('1.7 points behind NIFTY 50')
   const chart = state.chart.mock.lastCall![0] as { rows: unknown[]; fitAll?: boolean }
   expect(chart.rows).toHaveLength(2)
   expect(chart.fitAll).toBe(true)
@@ -163,10 +163,9 @@ it('keeps benchmark totals visible when portfolio history extends beyond the lat
   state.benchmark.mockResolvedValueOnce([{ date: '2026-09-28', close: 100 }, { date: '2026-09-29', close: 105 }])
   await renderInsights([200, 220, 240].map((value, index) => ({ at: Date.parse(`2026-09-${28 + index}T00:00:00+05:30`), value, invested: 100 })))
   expect(container.querySelector('[data-chart="portfolio,benchmark"]')).not.toBeNull()
-  expect(figure('benchmark')).toBe('rose 5.0%')
-  expect(figure('portfolio')).toBe('rose 10.0%')
-  expect(figure('result')).toBe('5.0 points ahead')
-  expect(verdict()).toBe('You gained more than NIFTY 50')
+  expect(figure('benchmark')).toBe('+5.0%')
+  expect(figure('portfolio')).toBe('+10.0%')
+  expect(verdict()).toBe('5.0 points ahead of NIFTY 50')
   expect(Number(container.querySelector('[data-chart="portfolio,benchmark"]')?.getAttribute('data-latest-portfolio'))).toBeCloseTo(20)
   expect(state.benchmark).toHaveBeenCalledTimes(1)
 })
@@ -174,9 +173,9 @@ it('keeps benchmark totals visible when portfolio history extends beyond the lat
 it('keeps benchmark totals unavailable when the series have no shared dates', async () => {
   state.benchmark.mockResolvedValueOnce([{ date: '2026-09-28', close: 100 }, { date: '2026-09-29', close: 105 }])
   await renderInsights([200, 220].map((value, index) => ({ at: Date.UTC(2026, 9, 1 + index), value, invested: 100 })))
-  expect(figure('portfolio')).toBe('rose 10.0%')
+  expect(figure('portfolio')).toBe('+10.0%')
   expect(figure('benchmark')).toBe('—')
-  expect(verdict()).toBe('Waiting for NIFTY 50')
+  expect(verdict()).toBe('Compared with NIFTY 50')
 })
 
 it('restores a cached benchmark when switching back before another benchmark finishes', async () => {
@@ -189,7 +188,7 @@ it('restores a cached benchmark when switching back before another benchmark fin
   await select('NIFTY Next 50')
   await select('NIFTY 50')
   expect(state.benchmark).toHaveBeenCalledTimes(2)
-  expect(figure('benchmark')).toBe('was flat')
+  expect(figure('benchmark')).toBe('0.0%')
 })
 
 it('starts benchmark history while backcast is pending and cancels both when external data is disabled', async () => {

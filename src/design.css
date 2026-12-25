@@ -1317,7 +1317,7 @@ body {
   min-height: 26px;
   padding: 0 11px;
   border: 0;
-  border-radius: 13px;
+  border-radius: 8px;
   background: color-mix(in srgb, var(--ink) 10%, transparent);
   color: var(--ink);
   font: 550 12px/1 var(--font-body);

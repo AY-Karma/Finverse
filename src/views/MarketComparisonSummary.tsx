@@ -1,6 +1,6 @@
-import type { CSSProperties } from 'react'
-import { COMPARISON_PERIODS, comparisonScale, daysAhead, describeComparison, describeMovement, type ComparisonPeriod } from '../marketComparison'
-import { dateFormatter } from '../formatters'
+import type { ReactNode } from 'react'
+import { COMPARISON_PERIODS, describeComparison, type ComparisonPeriod } from '../marketComparison'
+import { signedPercent } from '../valuation'
 import './marketComparison.css'
 
 export function ComparisonPeriodSwitch({ period, available, onChange }: {
@@ -17,52 +17,32 @@ export function ComparisonPeriodSwitch({ period, available, onChange }: {
   )
 }
 
-/** One return as a bar from zero. Both rows share a scale, so the longer bar is the bigger move. */
-function ReturnBar({ kind, label, value, scale }: {
-  kind: 'portfolio' | 'benchmark'
-  label: string
-  value: number | null
-  scale: ReturnType<typeof comparisonScale>
+/** The answer as one sentence that ends in the index picker, so what is compared is said once and changed where it is read. */
+export function ComparisonVerdict({ portfolio, benchmark, benchmarkLabel, children }: {
+  portfolio: number | null
+  benchmark: number | null
+  benchmarkLabel: string
+  children: ReactNode
 }) {
-  const movement = value == null ? null : describeMovement(value)
-  const bar = value == null ? null : scale(value)
+  const verdict = portfolio == null || benchmark == null ? null : describeComparison(portfolio, benchmark, benchmarkLabel)
   return (
-    <div className={`comparison-metric comparison-metric--${kind}`}>
-      <span className="comparison-name"><i aria-hidden="true" />{label}</span>
-      <span className="comparison-track" aria-hidden="true" style={{ '--zero': `${scale(0).start}%` } as CSSProperties}>
-        {bar && <i className={value! < 0 ? 'is-negative' : undefined} style={{ left: `${bar.start}%`, width: `${bar.size}%` }} />}
-      </span>
-      <strong>{movement ? movement.verb === 'was flat' ? 'was flat' : `${movement.verb} ${movement.amount}` : '—'}</strong>
+    <div className="comparison-verdict">
+      {verdict && <strong className={verdict.tone || undefined}>{verdict.points ?? 'Level'}</strong>}
+      <span>{!verdict ? 'Compared with' : verdict.points ? verdict.tone === 'up' ? 'ahead of' : 'behind' : 'with'}</span>
+      {children}
     </div>
   )
 }
 
-/** The outcome first in plain words, then both returns behind it, over the chart's window. */
-export function MarketComparisonSummary({ portfolio, benchmark, benchmarkLabel, points }: {
-  portfolio: number
-  benchmark: number | null
-  benchmarkLabel: string
-  points: { ts: number; portfolio: number; benchmark?: number }[]
-}) {
-  const verdict = benchmark == null ? null : describeComparison(portfolio, benchmark, benchmarkLabel)
-  const result = !verdict ? '—' : verdict.points ? `${verdict.points} ${verdict.tone === 'up' ? 'ahead' : 'behind'}` : 'In line'
-  const scale = comparisonScale(portfolio, benchmark ?? 0)
-  const ahead = daysAhead(points)
-  const date = dateFormatter({ day: 'numeric', month: 'short', year: 'numeric' })
+/** Rounded first, so a tiny fall reads 0.0% rather than −0.0%. */
+const returnText = (value: number) => signedPercent(Math.round(value * 10) / 10 || 0, 1)
+
+/** Names the two lines and carries the only copy of each return. */
+export function ComparisonKey({ portfolio, benchmark, benchmarkLabel }: { portfolio: number; benchmark: number | null; benchmarkLabel: string }) {
   return (
-    <div className="comparison-answer">
-      <div className="comparison-metric--result">
-        <strong className={verdict?.tone || undefined}>{result}</strong>
-        <small>{verdict?.text ?? `Waiting for ${benchmarkLabel}`}</small>
-        <span className="comparison-window">
-          <span>{date.format(points[0].ts)} – {date.format(points[points.length - 1].ts)}</span>
-          {ahead.total > 0 && <span>Ahead on {ahead.count} of {ahead.total} days</span>}
-        </span>
-      </div>
-      <div className="comparison-bars">
-        <ReturnBar kind="portfolio" label="Your holdings" value={portfolio} scale={scale} />
-        <ReturnBar kind="benchmark" label={benchmarkLabel} value={benchmark} scale={scale} />
-      </div>
-    </div>
+    <dl className="comparison-key">
+      <div className="comparison-key--portfolio"><dt>Your holdings</dt><dd>{returnText(portfolio)}</dd></div>
+      <div className="comparison-key--benchmark"><dt>{benchmarkLabel}</dt><dd>{benchmark == null ? '—' : returnText(benchmark)}</dd></div>
+    </dl>
   )
 }
