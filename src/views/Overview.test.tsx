@@ -145,7 +145,7 @@ describe('overview valuation and visible work', () => {
     } finally { await act(async () => root.unmount()) }
   })
 
-  it('says how old the holdings are under the ledger title on phones', async () => {
+  it('puts one button beside the ledger title on phones when the holdings need action', async () => {
     const onGoTo = vi.fn(), day = 86_400_000
     const positions: Position[] = [{ id: 'a', ticker: 'TCS', name: 'TCS', type: 'stock', quantity: 1, buyPrice: 100, invested: 100, lastPrice: 120, exchangeSource: 'explicit' }]
     const folio = (id: string, age: number) => ({ id, name: id, importedAt: Date.now() - age * day, positions })
@@ -154,15 +154,16 @@ describe('overview valuation and visible work', () => {
     const container = document.createElement('div')
     const root = createRoot(container)
     const render = () => act(async () => root.render(<Overview onGoTo={onGoTo} onRequestImport={vi.fn()} />))
-    const notice = () => container.querySelector<HTMLButtonElement>('.ledger-head .ledger-notice')
+    const notice = () => container.querySelector<HTMLButtonElement>('.ledger-head .ledger-action')
     try {
       show(folio('old', 30.5)); await render()
-      expect(notice()!.textContent).toBe('30 days old Update')
+      expect(notice()!.textContent).toBe('Needs Action')
+      expect(notice()!.getAttribute('aria-label')).toBe('Needs Action: 30 days old')
       expect(container.querySelector('.overview-notices')).toBeNull()
       await act(async () => notice()!.click())
       expect(onGoTo).toHaveBeenCalledWith('settings', 'manage-holdings')
       show(folio('old', 30), folio('new', 1)); await render()
-      expect(notice()!.textContent).toBe('1 of 2 folios outdated Update')
+      expect(notice()!.title).toBe('1 of 2 folios outdated')
       show(folio('new', 1)); await render()
       expect(notice()).toBeNull()
     } finally {

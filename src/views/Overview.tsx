@@ -414,11 +414,12 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
   )
 
   const reviewChevron = <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5" /></svg>
-  // On phones what the holdings need is said under their own title; wider screens have room for it beside the page title.
+  // On phones the holdings carry one button for whatever they need; wider screens list it under the page title.
+  const needs = [...(foliosNeedReview ? [folioAge] : []), ...(pendingListings ? [`${pendingListings} unconfirmed ${pendingListings === 1 ? 'listing' : 'listings'}`] : [])]
   const renderLedgerHeader = (toolbar?: ReactNode) => <div className="panel-head ledger-head">
     <div className="panel-head-titles"><span className="panel-title">The Ledger</span>
-      {phone && foliosNeedReview && <button type="button" className="ledger-notice" onClick={() => onGoTo('settings', 'manage-holdings')}><span className="down">{folioAge}</span> Update{reviewChevron}</button>}
-      {phone && pendingListings > 0 && <button type="button" className="ledger-notice" onClick={() => onGoTo('settings', 'instrument-review')}><span className="down">{pendingListings} unconfirmed</span> Review{reviewChevron}</button>}
+      {phone && needs.length > 0 && <button type="button" className="ledger-action" title={needs.join(' · ')} aria-label={`Needs Action: ${needs.join(', ')}`}
+        onClick={() => onGoTo('settings', foliosNeedReview ? 'manage-holdings' : 'instrument-review')}><span>Needs Action</span></button>}
     </div>
     <div className="ledger-controls">{renderScope()}{toolbar}</div>
   </div>

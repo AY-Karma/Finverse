@@ -50,16 +50,18 @@
 .panel--ledger .ledger-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
 .ledger-head > .panel-head-titles { grid-area: 1 / 1; min-width: 0; padding-right: 0; }
 @media (max-width: 768px) {
-  .ledger-head > .panel-head-titles { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 2px; }
-  .ledger-notice { position: relative; display: flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--ink); font: 400 14px/20px var(--font-body); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; }
-  /* The words stay small; the tap area does not. */
-  .ledger-notice::after { content: ''; position: absolute; inset: -14px -12px -10px; }
-  .ledger-notice + .ledger-notice { margin-top: 8px; }
-  .ledger-notice + .ledger-notice::after { top: -4px; }
-  .ledger-notice:has(+ .ledger-notice)::after { bottom: -4px; }
-  .ledger-notice > svg { width: 14px; height: 14px; margin-left: -5px; fill: none; stroke: var(--ink-subtle); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .ledger-notice:focus-visible { outline: 2px solid var(--primary-focus); outline-offset: 4px; border-radius: 2px; }
+  .panel--ledger .ledger-head { column-gap: 8px; }
+  .ledger-head > .panel-head-titles { flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 8px; padding-right: 0; white-space: nowrap; }
+  .panel--ledger .ledger-head:has(.ledger-action) { grid-template-columns: auto minmax(0, 1fr); }
+  /* The shape of a filter button below it, outlined in red. */
+  .ledger-action { display: flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--semantic-danger); cursor: pointer; }
+  .ledger-action > span { padding: 4px 10px; border: 1px solid currentColor; border-radius: 8px; font: 550 14px/20px var(--font-body); }
+  .ledger-action:active > span { background: var(--surface-3); }
+  .ledger-action:focus-visible { outline: none; }
+  .ledger-action:focus-visible > span { outline: 2px solid var(--primary-focus); outline-offset: 2px; }
 }
+/* No room for the title and two buttons in one line. */
+@media (max-width: 359px) { .ledger-head > .panel-head-titles:has(.ledger-action) { flex-direction: column; align-items: flex-start; gap: 0; } }
 .ledger-controls, .ledger-toolbar { display: contents; }
 .ledger-head .scope-switch { grid-auto-columns: auto; }
 .ledger-head .ledger-controls > .scope-switch { grid-area: 2 / 1; justify-self: start; margin-left: 0; }
