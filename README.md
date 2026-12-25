@@ -27,7 +27,7 @@
 | **Monitor** | What needs a look first: price watch rules (triggered ones on top) and your own reminders, then an economic calendar (RBI, MoSPI, FOMC and high-impact global releases) and market news you can filter to your holdings. Watch rules and due reminders alert you in the Overview bell. |
 | **Research** | Links and history for a selected holding. |
 | **Highlights** | Portfolio, weekly and monthly recaps as short stories, sized for a phone. |
-| **Settings** | Imports and their review, instrument listings, mutual-fund schemes, recurring SIPs, appearance (Dark, Default, Light), market indices, backup and restore. |
+| **Settings** | Imports and their review, instrument listings, mutual-fund schemes, recurring SIPs, appearance (Dark, Default, Light), Overview indices, backup and restore. |
 
 ![Market comparison against NIFTY 50](src/landing/assets/comparison.webp)
 

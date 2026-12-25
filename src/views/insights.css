@@ -23,7 +23,7 @@
 }
 .insights-summary-metrics:focus-visible { outline: 2px solid var(--primary-focus); outline-offset: -2px; }
 .insights-summary-current,
-.insights-summary-day,
+.insights-summary-even,
 .insights-summary-invested,
 .insights-summary-pnl {
   --summary-label-height: 44px;
@@ -48,7 +48,7 @@
   min-height: 82px;
   padding: var(--summary-padding-y) 0;
 }
-.insights-summary-metrics > :is(.insights-summary-current, .insights-summary-day, .insights-summary-invested, .insights-summary-pnl)::after {
+.insights-summary-metrics > :is(.insights-summary-current, .insights-summary-even, .insights-summary-invested, .insights-summary-pnl)::after {
   content: '';
   position: absolute;
   top: calc(var(--summary-padding-y) + var(--summary-label-height));
@@ -56,30 +56,27 @@
   border-top: 1px solid var(--hairline);
   pointer-events: none;
 }
-.insights-summary-day,
+.insights-summary-even,
 .insights-summary-invested,
 .insights-summary-pnl { border-left: 1px solid var(--hairline); }
 .insights-summary-current .score-label,
 .insights-summary-invested .score-label,
 .insights-summary-pnl .score-label,
-.insights-summary-day .score-label { display: flex; align-items: center; justify-content: center; color: var(--ink-muted); font-size: 14px; font-weight: 500; line-height: 1.3; white-space: nowrap; }
+.insights-summary-even .score-label { display: flex; align-items: center; justify-content: center; color: var(--ink-muted); font-size: 14px; font-weight: 500; line-height: 1.3; white-space: nowrap; }
 .insights-summary-current .insights-summary-reading > strong,
-.insights-summary-day .insights-summary-reading > strong,
+.insights-summary-even .insights-summary-reading > strong,
 .insights-summary-invested .insights-summary-reading > strong,
 .insights-summary-pnl .insights-summary-reading > strong { color: var(--ink); font-size: 22px; font-weight: 600; letter-spacing: -.02em; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .insights-summary-current .insights-summary-reading > small,
-.insights-summary-day .insights-summary-reading > small,
 .insights-summary-pnl .insights-summary-reading > small { color: var(--ink-muted); font-size: 14px; line-height: 1.35; white-space: nowrap; }
-.insights-summary-context { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 12px 16px; border-top: 1px solid var(--hairline); color: var(--ink-muted); font-size: 14px; line-height: 1.5; }
-.insights-summary-context > span:first-child { color: var(--ink); }
 .insights-valuation-notice { margin: 0 0 16px; color: var(--ink-muted); font-size: 14px; line-height: 1.5; }
-.insights-summary-day .insights-summary-reading > .up,
+.insights-summary-even .insights-summary-reading > .up,
 .insights-summary-pnl .insights-summary-reading > .up { color: var(--semantic-success); }
-.insights-summary-day .insights-summary-reading > .down,
+.insights-summary-even .insights-summary-reading > .down,
 .insights-summary-pnl .insights-summary-reading > .down { color: var(--semantic-danger); }
 @media (max-width: 600px) {
   .insights-summary-current,
-  .insights-summary-day,
+  .insights-summary-even,
   .insights-summary-invested,
   .insights-summary-pnl { --summary-label-height: 48px; --summary-padding-y: 12px; flex-basis: 0; padding: 0 2px; }
   .insights-summary-metrics--partial > * { --summary-label-height: 64px; }
@@ -87,22 +84,21 @@
   .insights-summary-current .score-label,
   .insights-summary-invested .score-label,
   .insights-summary-pnl .score-label,
-  .insights-summary-day .score-label { max-width: 72px; white-space: normal; }
-  .insights-summary-day .score-label { max-width: 116px; }
+  .insights-summary-even .score-label { max-width: 72px; white-space: normal; }
   .insights-summary-current .insights-summary-reading > strong,
   .insights-summary-invested .insights-summary-reading > strong,
   .insights-summary-pnl .insights-summary-reading > strong,
-  .insights-summary-day .insights-summary-reading > strong { font-size: 16px; }
+  .insights-summary-even .insights-summary-reading > strong { font-size: 16px; }
 }
 /* Four columns leave no room for lakh values on a phone or beside the sidebar on a small tablet, so they become two rows of two, each cell centred as a block. */
 @media (max-width: 480px), (min-width: 769px) and (max-width: 900px) {
   .insights-summary-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow-x: visible; }
   .insights-summary-current,
-  .insights-summary-day,
+  .insights-summary-even,
   .insights-summary-invested,
   .insights-summary-pnl { --summary-label-height: 22px; --summary-padding-y: 12px; grid-template-rows: auto auto; align-content: center; min-width: 0; padding: 12px 8px; }
   .insights-summary-metrics--partial > * { --summary-label-height: 22px; }
-  .insights-summary-metrics > :is(.insights-summary-current, .insights-summary-day, .insights-summary-invested, .insights-summary-pnl)::after { display: none; }
+  .insights-summary-metrics > :is(.insights-summary-current, .insights-summary-even, .insights-summary-invested, .insights-summary-pnl)::after { display: none; }
   .insights-summary-invested { border-left: 0; }
   .insights-summary-invested,
   .insights-summary-pnl { border-top: 1px solid var(--hairline); }
@@ -110,12 +106,11 @@
   .insights-summary-current .score-label,
   .insights-summary-invested .score-label,
   .insights-summary-pnl .score-label,
-  .insights-summary-day .score-label { max-width: none; white-space: nowrap; }
-  .insights-summary-day .score-label { white-space: normal; }
+  .insights-summary-even .score-label { max-width: none; white-space: nowrap; }
   .insights-summary-current .insights-summary-reading > strong,
   .insights-summary-invested .insights-summary-reading > strong,
   .insights-summary-pnl .insights-summary-reading > strong,
-  .insights-summary-day .insights-summary-reading > strong { font-size: 18px; }
+  .insights-summary-even .insights-summary-reading > strong { font-size: 18px; }
   .insights-summary-pnl .insights-summary-reading > small { white-space: normal; text-wrap: balance; }
 }
 
@@ -135,7 +130,7 @@
 .insight-panel--benchmark .chart-empty--tracking > span { font-size: 14px; }
 @media (max-width: 768px) {
   .insights-summary-current .insights-summary-reading > strong,
-  .insights-summary-day .insights-summary-reading > strong,
+  .insights-summary-even .insights-summary-reading > strong,
   .insights-summary-invested .insights-summary-reading > strong,
   .insights-summary-pnl .insights-summary-reading > strong { font-weight: 500; }
   .insights-heading { gap: 8px; margin-bottom: 20px; padding-bottom: 0; }

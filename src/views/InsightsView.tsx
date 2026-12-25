@@ -1,18 +1,16 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
-import { effectivePrice, formatCurrency, formatPercent, gainTone, signedCurrency, signedPercent, signedPoints } from '../valuation'
+import { breakEvenGap, effectivePrice, formatCurrency, formatPercent, gainTone, signedCurrency, signedPercent, signedPoints } from '../valuation'
 import { privateValue } from '../privacy'
 import { BENCHMARKS, marketData } from '../marketData'
 import type { SectorAllocation } from '../investmentWorkspace'
 import { useStore } from '../useStore'
 import { usePortfolioBackcast } from '../usePortfolioBackcast'
 import { portfolioDataLabels } from '../portfolioDataLabels'
-import { dateFormatter } from '../formatters'
 import { buildContributionColumns, type ContributionBarItem, type ContributionDisplay } from '../contributionBars'
 import { InteractiveTrendChart } from './InteractiveTrendChart'
 import { PortfolioWelcome } from './PortfolioWelcome'
 import { HiddenValuesState } from './HiddenValuesState'
 import { backcastCoverage, PortfolioRiskChecks } from './PortfolioRiskChecks'
-import { DayVsMarket } from './DayVsMarket'
 import './insights.css'
 import './holdingInsights.css'
 import { HoldingMarketMoves } from './HoldingMarketMoves'
@@ -204,9 +202,8 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
   }
   const exposureSectors = withOtherSectors(snapshot.sectors)
   const dataLabels = portfolioDataLabels(snapshot)
-  const sessionDate = snapshot.dailyChangeDate
-    ? dateFormatter({ day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(new Date(`${snapshot.dailyChangeDate}T00:00:00+05:30`))
-    : null
+  const breakEven = breakEvenGap(snapshot.currentValue, snapshot.pricedInvested)
+  const belowCost = snapshot.pnl < 0
   const summaryPnlTone = gainTone(snapshot.pnl)
 
   return (
@@ -227,7 +224,10 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
             <span className="score-label">Current value</span>
             <div className="insights-summary-reading"><strong>{snapshot.pricedCount ? value(snapshot.currentValue) : 'Unpriced'}</strong></div>
           </div>
-          <DayVsMarket snapshot={snapshot} allowed={settings.allowExternalData} hide={hide} indexIds={settings.marketIndices} />
+          <div className="insights-summary-even">
+            <span className="score-label">{hide ? 'Break-even' : belowCost ? 'To break even' : 'Profit cushion'}</span>
+            <div className="insights-summary-reading"><strong className={hide || breakEven == null ? '' : belowCost ? 'down' : 'up'}>{breakEven == null ? 'Unpriced' : mask(`${breakEven.toFixed(2)}%`)}</strong></div>
+          </div>
           <div className="insights-summary-invested">
             <span className="score-label">Invested</span>
             <div className="insights-summary-reading"><strong>{value(snapshot.invested)}</strong></div>
@@ -239,9 +239,6 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
               <small className={!hide && snapshot.pricedCount ? summaryPnlTone : ''}>{snapshot.pricedCount ? mask(formatPercent(snapshot.pnlPct)) : 'Unavailable'}{!snapshot.valuationComplete && <span> on priced cost</span>}</small>
             </div>
           </div>
-          </div>
-          <div className="insights-summary-context">
-            {hide ? 'Session details hidden' : <><span>{dataLabels.isPartialSession ? 'Partial session' : 'Session'}{sessionDate && <> · {sessionDate}</>}</span><span>{dataLabels.coverageLabel}</span></>}
           </div>
         </section>
       </div>

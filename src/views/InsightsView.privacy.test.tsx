@@ -12,7 +12,6 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
 const { state } = vi.hoisted(() => ({ state: {} as Record<string, unknown> }))
 vi.mock('../useStore', () => ({ useStore: () => state }))
-vi.mock('../useMarketIndexQuotes', () => ({ useMarketIndexQuotes: () => ({ quotes: {}, unavailable: [], loading: false }) }))
 vi.mock('../portfolioBackcast', () => ({ buildPortfolioBackcast: async () => null }))
 
 let root: Root
@@ -43,13 +42,9 @@ describe('Insights privacy', () => {
     container = document.createElement('div')
     root = createRoot(container)
     await act(async () => { root.render(<InsightsView onRequestImport={() => {}} />) })
-    const move = container.querySelector('.insights-summary-day')!
-    const summary = container.querySelector('.insights-portfolio-summary')!
-    expect(summary.textContent).toContain('01 Oct 2026')
-    expect(summary.textContent).toContain('1 of 2 holdings')
-    expect(move.textContent).toContain('Awaiting updates')
-    expect(summary.textContent).toContain('Partial')
-    expect(move.textContent).not.toContain('10.00%')
+    const move = container.querySelector('.insights-summary-even')!
+    expect(panel('What moved your portfolio').textContent).toContain('1 of 2 holdings')
+    expect(panel('What moved your portfolio').textContent).toContain('Partial')
     expect(panel('What moved your portfolio').textContent).toContain('01 Oct 2026')
     expect(panel('What moved your portfolio').querySelectorAll('.mover')).toHaveLength(1)
     state.settings = { ...loadSettings(), allowExternalData: true, hideValues: true }

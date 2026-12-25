@@ -231,6 +231,11 @@ export function plusSign(value: number): string {
 
 const signOf = (value: number) => value < 0 ? MINUS_SIGN : plusSign(value)
 
+/** Below cost, the rise that recovers it; otherwise, the fall that would use up the profit. Percent of today's value. */
+export function breakEvenGap(currentValue: number, cost: number): number | null {
+  return currentValue > 0 ? Math.abs(cost - currentValue) / currentValue * 100 : null
+}
+
 /** Gain/loss class for a signed amount; zero and unknown stay neutral, matching plusSign. */
 export function gainTone(value: number | null): '' | 'up' | 'down' {
   return value == null || value === 0 ? '' : value > 0 ? 'up' : 'down'

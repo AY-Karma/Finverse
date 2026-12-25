@@ -1,5 +1,3 @@
-import { dateFormatter } from './formatters'
-
 interface IndexSession {
   timeZone: string
   windows: readonly (readonly [number, number])[]
@@ -30,9 +28,4 @@ export function isGlobalIndexSessionOpen(id: string, date = new Date()): boolean
   if (value('weekday') === 'Sat' || value('weekday') === 'Sun') return false
   const minute = Number(value('hour')) * 60 + Number(value('minute'))
   return session.windows.some(([start, end]) => minute >= start && minute < end)
-}
-
-/** The trading day a quote belongs to, as YYYY-MM-DD on the index's own exchange. */
-export function indexSessionDate(id: string, at: number): string {
-  return dateFormatter({ year: 'numeric', month: '2-digit', day: '2-digit', timeZone: SESSIONS[id]?.timeZone ?? 'Asia/Kolkata' }, 'en-CA').format(at)
 }
