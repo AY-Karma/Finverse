@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { istClock, istDate, istLongDate, istMoment, istShortDay, numberFormatter } from './formatters'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { istDate, istLongDate, istShortDay, numberFormatter } from './formatters'
 
 const zone = { timeZone: 'Asia/Kolkata' } as const
 // Every day over three years, at a time that walks through the clock and across midnight in India.
@@ -10,8 +10,6 @@ describe('India dates on the first screen', () => {
     ['istDate', istDate, 'en-GB', { day: '2-digit', month: 'short', year: 'numeric' }],
     ['istLongDate', istLongDate, 'en-GB', { weekday: 'long', day: '2-digit', month: 'short', year: 'numeric' }],
     ['istShortDay', istShortDay, 'en-GB', { weekday: 'short', day: '2-digit', month: 'short' }],
-    ['istClock', istClock, 'en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }],
-    ['istMoment', istMoment, 'en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }],
   ] as const)('%s writes what Intl writes', (_name, format, locale, options) => {
     const intl = new Intl.DateTimeFormat(locale, { ...options, ...zone })
     const plain = (text: string) => text.replace(/\u202f/g, ' ')
@@ -39,5 +37,30 @@ describe('numbers written without Intl', () => {
     const intl = new Intl.NumberFormat('en-IN', options), ours = numberFormatter(options)
     const wrong = amounts.flatMap((amount) => [amount, -amount]).filter((amount) => ours.format(amount) !== intl.format(amount))
     expect(wrong.slice(0, 5).map((amount) => [amount, ours.format(amount), intl.format(amount)])).toEqual([])
+  })
+})
+
+describe('times follow the device clock', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it.each([
+    ['h12', { hour: 'numeric' }],
+    ['h23', { hour: '2-digit', hourCycle: 'h23' }],
+  ] as const)('writes every time as an %s device does', async (hourCycle, hour) => {
+    vi.resetModules()
+    const resolved = Intl.DateTimeFormat.prototype.resolvedOptions
+    vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function (this: Intl.DateTimeFormat) {
+      return { ...resolved.call(this), hourCycle }
+    })
+    const { dateFormatter, istClock, istMoment } = await import('./formatters')
+    const plain = (text: string) => text.replace(/\u202f/g, ' ')
+    const time = new Intl.DateTimeFormat('en-IN', { ...hour, minute: '2-digit', ...zone })
+    const moment = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', ...hour, minute: '2-digit', ...zone })
+    const shared = dateFormatter({ hour: 'numeric', minute: '2-digit', ...zone })
+    for (const at of instants) {
+      expect(istClock.format(at)).toBe(plain(time.format(at)))
+      expect(istMoment.format(at)).toBe(plain(moment.format(at)))
+      expect(plain(shared.format(at))).toBe(plain(time.format(at)))
+    }
   })
 })

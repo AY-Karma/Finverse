@@ -10,6 +10,7 @@ let container: HTMLDivElement
 let root: Root
 
 beforeEach(() => {
+  localStorage.setItem('finverse:hour-cycle:v1', '12')
   container = document.createElement('div')
   document.body.append(container)
   root = createRoot(container)
@@ -25,13 +26,13 @@ const panel = () => container.querySelector('.market-status-panel')!.textContent
 
 describe('market status', () => {
   it.each([
-    ['during a session', '2026-12-24T06:00:00Z', ['Market open', 'Closes 15:30']],
-    ['in the Muhurat session', '2026-11-08T09:00:00Z', ['Market open', 'Closes 15:30']],
-    ['before the open', '2026-12-24T03:00:00Z', ['Market closed', 'Opens today 09:15']],
-    ['after the close', '2026-12-23T11:00:00Z', ['Market closed', 'Opens tomorrow 09:15']],
-    ['on a holiday before a weekend', '2026-12-25T06:00:00Z', ['Closed for Christmas', 'Opens Mon 09:15']],
-    ['once the IST holiday starts', '2026-10-19T18:30:00Z', ['Closed for Dussehra', 'Opens tomorrow 09:15']],
-    ['without a bundled calendar', '2027-01-04T14:00:00Z', ['Market closed']],
+    ['during a session', '2026-12-24T06:00:00Z', ['Market open', 'Closes 3:30 pm']],
+    ['in the Muhurat session', '2026-11-08T09:00:00Z', ['Market open', 'Closes 3:30 pm']],
+    ['before the open', '2026-12-24T03:00:00Z', ['Market closed', 'Opens today 9:15 am']],
+    ['after the close', '2026-12-23T11:00:00Z', ['Market closed', 'Opens tomorrow 9:15 am']],
+    ['on a holiday before a weekend', '2026-12-25T06:00:00Z', ['Closed for Christmas', 'Opens Mon 9:15 am']],
+    ['once the IST holiday starts', '2026-10-19T18:30:00Z', ['Closed for Dussehra', 'Opens tomorrow 9:15 am']],
+    ['without a bundled calendar', '2028-01-04T14:00:00Z', ['Market closed']],
   ])('says what happens next %s', async (_, date, expected) => {
     await render(date)
     expect(line()).toEqual(expected)
@@ -40,15 +41,18 @@ describe('market status', () => {
 
   it('keeps the full dates and the holiday in the panel', async () => {
     await render('2026-10-19T04:00:00Z')
-    expect(panel()).toContain('Last closeFri 16 Oct, 15:30 IST')
-    expect(panel()).toContain('Next openWed 21 Oct, 09:15 IST')
+    expect(panel()).toContain('Closes todayMon 19 Oct, 3:30 pm IST')
+    expect(panel()).toContain('Last closeFri 16 Oct, 3:30 pm IST')
+    expect(panel()).toContain('Next openWed 21 Oct, 9:15 am IST')
     expect(panel()).toContain('Next holidayDussehraTue 20 Oct · in 1 day')
     await render('2026-12-25T06:00:00Z')
     expect(panel()).toContain('Holiday todayChristmasFri 25 Dec')
     await render('2026-12-28T06:00:00Z')
-    expect(panel()).toContain('Next holidayNo more in 2026')
-    await render('2027-01-04T06:00:00Z')
-    expect(panel()).toBe('2027 holiday calendar unavailable. Check NSE for dates.')
+    expect(panel()).toContain('Next holidayRepublic DayTue 26 Jan · in 29 days')
+    await render('2027-11-01T06:00:00Z')
+    expect(panel()).toContain('Next holidayNo more in 2027')
+    await render('2028-01-04T06:00:00Z')
+    expect(panel()).toBe('2028 holiday calendar unavailable. Check NSE for dates.')
   })
 
   it('closes on a tap outside or Escape', async () => {

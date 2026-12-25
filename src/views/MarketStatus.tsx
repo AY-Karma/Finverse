@@ -13,7 +13,7 @@ interface Props {
 
 const DAY_MS = 86_400_000
 
-/** One line for the market's state and what happens next; the sessions and holidays behind it open on tap. */
+/** The market's state in a line; the sessions and holidays behind it open on tap. Wider screens also say what happens next. */
 export function MarketStatus({ externalEnabled, now, issue, issueRole = 'status' }: Props) {
   const panel = useRef<HTMLDetailsElement>(null)
   const open = isMarketOpen(now)
@@ -21,8 +21,9 @@ export function MarketStatus({ externalEnabled, now, issue, issueRole = 'status'
   const holiday = holidays[0]
   const holidayToday = holiday?.daysAway === 0
   const state = !externalEnabled ? 'Prices paused' : open ? 'Market open' : holidayToday ? `Closed for ${holiday.name}` : 'Market closed'
-  // Regular and Muhurat sessions both end at 15:30.
-  const next = open ? 'Closes 15:30' : nextSessionOpen && `Opens ${dayName(nextSessionOpen, now)} ${istClock.format(nextSessionOpen)}`
+  // Regular and Muhurat sessions both end at 15:30 IST, which is 10:00 UTC.
+  const closesAt = open ? new Date(new Date(now).setUTCHours(10, 0, 0, 0)) : null
+  const next = closesAt ? `Closes ${istClock.format(closesAt)}` : nextSessionOpen && `Opens ${dayName(nextSessionOpen, now)} ${istClock.format(nextSessionOpen)}`
 
   useEffect(() => {
     const dismiss = (event: PointerEvent) => { if (!panel.current?.contains(event.target as Node)) panel.current?.removeAttribute('open') }
@@ -45,6 +46,7 @@ export function MarketStatus({ externalEnabled, now, issue, issueRole = 'status'
       <section className="market-status-panel" aria-label="Market sessions and holidays">
         {!externalEnabled && <p>Showing imported prices.</p>}
         {available ? <dl>
+          {closesAt && <Session label="Closes today" at={closesAt} />}
           <Session label="Last close" at={lastSessionClose} />
           <Session label="Next open" at={nextSessionOpen} />
           <div>
