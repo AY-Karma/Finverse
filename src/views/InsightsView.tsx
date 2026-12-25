@@ -1,5 +1,5 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
-import { breakEvenGap, effectivePrice, formatCurrency, formatPercent, gainTone, signedCurrency, signedPercent, signedPoints } from '../valuation'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { breakEvenGap, effectivePrice, formatCurrency, formatPercent, gainTone, signedCurrency } from '../valuation'
 import { privateValue } from '../privacy'
 import { BENCHMARKS, marketData } from '../marketData'
 import type { SectorAllocation } from '../investmentWorkspace'
@@ -7,7 +7,7 @@ import { useStore } from '../useStore'
 import { usePortfolioBackcast } from '../usePortfolioBackcast'
 import { portfolioDataLabels } from '../portfolioDataLabels'
 import { buildContributionColumns, type ContributionBarItem, type ContributionDisplay } from '../contributionBars'
-import { InteractiveTrendChart } from './InteractiveTrendChart'
+import { ComparisonChart, type ComparedDay } from './ComparisonChart'
 import { PortfolioWelcome } from './PortfolioWelcome'
 import { HiddenValuesState } from './HiddenValuesState'
 import { backcastCoverage, PortfolioRiskChecks } from './PortfolioRiskChecks'
@@ -15,7 +15,7 @@ import './insights.css'
 import './holdingInsights.css'
 import { HoldingMarketMoves } from './HoldingMarketMoves'
 import { ComparisonSketch } from './ComparisonSketch'
-import { ComparisonKey, ComparisonPeriodSwitch, ComparisonVerdict } from './MarketComparisonSummary'
+import { ComparisonPeriodSwitch, ComparisonVerdict } from './MarketComparisonSummary'
 import { COMPARISON_PERIODS, historyForPeriod, periodAvailable, type ComparisonPeriod } from '../marketComparison'
 import { ExposureCards } from './ExposureCards'
 import { MoverCards } from './MoverCards'
@@ -24,7 +24,6 @@ import { holdingMovePeriod, holdingMoveToday } from '../holdingMarketMoves'
 
 const BENCHMARK_REUSE_MS = 5 * 60_000
 
-type BenchmarkPoint = { ts: number; portfolio: number; benchmark?: number }
 type ContributionRange = 'today' | 'month' | 'year' | 'custom'
 
 export function InsightsView({ onRequestImport }: { onRequestImport: () => void }) {
@@ -147,7 +146,8 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
   const activePeriod = periodAvailability[comparisonPeriod] ? comparisonPeriod : 'all'
   const periodHistory = useMemo(() => historyForPeriod(analyticsHistory, activePeriod, Date.now()), [analyticsHistory, activePeriod])
 
-  const benchmarkSeries = useMemo<BenchmarkPoint[]>(() => {
+  // Only days both have a price, so the headline and the end of the line are the same day.
+  const comparedDays = useMemo<ComparedDay[]>(() => {
     const analyticsHistory = periodHistory
     if (analyticsHistory.length < 2) return []
     const observedDate = (at: number) => new Date(at + 5.5 * 3600000).toISOString().slice(0, 10)
@@ -156,17 +156,12 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
     const history = sharedStart > 0 ? analyticsHistory.slice(sharedStart) : analyticsHistory
     const firstPortfolio = history[0].value
     const firstBenchmark = benchmarkCloses.get(observedDate(history[0].at))
-    return history.map((point) => {
+    if (!firstBenchmark || firstPortfolio <= 0) return []
+    return history.flatMap((point) => {
       const matching = benchmarkCloses.get(observedDate(point.at))
-      return {
-        ts: point.at,
-        portfolio: firstPortfolio > 0 ? ((point.value / firstPortfolio) - 1) * 100 : 0,
-        benchmark: firstBenchmark && matching ? ((matching / firstBenchmark) - 1) * 100 : undefined,
-      }
+      return matching ? [{ ts: point.at, portfolio: (point.value / firstPortfolio - 1) * 100, benchmark: (matching / firstBenchmark - 1) * 100 }] : []
     })
   }, [periodHistory, benchmarkPoints])
-  const latestPortfolioPoint = benchmarkSeries[benchmarkSeries.length - 1]
-  const benchmarkLatest = [...benchmarkSeries].reverse().find((point) => point.benchmark != null) ?? latestPortfolioPoint
 
 
   if (snapshot.positions.length === 0) {
@@ -177,7 +172,7 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
 
   const hide = settings.hideValues
   const mask = (value: string) => privateValue(value, hide)
-  const compared = !hide && benchmarkSeries.length >= 2 ? benchmarkLatest : null
+  const compared = !hide && comparedDays.length >= 2 ? comparedDays[comparedDays.length - 1] : null
   const value = (amount: number) => mask(formatCurrency(amount))
   const hasDailyData = contributionColumns.tailwinds.length > 0 || contributionColumns.headwinds.length > 0
   const moverDisplay = <div className="seg" aria-label="Mover display"><button type="button" onClick={() => setContributionDisplay('price')} aria-pressed={contributionDisplay === 'price'}>Price Δ</button><button type="button" onClick={() => setContributionDisplay('percent')} aria-pressed={contributionDisplay === 'percent'}>% Δ</button></div>
@@ -253,7 +248,7 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
           <div className="performance-panel-header"><span className="panel-title">Market comparison</span>
           </div>
           <div className="performance-comparison">
-          <ComparisonVerdict portfolio={compared?.portfolio ?? null} benchmark={compared?.benchmark ?? null} benchmarkLabel={selectedBenchmark.label}>
+          <ComparisonVerdict compared={compared} benchmarkLabel={selectedBenchmark.label}>
           <details className="benchmark-menu">
             <summary aria-label={`Compare with ${selectedBenchmark.label}. Choose a benchmark`}>
               <strong>{selectedBenchmark.label}</strong>
@@ -284,16 +279,13 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
           </details>
           </ComparisonVerdict>
           {hide ? <HiddenValuesState /> : <>
-          {compared && <div className="comparison-key-row">
-            <ComparisonKey portfolio={compared.portfolio} benchmark={compared.benchmark ?? null} benchmarkLabel={selectedBenchmark.label} />
-            {Object.values(periodAvailability).filter(Boolean).length > 1 && <ComparisonPeriodSwitch period={activePeriod} available={periodAvailability} onChange={setComparisonPeriod} />}
-          </div>}
-          <div className="insight-chart insight-chart--benchmark">
-            {benchmarkSeries.length >= 2 ? (
-              <BenchmarkChart key={`${benchmarkId}-${activePeriod}`} series={benchmarkSeries} benchmarkLabel={selectedBenchmark.label} />
-            ) : <div className="chart-empty chart-empty--tracking"><ComparisonSketch loading={comparisonLoading} /><strong>{comparisonTitle}</strong><span>{comparisonFailure && <>{comparisonFailure}{trackedAvailable && ' '}</>}{(!comparisonFailure || trackedAvailable) && comparisonDescription}</span>{comparisonFailure && <button type="button" className="benchmark-retry" onClick={retryComparison}>Retry</button>}</div>}
+          <div className="comparison-body">
+            {compared ? <>
+              <ComparisonChart key={`${benchmarkId}-${activePeriod}`} points={comparedDays} benchmarkLabel={selectedBenchmark.label} />
+              {Object.values(periodAvailability).filter(Boolean).length > 1 && <ComparisonPeriodSwitch period={activePeriod} available={periodAvailability} onChange={setComparisonPeriod} />}
+            </> : <div className="chart-empty chart-empty--tracking"><ComparisonSketch loading={comparisonLoading} /><strong>{comparisonTitle}</strong><span>{comparisonFailure && <>{comparisonFailure}{trackedAvailable && ' '}</>}{(!comparisonFailure || trackedAvailable) && comparisonDescription}</span>{comparisonFailure && <button type="button" className="benchmark-retry" onClick={retryComparison}>Retry</button>}</div>}
           </div>
-          {benchmarkSeries.length >= 2 && <span className="hint insight-chart-footnote">Today’s holdings at past prices, not your P&amp;L{comparisonFailure ? <> · {comparisonFailure} <button type="button" className="benchmark-retry" onClick={retryComparison}>Retry</button></> : comparisonNote && <> · {comparisonNote}</>}</span>}
+          {compared && <span className="hint insight-chart-footnote">Today’s holdings at past prices, not your P&amp;L{comparisonFailure ? <> · {comparisonFailure} <button type="button" className="benchmark-retry" onClick={retryComparison}>Retry</button></> : comparisonNote && <> · {comparisonNote}</>}</span>}
           </>}
           </div>
         </section>
@@ -323,32 +315,6 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
     </div>
   )
 }
-
-const formatReturn = (amount: number) => signedPercent(amount, 1)
-const formatReturnScale = (amount: number, step: number) => signedPercent(amount, Number.isInteger(step) ? 0 : 1)
-
-/** Its inputs change with new closes, not with every price update, so the chart is not redrawn in between. */
-const BenchmarkChart = memo(function BenchmarkChart({ series, benchmarkLabel }: { series: BenchmarkPoint[]; benchmarkLabel: string }) {
-  const rows = useMemo(() => series.map((item) => ({ at: item.ts, portfolio: item.portfolio, benchmark: item.benchmark })), [series])
-  const lines = useMemo(() => [
-    { key: 'portfolio', label: 'Your holdings', color: 'var(--chart-portfolio)' },
-    { key: 'benchmark', label: benchmarkLabel, color: 'var(--chart-benchmark)', connectGaps: true },
-  ], [benchmarkLabel])
-  return <InteractiveTrendChart
-    rows={rows}
-    lines={lines}
-    valueFormatter={formatReturn}
-    axisFormatter={formatReturnScale}
-    differenceFormatter={signedPoints}
-    differenceLabel="Return gap"
-    yAxisLabel="Return (%)"
-    includeZero
-    appearance="insight"
-    fitAll
-    showArea={false}
-    shadeGap
-  />
-})
 
 const MAX_SECTORS = 10
 
