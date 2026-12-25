@@ -2767,14 +2767,26 @@ a.import-source-card .import-source-action { color: var(--primary-hover); }
   :root .main .ledger-mobile-row { padding-inline: var(--page-gutter); }
   :root .main .ledger-mobile-detail { padding-inline: var(--page-gutter); }
   :root .main .panel--ledger .ledger-pagination { padding-inline: var(--page-gutter); }
+  /* Notices are plain text at the end of the market line. The warning colour is the whole message; the bell has the rest. */
   :root .main .overview-notices {
-    justify-self: stretch;
+    grid-area: 2 / 2;
+    align-self: start;
+    justify-self: end;
+    gap: 12px;
     width: auto;
-    margin-inline: calc(-1 * var(--page-gutter));
-    border-inline-width: 0;
-    border-radius: 0;
+    margin-top: -12px;
+    overflow: visible;
+    border: 0;
+    background: none;
   }
-  :root .main .overview-review-action { min-height: 52px; padding-inline: var(--page-gutter); }
+  .overview-review + .overview-review { border-top: 0; }
+  :root .main .overview-review-action { position: relative; display: flex; justify-content: flex-end; gap: 2px; min-height: 0; padding: 0; background: none; color: var(--review-warning); font-size: 14px; line-height: 20px; }
+  .overview-review-action::after { content: ''; position: absolute; inset: -6px -8px; }
+  .overview-review:first-child > .overview-review-action::after { top: -12px; }
+  .overview-review:last-child > .overview-review-action::after { bottom: -12px; }
+  :root .main .overview-review-action > svg { flex: none; margin-right: -4px; stroke: currentColor; }
+  .overview-review-action:focus-visible { outline-offset: 4px; border-radius: 2px; }
+  .overview-review-meta { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   :root .main .listing-review { margin-inline: calc(-1 * var(--page-gutter)); border-inline-width: 0; border-radius: 0; }
   /* Empty chart states sit on the section itself instead of a dashed inset box. */
   :root .main .chart-empty { border: 0; border-radius: 0; }
