@@ -172,6 +172,27 @@ describe('overview valuation and visible work', () => {
     }
   })
 
+  it('keeps the sort menu open until the pressed option sorts, where buttons do not take focus', async () => {
+    const positions: Position[] = ['AAA', 'BBB'].map((ticker) => ({ id: ticker, ticker, name: ticker, type: 'stock', quantity: 1, buyPrice: 100, invested: 100, lastPrice: 110, currency: 'INR' }))
+    const folios = [{ id: 'sort', name: 'Sort', importedAt: Date.now(), positions }]
+    state.store = { positions, rawPositions: positions, snapshot: investmentWorkspace.readSnapshot({ folios, quotes: {} }), settings: { ...loadSettings(), hideValues: false, allowExternalData: false }, refreshNow: vi.fn(), marketDataRefreshing: false } as unknown as ReturnType<typeof useStore>
+    const container = document.createElement('main'), root = createRoot(container)
+    container.tabIndex = -1
+    try {
+      await act(async () => root.render(<Overview onGoTo={vi.fn()} onRequestImport={vi.fn()} />))
+      expect(container.querySelector('.panel--ledger .panel-title')?.textContent).toBe('Ledger')
+      const menu = container.querySelector<HTMLDetailsElement>('.ledger-sort-menu')!
+      const option = [...menu.querySelectorAll('button')].find((button) => button.textContent === 'Symbol Z–A')!
+      menu.open = true
+      // Safari moves focus to the nearest focusable parent of the pressed button, before the click.
+      await act(async () => menu.querySelector('summary')!.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: option.parentElement!.closest('[tabindex]') })))
+      expect(menu.open).toBe(true)
+      await act(async () => option.click())
+      expect(menu.open).toBe(false)
+      expect([...container.querySelectorAll('.table--ledger .ledger-symbol-name')].map((node) => node.textContent)).toEqual(['BBB', 'AAA'])
+    } finally { await act(async () => root.unmount()) }
+  })
+
   it('keeps imported fund XIRRs in the ledger without averaging a portfolio XIRR', async () => {
     const positions: Position[] = [12, 24].map((xirr, index) => ({ id: String(index), ticker: `Fund ${index}`, name: `Fund ${index}`, type: 'mutual-fund', quantity: 1, buyPrice: 100, invested: 100, lastPrice: 120, xirr }))
     const folios = [{ id: 'funds', name: 'Funds', importedAt: Date.now(), positions }]

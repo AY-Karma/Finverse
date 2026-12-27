@@ -114,7 +114,8 @@ function LedgerToolbar({ label, groups, value, onSort, page, total, onPage, page
       const box = detail.getBoundingClientRect()
       const top = window.visualViewport?.offsetTop ?? 0
       const height = window.visualViewport?.height ?? window.innerHeight
-      const below = Math.max(0, top + height - box.bottom - 24)
+      const tabBar = parseFloat(getComputedStyle(popover).scrollMarginBottom) || 0
+      const below = Math.max(0, top + height - tabBar - box.bottom - 24)
       const above = Math.max(0, box.top - top - 24)
       const upwards = below < 240 && above > below
       const width = Math.min(296, window.innerWidth - 48)
@@ -165,7 +166,8 @@ function LedgerToolbar({ label, groups, value, onSort, page, total, onPage, page
     buttons[next]?.focus()
   }
   return <div className="ledger-toolbar">
-    <details ref={menu} className="benchmark-menu ledger-sort-menu" onKeyDown={keyboard}
+    {/* Safari does not focus a pressed button but its nearest focusable parent. tabIndex keeps that inside the menu, so onBlur does not close it before the click. */}
+    <details ref={menu} tabIndex={-1} className="benchmark-menu ledger-sort-menu" onKeyDown={keyboard}
       onBlur={(event) => { if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) close() }}>
       <summary aria-label={`${label}: ${selected.label}`} title={selected.label}><span className="ledger-sort-trigger"><span className="ledger-sort-label">{selectedLabel}</span></span></summary>
       <div className="benchmark-menu-popover">
@@ -417,7 +419,7 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
   // On phones the holdings carry one button for whatever they need; wider screens list it under the page title.
   const needs = [...(foliosNeedReview ? [folioAge] : []), ...(pendingListings ? [`${pendingListings} unconfirmed ${pendingListings === 1 ? 'listing' : 'listings'}`] : [])]
   const renderLedgerHeader = (toolbar?: ReactNode) => <div className="panel-head ledger-head">
-    <div className="panel-head-titles"><span className="panel-title">The Ledger</span>
+    <div className="panel-head-titles"><span className="panel-title">Ledger</span>
       {phone && needs.length > 0 && <button type="button" className="ledger-action" title={needs.join(' · ')} aria-label={`Needs Action: ${needs.join(', ')}`}
         onClick={() => onGoTo('settings', foliosNeedReview ? 'manage-holdings' : 'instrument-review')}><span>Needs Action</span></button>}
     </div>
