@@ -1,7 +1,7 @@
 import './test/storage'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { applyNsePricing, loadNseInstrumentTypes, type NsePricingCandidate } from './nsePricing'
-import { hasVerifiedNsePricing, needsInstrumentReview, normalizePosition } from './instruments'
+import { hasVerifiedNsePricing, needsInstrumentReview, normalizePosition, repairMisreadFunds } from './instruments'
 import { loadFolios, loadSettings, saveFolios } from './store'
 import { createWorkspaceArchive, parseWorkspaceArchive } from './workspaceArchive'
 import { exportPortfolioCsv } from './investmentWorkspace'
@@ -72,6 +72,17 @@ describe('verified NSE valuation preference', () => {
     const result = applyNsePricing(unknown, candidate)
     expect(result).toMatchObject({ type: 'stock', quantity: 10, invested: 1000 })
     expect(needsInstrumentReview(result)).toBe(false)
+  })
+
+  it('turns funds that were imported as stocks back into funds, and leaves real or reviewed listings alone', () => {
+    const name = 'Quant Mid Cap Fund Direct Growth'
+    const misread = normalizePosition({ id: 'fund', type: 'stock', ticker: name.toUpperCase(), name, quantity: 3, buyPrice: 100, invested: 300, lastPrice: 120, currency: 'INR' })
+    expect(needsInstrumentReview(misread)).toBe(true)
+    const [fund] = repairMisreadFunds([misread])
+    expect(fund).toMatchObject({ id: 'fund', type: 'mutual-fund', ticker: name, quantity: 3, invested: 300, lastPrice: 120 })
+    expect(needsInstrumentReview(fund)).toBe(false)
+    const kept = [imported(), { ...misread, exchangeSource: 'explicit' as const }, normalizePosition({ ...misread, ticker: 'IIFL', name: 'India Infoline Growth' })]
+    expect(repairMisreadFunds(kept)).toBe(kept)
   })
 
   it('only requests valid INR security ISINs', async () => {

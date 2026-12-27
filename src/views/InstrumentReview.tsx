@@ -14,9 +14,9 @@ interface NseApprovalPlan { matches: NseApprovalMatch[]; unmatched: Position[] }
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
 
 /** Separates holdings that still need review from confirmed ones that simply have no exact NSE match. */
-function nseResultMessage(approved: number, needReview: number, kept: number): string {
+function nseResultMessage(approved: number, needReview: number, kept: number, already: number): string {
   return [
-    approved ? `${plural(approved, 'NSE pricing match', 'NSE pricing matches')} approved.` : 'No new NSE matches.',
+    approved ? `${plural(approved, 'NSE pricing match', 'NSE pricing matches')} approved.` : already ? `${plural(already, 'holding already uses', 'holdings already use')} NSE prices. No other matches found.` : 'No new NSE matches.',
     needReview ? `${plural(needReview, 'listing still needs', 'listings still need')} review.` : '',
     kept ? `${plural(kept, 'confirmed listing keeps', 'confirmed listings keep')} its current price source.` : '',
   ].filter(Boolean).join(' ')
@@ -141,7 +141,7 @@ export function InstrumentReview({ onClose, autoFocus = true }: { onClose?: () =
       if (canContinue(controller)) {
         const left = notApproved.flatMap((id) => currentRef.current.positions.filter((item) => item.id === id))
         const needReview = left.filter(needsInstrumentReview).length
-        setMessage(nseResultMessage(approved, needReview, left.length - needReview))
+        setMessage(nseResultMessage(approved, needReview, left.length - needReview, currentRef.current.positions.filter(hasVerifiedNsePricing).length))
         if (failures.length) setBulkError(`${failures.length} could not be saved. ${failures[0]}`)
       }
     } finally {
