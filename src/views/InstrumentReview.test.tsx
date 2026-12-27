@@ -10,7 +10,7 @@ const { initialPosition, state } = vi.hoisted(() => {
   return { initialPosition, state: { positions: [initialPosition] as Position[], confirmInstrument: vi.fn(), confirmNsePricing: vi.fn(), lookupNse: vi.fn(), settings: { hideValues: false, allowExternalData: true } } }
 })
 vi.mock('../useStore', () => ({ useStore: () => state }))
-vi.mock('../nsePricing', () => ({ loadNsePricingCandidates: (...args: unknown[]) => state.lookupNse(...args) }))
+vi.mock('../nsePricing', () => ({ loadNseInstrumentTypes: (...args: unknown[]) => state.lookupNse(...args) }))
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 beforeEach(() => {
   Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value: vi.fn(function (this: HTMLDialogElement) { this.open = true }) })
@@ -202,8 +202,8 @@ it('cancels lookup when external data is disabled and ignores a late response', 
   } finally { await view.close() }
 })
 
-it('auto-approves a holding of unknown type when its ISIN matches exactly', async () => {
-  state.positions = [{ ...initialPosition, type: 'other', ticker: 'SBIN', isin: 'INE062A01020', providerSymbol: 'SBIN.NS', reportedExchange: undefined }]
+it.each(['other', 'etf'] as const)('auto-approves a holding imported as %s when its ISIN matches a stock exactly', async (type) => {
+  state.positions = [{ ...initialPosition, type, ticker: 'SBIN', isin: 'INE062A01020', providerSymbol: 'SBIN.NS', reportedExchange: undefined }]
   const match = { exchange: 'NSE', type: 'stock', isin: 'INE062A01020', providerSymbol: 'SBIN.NS' }
   state.lookupNse.mockResolvedValue([match])
   const container = document.createElement('div')

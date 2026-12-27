@@ -136,6 +136,19 @@ describe('workspace settings', () => {
     } finally { HTMLElement.prototype.scrollIntoView = originalScroll }
   })
 
+  it('keeps listing review open when a clicked control inside it is removed, and closes on an outside click', async () => {
+    state.positions = [{ id: 'test', ticker: 'TCS', name: 'TCS', type: 'stock', quantity: 1, buyPrice: 100, invested: 100, lastPrice: 120, exchangeSource: 'inferred' }]
+    await act(async () => root.render(<SettingsView onRequestImport={vi.fn()} />))
+    await act(async () => container.querySelector<HTMLButtonElement>('#listing-review-trigger')!.click())
+    const confirm = document.createElement('button')
+    confirm.addEventListener('click', () => confirm.remove())
+    container.querySelector('#instrument-review')!.append(confirm)
+    await act(async () => confirm.click())
+    expect(container.querySelector('#instrument-review')).not.toBeNull()
+    await act(async () => container.querySelector<HTMLElement>('.page-title')!.click())
+    expect(container.querySelector('#instrument-review')).toBeNull()
+  })
+
   it('keeps keyboard focus outlines on by default and saves the opt-out', async () => {
     const render = () => act(async () => root.render(<SettingsView onRequestImport={vi.fn()} />))
     await render()
