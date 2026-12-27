@@ -1,5 +1,5 @@
 import type { AssetType, Exchange, Folio, Position } from './types'
-import { hasCompatibleFundScheme } from './fundSchemes'
+import { hasCompatibleFundScheme, isFundSchemeName } from './fundSchemes'
 import { isMarketSymbol } from './marketDataProtocol'
 import { isNsePricingListing } from './nsePricingProtocol'
 
@@ -113,6 +113,19 @@ export function hasVerifiedNsePricing(position: Position): boolean {
   return isNsePricingListing(position.pricingListing) && position.type === position.pricingListing.type
     && position.isin?.trim().toUpperCase() === position.pricingListing.isin && hasInrDenomination(position)
     && (position.exchange === 'NSE' || position.exchange === 'BSE')
+}
+
+/** Turns unreviewed equity rows that are plainly fund schemes back into funds; NSE can never match them. Returns the same array when nothing changes. */
+export function repairMisreadFunds(positions: Position[]): Position[] {
+  let changed = false
+  const repaired = positions.map((position) => {
+    const name = clean(position.name) || clean(position.ticker)
+    if ((position.type !== 'stock' && position.type !== 'other') || position.isin || position.exchangeSource === 'explicit'
+      || !hasInrDenomination(position) || !isFundSchemeName(name)) return position
+    changed = true
+    return normalizePosition({ ...position, type: 'mutual-fund', ticker: name, name, exchange: undefined, providerSymbol: undefined, identityIssue: undefined, instrumentKey: undefined })
+  })
+  return changed ? repaired : positions
 }
 
 export function pricingProviderSymbol(position: Position): string | undefined {

@@ -72,6 +72,12 @@ export function fundPlan(name: string): 'direct' | 'regular' | null {
   return identity.conflicted ? null : identity.plan === 'direct' ? 'direct' : identity.plan === 'regular' ? 'regular' : null
 }
 
+/** A full scheme name, such as "Quant Mid Cap Fund Direct Growth", which no listed security has. */
+export function isFundSchemeName(name: string): boolean {
+  const identity = schemeIdentity(name)
+  return /\bfund\b/i.test(name) && !!(identity.plan || identity.option)
+}
+
 /** Explicit confirmation can establish an abbreviated fund name, but cannot substitute a plan or option. */
 export function canConfirmFundScheme(importedName: string, candidate: FundSchemeCandidate): boolean {
   if (!validName(importedName) || !isCandidate(candidate)) return false

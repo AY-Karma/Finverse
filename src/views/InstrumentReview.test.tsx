@@ -184,6 +184,16 @@ it('keeps ambiguous or wrong-ISIN candidates out of auto-approval', async () => 
   } finally { await view.close() }
 })
 
+it('says how many holdings already use NSE prices when nothing new matches', async () => {
+  state.positions = [{ ...bseHolding, id: 'done', pricingListing: { ...nseCandidate, source: 'nse-master', verifiedAt: 1 } }, bseHolding]
+  state.lookupNse.mockResolvedValue([])
+  const view = await mountNseReview()
+  try {
+    await act(async () => view.button('Auto-approve NSE matches').click())
+    expect(view.container.querySelector('[role="status"]')!.textContent).toContain('1 holding already uses NSE prices. No other matches found. 1 listing still needs review.')
+  } finally { await view.close() }
+})
+
 it('cancels lookup when external data is disabled and ignores a late response', async () => {
   state.positions = [bseHolding]
   let resolve!: (value: unknown) => void

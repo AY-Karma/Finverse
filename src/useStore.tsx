@@ -23,7 +23,7 @@ import { canConfirmFundScheme, type FundSchemeCandidate } from './fundSchemes'
 import { applyNsePricing, preferNsePricing, type NsePricingCandidate } from './nsePricing'
 import { nextNavRefreshAt as navRefreshDeadline } from './navRefreshSchedule'
 import { loadCachedQuotes, saveCachedQuotes } from './liveQuoteCache'
-import { BSE_PRICING_NOTICE, hasInrDenomination, normalizePosition } from './instruments'
+import { BSE_PRICING_NOTICE, hasInrDenomination, normalizePosition, repairMisreadFunds } from './instruments'
 import { combinedPositionMembers, hasSupportedValuationCurrency, quoteKey } from './valuation'
 import { loadMonitorState, MONITOR_CHANGED, MONITOR_STORAGE_KEY, saveMonitorState } from './monitor'
 import { applySipEstimates } from './sipHoldings'
@@ -316,7 +316,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       try {
         assertCurrentWorkspace()
         const original = foliosRef.current.flatMap((folio) => folio.positions)
-        const enriched = await preferNsePricing(original, controller.signal)
+        // Saved before the NSE lookup so it does not depend on it; the save restarts this effect.
+        const repaired = repairMisreadFunds(original)
+        const enriched = repaired === original ? await preferNsePricing(original, controller.signal) : repaired
         controller.signal.throwIfAborted()
         if (enriched === original) return
         const resolved = new Map(enriched.map((position) => [position.id, position]))
@@ -397,7 +399,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const buffer = await file.arrayBuffer()
       const { parseSpreadsheetPreviewInWorker } = await import('./spreadsheetClient')
       const parsed = await parseSpreadsheetPreviewInWorker(buffer)
-      let imported = parsed.positions
+      let imported = repairMisreadFunds(parsed.positions)
       if (settings.allowExternalData) {
         const controller = new AbortController()
         activeRefreshControllers.current.add(controller)
