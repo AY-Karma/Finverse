@@ -177,8 +177,8 @@ export function ImportView({ compact = false, initialStep = 'dropzone', targetAc
             </div>
           ))}
           <div className="import-actions">
-            <button type="button" className="btn btn--secondary btn--small" onClick={() => exportPortfolio('csv')}>Export CSV</button>
-            <button type="button" className="btn btn--secondary btn--small" onClick={() => exportPortfolio('json')}>Backup JSON</button>
+            <button type="button" className="btn btn--secondary btn--small" onClick={() => void exportPortfolio('csv')}>Export CSV</button>
+            <button type="button" className="btn btn--secondary btn--small" onClick={() => void exportPortfolio('backup')}>Download backup</button>
             <UndoImportButton targetId={undoImportFolioId} targetName={mask(folios.find((folio) => folio.id === undoImportFolioId)?.name ?? '')} onConfirm={undoLastImport} />
           </div>
         </div>

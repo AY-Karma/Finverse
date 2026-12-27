@@ -87,7 +87,7 @@ interface Store {
   commitImports: (previews: ImportPreview[], options: StatementImportOptions) => Promise<boolean>
   undoLastImport: () => Promise<boolean>
   undoImportFolioId: string | null
-  exportPortfolio: (format: 'json' | 'csv') => void
+  exportPortfolio: (format: 'backup' | 'csv') => Promise<void>
   sipPlans: SipPlan[]
   /** Adds SIP estimates to, or removes them from, the holding. Returns false when the workspace cannot be written. */
   setSipEstimatesAdded: (planId: string, dates: string[], added: boolean) => boolean
@@ -486,15 +486,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return true
   }, [workspaceChanged])
 
-  const exportPortfolio = useCallback((format: 'json' | 'csv') => {
+  const exportPortfolio = useCallback(async (format: 'backup' | 'csv') => {
     setWorkspaceError('')
     try {
-      const content = format === 'json' ? JSON.stringify(createWorkspaceArchive(folios, settings, portfolioHistory), null, 2) : exportPortfolioCsv(importedHoldings.positions)
-      const blob = new Blob([content], { type: format === 'json' ? 'application/json' : 'text/csv' })
-      const url = URL.createObjectURL(blob)
+      let content: BlobPart, extension: string, type: string
+      if (format === 'csv') [content, extension, type] = [exportPortfolioCsv(importedHoldings.positions), 'csv', 'text/csv']
+      else {
+        const archive = createWorkspaceArchive(folios, settings, portfolioHistory)
+        const workbook = await import('./workspaceWorkbook').catch(() => null)
+        // A backup must still work when the spreadsheet code cannot load, such as offline or after an update.
+        ;[content, extension, type] = workbook
+          ? [workbook.workspaceWorkbook(archive), 'xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']
+          : [JSON.stringify(archive, null, 2), 'json', 'application/json']
+      }
+      const url = URL.createObjectURL(new Blob([content], { type }))
       const link = document.createElement('a')
       link.href = url
-      link.download = `finverse-portfolio.${format}`
+      link.download = `finverse-portfolio.${extension}`
       link.click()
       URL.revokeObjectURL(url)
     } catch (cause) {
@@ -785,7 +793,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     {workspaceError && <div className="folio-save-warning" role="alert"><span>{workspaceError}</span><button type="button" onClick={() => setWorkspaceError('')}>Dismiss</button></div>}
     {folioSaveFailed && <div className="folio-save-warning" role="alert">
       <span>Portfolio changes could not be saved in this browser. Export a backup before closing this tab.</span>
-      <button type="button" onClick={() => exportPortfolio('json')}>Export backup</button>
+      <button type="button" onClick={() => void exportPortfolio('backup')}>Export backup</button>
       <button type="button" onClick={() => {
         try {
           assertCurrentWorkspace()

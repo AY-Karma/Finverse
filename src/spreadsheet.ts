@@ -5,6 +5,8 @@ import { hasVerifiedNsePricing, normalizePosition } from './instruments'
 import { isNsePricingListing } from './nsePricingProtocol'
 import { MAX_IMPORT_FILE_BYTES } from './importLimits'
 import { randomId } from './randomId'
+/** Marks a Finverse backup workbook and holds what Restore backup reads. */
+export const BACKUP_DATA_SHEET = 'Backup data'
 const MAX_IMPORT_ROWS = 100_000
 const MAX_IMPORT_POSITIONS = 5_000
 const MAX_IMPORT_SHEETS = 20
@@ -54,7 +56,7 @@ function rejectRow(validation: RowValidation, index: number, field: ImportRowIss
   }
 }
 
-function preflightZip(file: ArrayBuffer): void {
+export function preflightZip(file: ArrayBuffer): void {
   const bytes = new Uint8Array(file)
   if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) return
   const view = new DataView(file)
@@ -653,6 +655,8 @@ export function parseSpreadsheetWithDiagnostics(file: ArrayBuffer): SpreadsheetP
   if (wb.SheetNames.length > MAX_IMPORT_SHEETS) {
     throw new Error(`Spreadsheets are limited to ${MAX_IMPORT_SHEETS} worksheets.`)
   }
+  // Its Holdings sheet would import as a second copy of the same accounts.
+  if (wb.SheetNames.includes(BACKUP_DATA_SHEET)) throw new Error('This is a Finverse backup. Use Restore backup in Settings instead.')
   const positions: Position[] = []
   const result: SpreadsheetParseResult = { positions, issues: [], rejectedCount: 0 }
   let totalCells = 0
