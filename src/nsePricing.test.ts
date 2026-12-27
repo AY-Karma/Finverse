@@ -1,7 +1,7 @@
 import './test/storage'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { applyNsePricing, loadNsePricingCandidates, type NsePricingCandidate } from './nsePricing'
-import { hasVerifiedNsePricing, normalizePosition } from './instruments'
+import { hasVerifiedNsePricing, needsInstrumentReview, normalizePosition } from './instruments'
 import { loadFolios, loadSettings, saveFolios } from './store'
 import { createWorkspaceArchive, parseWorkspaceArchive } from './workspaceArchive'
 import { exportPortfolioCsv } from './investmentWorkspace'
@@ -63,6 +63,16 @@ describe('verified NSE valuation preference', () => {
       preview: { id: 'new', fileName: 'new.csv', positions: incoming, duplicateCount: 0, unmatchedCount: 0, issues: [], rejectedCount: 0, createdAt: 1 } }, Date.parse('2026-10-30T06:00:00Z'))
     expect(plan.nextFolios[0].positions[0].pricingListing).toEqual(previous.pricingListing)
     expect(plan.nextFolios[0].positions[1].pricingListing).toBeUndefined()
+  })
+
+  it('gives a holding of unknown type the type NSE lists for its exact ISIN', async () => {
+    const unknown = normalizePosition({ ...imported(), type: 'other', ticker: 'TCS', exchange: 'NSE', providerSymbol: undefined, identityIssue: undefined })
+    expect(needsInstrumentReview(unknown)).toBe(true)
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ candidates: [candidate] })))
+    expect(await loadNsePricingCandidates([unknown])).toEqual([candidate])
+    const result = applyNsePricing(unknown, candidate)
+    expect(result).toMatchObject({ type: 'stock', quantity: 10, invested: 1000 })
+    expect(needsInstrumentReview(result)).toBe(false)
   })
 
   it('only requests valid INR security ISINs and filters unexpected asset types', async () => {

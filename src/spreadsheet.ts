@@ -356,6 +356,11 @@ function isKiteHoldingsHeader(head: string[]): boolean {
 
 function detectHeader(head: string[]) {
   const equity = assignColumns(head, FIELD_ALIASES)
+  // Category often holds a sector or fund category, so it gives the asset type only when no other column does.
+  if (equity.type != null && normalizeHeader(head[equity.type]) === 'category') {
+    const explicit = assignColumns(head, { type: FIELD_ALIASES.type.filter((alias) => alias !== 'category') }).type
+    if (explicit != null) equity.type = explicit
+  }
   // Activity reports cannot be interpreted as current holdings.
   if (head.some((cell) => ['buysell', 'tradetype', 'transactiontype', 'orderid', 'tradeid', 'executionid'].includes(normalizeHeader(cell)))) {
     return equity.quantity != null && (equity.ticker != null || equity.isin != null)

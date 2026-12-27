@@ -10,17 +10,18 @@ const MAX_REFERENCE_ENTRIES = 2_000
 const referenceCache = new Map<string, { at: number; candidate: NsePricingCandidate | null }>()
 const sharedReference = createSharedRequest<NsePricingCandidate[]>()
 
+/** An unknown type takes the one NSE lists for the exact ISIN; a stated type must agree with it. */
 export function applyNsePricing(position: Position, candidate: NsePricingCandidate): Position {
   if (!isNsePricingCandidate(candidate) || !hasInrDenomination(position)
-    || !['NSE', 'BSE'].includes(position.exchange ?? '') || position.type !== candidate.type
+    || !['NSE', 'BSE'].includes(position.exchange ?? '') || (position.type !== 'other' && position.type !== candidate.type)
     || position.isin?.trim().toUpperCase() !== candidate.isin) {
     throw new Error('Choose a verified NSE listing with the same ISIN and asset type. Imported details are retained.')
   }
-  return normalizePosition({ ...position, pricingListing: { ...candidate, source: 'nse-master', verifiedAt: Date.now() } })
+  return normalizePosition({ ...position, type: candidate.type, pricingListing: { ...candidate, source: 'nse-master', verifiedAt: Date.now() } })
 }
 
 function eligibleNsePositions(positions: Position[]): Position[] {
-  return positions.filter((position) => (position.type === 'stock' || position.type === 'etf')
+  return positions.filter((position) => position.type !== 'mutual-fund'
     && hasInrDenomination(position) && ['NSE', 'BSE'].includes(position.exchange ?? '') && isIsin(position.isin))
 }
 
@@ -50,7 +51,7 @@ export async function loadNseInstrumentTypes(positions: Position[], signal?: Abo
 export async function loadNsePricingCandidates(positions: Position[], signal?: AbortSignal): Promise<NsePricingCandidate[]> {
   const candidates = await loadNseInstrumentTypes(positions, signal)
   const eligible = eligibleNsePositions(positions)
-  return candidates.filter((candidate) => eligible.some((position) => position.isin === candidate.isin && position.type === candidate.type))
+  return candidates.filter((candidate) => eligible.some((position) => position.isin === candidate.isin && (position.type === 'other' || position.type === candidate.type)))
 }
 
 /** Keep imported financials and venue; only an exact official ISIN match selects NSE pricing. */

@@ -159,13 +159,12 @@ export function InstrumentReview({ onClose, autoFocus = true }: { onClose?: () =
     setApprovingNse(true)
     setBulkError('')
     setMessage('')
-    const eligible = nsePending.filter((position) => hasInrDenomination(position)
-      && (position.type === 'stock' || position.type === 'etf') && !!position.isin)
+    const eligible = nsePending.filter((position) => hasInrDenomination(position) && !!position.isin)
     try {
       const candidates = await loadNsePricingCandidates(eligible, controller.signal)
       if (!canContinue(controller)) return
       const matches = eligible.flatMap((position) => {
-        const exact = candidates.filter((candidate) => candidate.isin === position.isin && candidate.type === position.type)
+        const exact = candidates.filter((candidate) => candidate.isin === position.isin && (position.type === 'other' || candidate.type === position.type))
         return exact.length === 1 ? [{ position, candidate: exact[0] }] : []
       })
       const plan = { matches, unmatched: nsePending.filter((position) => !matches.some((match) => match.position.id === position.id)) }

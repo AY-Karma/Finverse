@@ -201,3 +201,16 @@ it('cancels lookup when external data is disabled and ignores a late response', 
     expect(view.button('Auto-approve NSE matches').disabled).toBe(true)
   } finally { await view.close() }
 })
+
+it('auto-approves a holding of unknown type when its ISIN matches exactly', async () => {
+  state.positions = [{ ...initialPosition, type: 'other', ticker: 'SBIN', isin: 'INE062A01020', providerSymbol: 'SBIN.NS', reportedExchange: undefined }]
+  const match = { exchange: 'NSE', type: 'stock', isin: 'INE062A01020', providerSymbol: 'SBIN.NS' }
+  state.lookupNse.mockResolvedValue([match])
+  const container = document.createElement('div')
+  const root = createRoot(container)
+  try {
+    await act(async () => root.render(<InstrumentReview />))
+    await act(async () => [...container.querySelectorAll('button')].find((item) => item.textContent === 'Auto-approve NSE matches')!.click())
+    expect(state.confirmNsePricing).toHaveBeenCalledWith('holding', match)
+  } finally { await act(async () => root.unmount()) }
+})
