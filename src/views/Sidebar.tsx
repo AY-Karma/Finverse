@@ -53,7 +53,7 @@ export function Sidebar({ items, view, navigate, onReselect, preload, openHoldin
       <aside className="sidebar">
         <div className="sidebar-head">
           <button className="brand brand--home" type="button" onClick={() => open('overview')} title="Go to Overview">
-            <img className="brand-mark" src="/favicon.svg?v=2" alt="" width={30} height={30} />
+            <img className="brand-mark" src="/favicon.svg?v=3" alt="" width={30} height={30} />
             <span className="brand-name">Finverse</span>
           </button>
           <button

@@ -13,7 +13,7 @@ export function ErrorScreen({ code, title, description, children, alert = false 
   return <main className="error-screen" role={alert ? 'alert' : undefined}>
     <div className="error-screen-inner">
       <header className="error-screen-header">
-        <a href="/app" className="error-screen-brand"><img src="/favicon.svg?v=2" width="28" height="28" alt="" />Finverse</a>
+        <a href="/app" className="error-screen-brand"><img src="/favicon.svg?v=3" width="28" height="28" alt="" />Finverse</a>
       </header>
       <div className="error-screen-body">
         <section className="error-screen-copy">

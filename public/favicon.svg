@@ -1,8 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <title>Finverse</title>
-  <rect width="64" height="64" rx="15" fill="#131312"/>
-  <rect x=".75" y=".75" width="62.5" height="62.5" rx="14.25" fill="none" stroke="#343438" stroke-width="1.5"/>
-  <ellipse cx="32" cy="32" rx="26" ry="12.5" transform="rotate(-30 32 32)" fill="none" stroke="#828fff" stroke-width="4.5"/>
-  <path d="M21 14h26l-4 8H29v8h12l-4 8h-8v12h-8z" fill="#f4f4f2"/>
-  <path d="M9.483 45A26 12.5 -30 0 0 54.517 19" fill="none" stroke="#828fff" stroke-width="4.5"/>
+  <rect width="64" height="64" rx="15" fill="#10246b"/>
+  <path d="M32.5 55.495A23.5 23.5 0 1 1 53.81 23.25H32.5v6.125h22.853a23.5 23.5 0 0 1-.77 9.125H32.5z" fill="#ffd8a8"/>
 </svg>

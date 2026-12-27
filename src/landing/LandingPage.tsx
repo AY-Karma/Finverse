@@ -171,7 +171,7 @@ export function LandingPage() {
 function Brand() {
   return (
     <a className="lp-brand" href="/welcome">
-      <img src="/favicon.svg?v=2" width="28" height="28" alt="" />
+      <img src="/favicon.svg?v=3" width="28" height="28" alt="" />
       Finverse
     </a>
   )
