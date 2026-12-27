@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useStore, type InstrumentCorrection } from '../useStore'
 import { BSE_PRICING_NOTICE, hasInrDenomination, hasVerifiedNsePricing, isNumericBseScripCode, needsInstrumentReview } from '../instruments'
-import { loadNsePricingCandidates, type NsePricingCandidate } from '../nsePricing'
+import { loadNseInstrumentTypes, type NsePricingCandidate } from '../nsePricing'
 import type { Exchange, Position } from '../types'
 import { ActionIcon } from './ActionIcon'
 import { HiddenValuesState } from './HiddenValuesState'
@@ -159,13 +159,12 @@ export function InstrumentReview({ onClose, autoFocus = true }: { onClose?: () =
     setApprovingNse(true)
     setBulkError('')
     setMessage('')
-    const eligible = nsePending.filter((position) => hasInrDenomination(position)
-      && (position.type === 'stock' || position.type === 'etf') && !!position.isin)
+    const eligible = nsePending.filter((position) => hasInrDenomination(position) && !!position.isin)
     try {
-      const candidates = await loadNsePricingCandidates(eligible, controller.signal)
+      const candidates = await loadNseInstrumentTypes(eligible, controller.signal)
       if (!canContinue(controller)) return
       const matches = eligible.flatMap((position) => {
-        const exact = candidates.filter((candidate) => candidate.isin === position.isin && candidate.type === position.type)
+        const exact = candidates.filter((candidate) => candidate.isin === position.isin)
         return exact.length === 1 ? [{ position, candidate: exact[0] }] : []
       })
       const plan = { matches, unmatched: nsePending.filter((position) => !matches.some((match) => match.position.id === position.id)) }

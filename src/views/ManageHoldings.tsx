@@ -113,8 +113,8 @@ export function ManageHoldings({ onRequestImport, reviewOpen, onReviewListings }
       </div>
       <div id={actionsId} className="manage-actions-reveal" data-open={actionsOpen} aria-hidden={!actionsOpen} inert={!actionsOpen}>
       <div className="manage-actions-clip"><div className="manage-actions-list">
-      {hasPositions && <button className="btn btn--secondary btn--small" type="button" title="Download all holdings as a CSV file." onClick={() => exportPortfolio('csv')}>Export CSV</button>}
-      <button className="btn btn--secondary btn--small" type="button" title="Download a complete workspace backup." onClick={() => exportPortfolio('json')}>Download backup</button>
+      {hasPositions && <button className="btn btn--secondary btn--small" type="button" title="Download all holdings as a CSV file." onClick={() => void exportPortfolio('csv')}>Export CSV</button>}
+      <button className="btn btn--secondary btn--small" type="button" title="Download a complete workspace backup as an Excel file." onClick={() => void exportPortfolio('backup')}>Download backup</button>
       {undoImportFolioId && <UndoImportButton targetId={undoImportFolioId} targetName={privateValue(folios.find((folio) => folio.id === undoImportFolioId)?.name ?? '', hideValues)} onConfirm={undoLastImport} />}
       <div className="manage-restore-actions" ref={setRestoreActionsTarget} />
       </div></div></div>

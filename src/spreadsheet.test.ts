@@ -34,6 +34,13 @@ describe('holdings spreadsheet import', () => {
     expect(result.rejectedCount).toBe(0)
   })
 
+  it('reads the asset type from Type when the sheet also has a Category column', () => {
+    const result = parseSpreadsheetWithDiagnostics(workbook([[
+      ['Symbol', 'Type', 'Category', 'Quantity', 'Average cost'], ['TCS', 'Equity', '', 1, 100], ['NIFTYBEES', 'ETF', 'Index', 1, 100],
+    ]]))
+    expect(result.positions.map((position) => position.type)).toEqual(['stock', 'etf'])
+  })
+
   it.each(['EUR 100', '\u20ac100'])('rejects foreign purchase amounts formatted as %s', (amount) => {
     const result = parseSpreadsheetWithDiagnostics(workbook([[
       ['Symbol', 'Quantity', 'Buy Price'], ['TCS', 1, 100], ['EXAMPLE', 1, amount],

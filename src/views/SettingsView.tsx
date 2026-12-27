@@ -34,7 +34,8 @@ export function SettingsView({ onRequestImport }: { onRequestImport: (accountId?
     const dismiss = (event: MouseEvent) => {
       if (!(event.target instanceof Node)) return
       const box = document.getElementById('instrument-review-content')?.closest('.listing-review')
-      if (!box || box.contains(event.target)) return
+      // Confirming the NSE dialog removes the clicked button before this runs, so check where the click started.
+      if (!box || event.composedPath().includes(box)) return
       setReviewOpen(false)
       if (window.location.hash === '#instrument-review') window.history.replaceState({}, '', window.location.pathname + window.location.search)
     }

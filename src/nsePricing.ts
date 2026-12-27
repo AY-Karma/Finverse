@@ -12,19 +12,19 @@ const sharedReference = createSharedRequest<NsePricingCandidate[]>()
 
 export function applyNsePricing(position: Position, candidate: NsePricingCandidate): Position {
   if (!isNsePricingCandidate(candidate) || !hasInrDenomination(position)
-    || !['NSE', 'BSE'].includes(position.exchange ?? '') || position.type !== candidate.type
+    || !['NSE', 'BSE'].includes(position.exchange ?? '') || position.type === 'mutual-fund'
     || position.isin?.trim().toUpperCase() !== candidate.isin) {
-    throw new Error('Choose a verified NSE listing with the same ISIN and asset type. Imported details are retained.')
+    throw new Error('Choose a verified NSE listing with the same ISIN. Imported details are retained.')
   }
-  return normalizePosition({ ...position, pricingListing: { ...candidate, source: 'nse-master', verifiedAt: Date.now() } })
+  return normalizePosition({ ...position, type: candidate.type, pricingListing: { ...candidate, source: 'nse-master', verifiedAt: Date.now() } })
 }
 
 function eligibleNsePositions(positions: Position[]): Position[] {
-  return positions.filter((position) => (position.type === 'stock' || position.type === 'etf')
+  return positions.filter((position) => position.type !== 'mutual-fund'
     && hasInrDenomination(position) && ['NSE', 'BSE'].includes(position.exchange ?? '') && isIsin(position.isin))
 }
 
-/** Exact security matches can establish asset type even when a holdings export omitted it. */
+/** NSE's type for an exact ISIN is used, because many broker files omit it and their ETFs then import as stocks. */
 export async function loadNseInstrumentTypes(positions: Position[], signal?: AbortSignal): Promise<NsePricingCandidate[]> {
   const eligible = eligibleNsePositions(positions)
   const isins = [...new Set(eligible.map((position) => position.isin!))].sort()
@@ -45,12 +45,6 @@ export async function loadNseInstrumentTypes(positions: Position[], signal?: Abo
     matches.push(...candidates)
   }
   return matches
-}
-
-export async function loadNsePricingCandidates(positions: Position[], signal?: AbortSignal): Promise<NsePricingCandidate[]> {
-  const candidates = await loadNseInstrumentTypes(positions, signal)
-  const eligible = eligibleNsePositions(positions)
-  return candidates.filter((candidate) => eligible.some((position) => position.isin === candidate.isin && position.type === candidate.type))
 }
 
 /** Keep imported financials and venue; only an exact official ISIN match selects NSE pricing. */
@@ -80,7 +74,7 @@ export async function preferNsePricing(positions: Position[], signal?: AbortSign
     const candidate = eligibleSet.has(position) ? referenceCache.get(position.isin!)?.candidate : null
     if (!candidate) return position
     changed = true
-    return applyNsePricing({ ...position, type: candidate.type }, candidate)
+    return applyNsePricing(position, candidate)
   })
   return changed ? preferred : positions
 }

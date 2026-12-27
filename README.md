@@ -60,7 +60,7 @@ To try it without your own data, open `/app?sample` in development (or on a Verc
 - Market data is on by default. Quote, history and news providers receive instrument identifiers, never quantities or costs.
 - Backcasts apply **today's holdings** to past prices; they are not your trade history or P&L. Tracked history builds from daily snapshots on this device.
 - Values are in INR with Indian digit grouping. Amounts in other currencies stay in import and backup metadata and are excluded from INR totals.
-- Clearing browser data removes the workspace. Use **Download backup** in Settings and **Restore backup** in another browser. Backups are unencrypted financial records; keep them private.
+- Clearing browser data removes the workspace. Use **Download backup** in Settings and **Restore backup** in another browser. The backup is an `.xlsx` file you can read in Excel or Google Sheets; restoring uses its Backup data sheet, so edits to the other sheets are not restored. Older `.json` backups still restore. Backups are unencrypted financial records; keep them private.
 
 ## Development
 

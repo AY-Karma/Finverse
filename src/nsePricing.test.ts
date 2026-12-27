@@ -1,7 +1,7 @@
 import './test/storage'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { applyNsePricing, loadNsePricingCandidates, type NsePricingCandidate } from './nsePricing'
-import { hasVerifiedNsePricing, normalizePosition } from './instruments'
+import { applyNsePricing, loadNseInstrumentTypes, type NsePricingCandidate } from './nsePricing'
+import { hasVerifiedNsePricing, needsInstrumentReview, normalizePosition } from './instruments'
 import { loadFolios, loadSettings, saveFolios } from './store'
 import { createWorkspaceArchive, parseWorkspaceArchive } from './workspaceArchive'
 import { exportPortfolioCsv } from './investmentWorkspace'
@@ -31,10 +31,9 @@ describe('verified NSE valuation preference', () => {
 
   it.each([
     { ...candidate, isin: 'INE009A01021' },
-    { ...candidate, type: 'etf' as const },
     { ...candidate, providerSymbol: 'TCS.BO' },
-  ])('rejects incompatible security, type or venue %j', (mapping) => {
-    expect(() => applyNsePricing(imported(), mapping)).toThrow('same ISIN and asset type')
+  ])('rejects incompatible security or venue %j', (mapping) => {
+    expect(() => applyNsePricing(imported(), mapping)).toThrow('same ISIN')
   })
 
   it('round-trips the pricing source through browser storage, backups and CSV without replacing the import venue', () => {
@@ -65,22 +64,31 @@ describe('verified NSE valuation preference', () => {
     expect(plan.nextFolios[0].positions[1].pricingListing).toBeUndefined()
   })
 
-  it('only requests valid INR security ISINs and filters unexpected asset types', async () => {
+  it.each(['other', 'etf'] as const)('gives a holding imported as %s the type NSE lists for its exact ISIN', async (type) => {
+    const unknown = normalizePosition({ ...imported(), type, exchangeSource: 'inferred', ticker: 'TCS', exchange: 'NSE', providerSymbol: undefined, identityIssue: undefined })
+    expect(needsInstrumentReview(unknown)).toBe(true)
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ candidates: [candidate] })))
+    expect(await loadNseInstrumentTypes([unknown])).toEqual([candidate])
+    const result = applyNsePricing(unknown, candidate)
+    expect(result).toMatchObject({ type: 'stock', quantity: 10, invested: 1000 })
+    expect(needsInstrumentReview(result)).toBe(false)
+  })
+
+  it('only requests valid INR security ISINs', async () => {
     const fetcher = vi.fn<typeof fetch>(async () => Response.json({ candidates: [candidate] }))
     vi.stubGlobal('fetch', fetcher)
-    expect(await loadNsePricingCandidates([{ ...imported(), isin: undefined }])).toEqual([])
+    expect(await loadNseInstrumentTypes([{ ...imported(), isin: undefined }])).toEqual([])
     expect(fetcher).not.toHaveBeenCalled()
-    expect(await loadNsePricingCandidates([imported(), imported()])).toEqual([candidate])
+    expect(await loadNseInstrumentTypes([imported(), imported()])).toEqual([candidate])
     expect(fetcher).toHaveBeenCalledOnce()
     expect(String(fetcher.mock.calls[0][0])).toContain(candidate.isin)
-    expect(await loadNsePricingCandidates([{ ...imported(), type: 'etf' }])).toEqual([])
   })
 
   it('rejects unavailable and ambiguous provider results instead of approving guessed matches', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({}, { status: 502 })))
-    await expect(loadNsePricingCandidates([imported()])).rejects.toThrow('could not be reached')
+    await expect(loadNseInstrumentTypes([imported()])).rejects.toThrow('could not be reached')
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ candidates: [candidate, { ...candidate, providerSymbol: 'OTHER.NS' }] })))
-    await expect(loadNsePricingCandidates([imported()])).rejects.toThrow('invalid matches')
+    await expect(loadNseInstrumentTypes([imported()])).rejects.toThrow('invalid matches')
   })
 
 })

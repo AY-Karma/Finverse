@@ -31,7 +31,9 @@ export function WorkspaceRestorePanel({ accountCount, actionsTarget }: { account
     try {
       if (file.size > MAX_WORKSPACE_ARCHIVE_BYTES) throw new Error(`Workspace backups must be ${MAX_WORKSPACE_ARCHIVE_BYTES / 1024 / 1024} MB or smaller.`)
       const records = captureWorkspaceRecords()
-      const parsed = parseWorkspaceArchive(await file.text())
+      const parsed = parseWorkspaceArchive(/\.xlsx$/i.test(file.name)
+        ? (await import('../workspaceWorkbook')).readWorkspaceWorkbook(await file.arrayBuffer())
+        : await file.text())
       setExpected(records)
       setPreview(parsed)
     } catch (cause) {
@@ -65,7 +67,7 @@ export function WorkspaceRestorePanel({ accountCount, actionsTarget }: { account
     </div>
 
   return <div className="workspace-recovery">
-    <input ref={inputRef} type="file" accept=".json,application/json" className="sr-only" aria-label="Choose workspace backup" disabled={reading} onChange={(event) => void readArchive(event.target.files?.[0])} />
+    <input ref={inputRef} type="file" accept=".xlsx,.json,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="sr-only" aria-label="Choose workspace backup" disabled={reading} onChange={(event) => void readArchive(event.target.files?.[0])} />
     {actionsTarget === undefined ? actions : actionsTarget ? createPortal(actions, actionsTarget) : null}
     {preview && <section className="import-preview" aria-label="Review workspace restore">
       <div className="panel-head"><span className="panel-title">Review workspace restore</span><span className="section-index">Nothing changed yet</span></div>
