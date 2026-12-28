@@ -52,17 +52,7 @@ export function MonitorView({ onRequestImport, initialQuery = '' }: { onRequestI
     })
   }
 
-  const calendar = <MonitorCalendar>
-    <EconomicCalendar allowed={controller.allowExternalData} now={controller.now} followedDays={controller.follows.days} onToggleDay={controller.toggleFollowedDay} readOnly={workspaceReadOnly} />
-  </MonitorCalendar>
-
-  // The economic calendar stays usable before an import, in place of the welcome illustration.
-  if (!hasPortfolio) return <div className="mp-page">
-    <PortfolioWelcome variant="monitor" onRequestImport={onRequestImport}>
-      <div className="mp-welcome-calendar">{calendar}</div>
-    </PortfolioWelcome>
-    <MonitorToast message={controller.statusMessage} revision={controller.statusRevision} />
-  </div>
+  if (!hasPortfolio) return <PortfolioWelcome variant="monitor" onRequestImport={onRequestImport} />
 
   return <div className="mp-page">
     <header className="mp-hero"><div className="mp-hero-main">
@@ -77,7 +67,9 @@ export function MonitorView({ onRequestImport, initialQuery = '' }: { onRequestI
       <div className="mp-monitor-own">
         <div className="mp-panel mp-watch-rules" id="monitor-watch-rules"><RulesPanel controller={controller} request={ruleRequest} triggered={triggered} /></div>
         <div className="mp-panel" id="monitor-reminders"><RemindersPanel controller={controller} request={reminderRequest} due={due} /></div>
-        {calendar}
+        <MonitorCalendar>
+          <EconomicCalendar allowed={controller.allowExternalData} now={controller.now} followedDays={controller.follows.days} onToggleDay={controller.toggleFollowedDay} readOnly={workspaceReadOnly} />
+        </MonitorCalendar>
       </div>
       <MonitorNewsPanel initialQuery={initialQuery} selectedIdentity={newsSelection.identity} selectedRevision={newsSelection.revision} refreshRevision={newsRefresh} reading={controller.reading} onReadingChange={controller.updateReading} onOpenHolding={openIdentity} readOnly={workspaceReadOnly} />
     </div>

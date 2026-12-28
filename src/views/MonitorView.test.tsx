@@ -79,7 +79,7 @@ afterEach(async () => {
 })
 
 describe('single-page Monitor', () => {
-  it('shows the public economic calendar before a portfolio exists', async () => {
+  it('shows a sample calendar, not the live one, before a portfolio exists', async () => {
     state.store = { positions: [], liveQuotes: {}, settings: { ...loadSettings(), allowExternalData: true }, refreshNow: vi.fn() } as unknown as ReturnType<typeof useStore>
     container = document.createElement('div')
     document.body.append(container)
@@ -88,9 +88,12 @@ describe('single-page Monitor', () => {
     await act(async () => root.render(<MonitorView onRequestImport={importHoldings} />))
     expect(container.querySelector('[data-news-identity]')).toBeNull()
     expect(container.querySelector('.mp-monitor-own')).toBeNull()
-    const calendar = container.querySelector('#monitor-calendar')!
-    expect(calendar.querySelector('h2')?.textContent).toBe('Economic calendar')
-    expect(calendar.closest('.portfolio-welcome--monitor')).not.toBeNull()
+    expect(container.querySelector('#monitor-calendar')).toBeNull()
+    const sample = container.querySelector('.portfolio-welcome--monitor .portfolio-welcome-days')!
+    expect(sample.closest('[aria-hidden="true"]')).not.toBeNull()
+    // Nothing in it can be taken for a real date or tapped.
+    expect(sample.textContent).not.toMatch(/\d (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|20\d\d/)
+    expect(sample.querySelector('a, button')).toBeNull()
     const directImport = container.querySelector<HTMLButtonElement>('.portfolio-welcome-import button')!
     expect(directImport.textContent).toBe('Import portfolio')
     await act(async () => { directImport.click() })

@@ -190,16 +190,6 @@
 .mp-context-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
 .mp-context-research { margin-top: 24px; }
 
-/* Before an import, the welcome layout carries the live calendar card in place of its illustration. */
-.portfolio-welcome--monitor .portfolio-welcome-main { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: start; }
-.portfolio-welcome--monitor .portfolio-welcome-copy { padding-top: clamp(0px, 4vw, 56px); }
-.mp-page .portfolio-welcome-copy > p { margin: 24px auto 0; }
-.mp-welcome-calendar { min-width: 0; }
-@media (max-width: 900px) {
-  .portfolio-welcome--monitor .portfolio-welcome-main { grid-template-columns: minmax(0, 1fr); gap: 36px; }
-  .portfolio-welcome--monitor .portfolio-welcome-copy { padding-top: 0; }
-}
-
 @media (max-width: 768px) {
   .mp-hero { margin-bottom: 4px; }
   /* Edge to edge like the sections below it (design.css), so rows never show beside it. */

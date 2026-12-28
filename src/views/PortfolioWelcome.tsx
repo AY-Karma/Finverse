@@ -28,15 +28,22 @@ const WELCOME_CONTENT = {
   monitor: {
     area: 'Monitor', eyebrow: 'The updates around your investments',
     title: 'Your holdings.', emphasis: 'In the loop.',
-    description: 'Follow economic dates now. Import your holdings for news, watches and reminders on what you own.',
-    artTitle: 'Your first edition', icon: 'bell',
+    description: 'Follow news, price watches, reminders and the economic dates that matter to what you own.',
+    artTitle: 'The days ahead', icon: 'calendar',
     legend: ['News', 'Watches', 'Reminders'], destination: 'Stay informed',
   },
 } satisfies Record<string, { area: string; eyebrow: string; title: string; emphasis: string; description: string; artTitle: string; icon: ActionIconName; legend: string[]; destination: string }>
 
+/** Sample rows for the Monitor picture. They carry no dates, so they cannot be read as a real schedule. */
+const SAMPLE_DAYS = [
+  { day: 'Today', events: [['10:00 AM', 'IN', 'RBI policy decision'], ['4:00 PM', 'IN', 'Inflation (CPI)']] },
+  { day: 'Tomorrow', events: [['All day', 'IN', 'Company results']] },
+  { day: 'Later this week', events: [['11:30 PM', 'US', 'Fed rate decision'], ['All day', 'IN', 'GDP estimate']] },
+] as const
+
 type WelcomeVariant = keyof typeof WELCOME_CONTENT
 
-export function PortfolioWelcome({ onRequestImport, variant = 'overview', headingAction, children }: { onRequestImport: () => void; variant?: WelcomeVariant; headingAction?: ReactNode; children?: ReactNode }) {
+export function PortfolioWelcome({ onRequestImport, variant = 'overview', headingAction }: { onRequestImport: () => void; variant?: WelcomeVariant; headingAction?: ReactNode }) {
   const id = useId()
   const content = WELCOME_CONTENT[variant]
 
@@ -61,9 +68,14 @@ export function PortfolioWelcome({ onRequestImport, variant = 'overview', headin
           <span className="portfolio-welcome-privacy"><ActionIcon name="privacy" />No broker login. Review before you add.</span>
         </div>
 
-        {children ?? <div className="portfolio-welcome-art" aria-hidden="true">
+        <div className="portfolio-welcome-art" aria-hidden="true">
           <div className="portfolio-welcome-art-head"><span>{content.artTitle}</span><ActionIcon name={content.icon} /></div>
-          <div className="portfolio-welcome-orbit">
+          {variant === 'monitor' ? <div className="portfolio-welcome-days">
+            {SAMPLE_DAYS.map(({ day, events }) => <div key={day}>
+              <strong>{day}<ActionIcon name="bell" /></strong>
+              {events.map(([time, region, title]) => <span key={title}><i>{time}</i><i>{region}</i>{title}</span>)}
+            </div>)}
+          </div> : <div className="portfolio-welcome-orbit">
             <svg viewBox="0 0 360 320" fill="none" focusable="false">
               <defs>
                 {['primary', 'secondary', 'muted'].map((tone) => (
@@ -110,10 +122,10 @@ export function PortfolioWelcome({ onRequestImport, variant = 'overview', headin
               </>}
             </svg>
             {variant === 'overview' && <div className="portfolio-welcome-orbit-center"><ActionIcon name="holdings" /><span>One portfolio.<br />All the pieces.</span></div>}
-          </div>
+          </div>}
           <div className="portfolio-welcome-art-legend">{content.legend.map((label) => <span key={label}>{label}</span>)}</div>
           <div className="portfolio-welcome-art-foot"><ActionIcon name="sources" /><span>Your holdings</span><span className="portfolio-welcome-art-connector" /><span>{content.destination}</span></div>
-        </div>}
+        </div>
       </div>
 
       <div className="portfolio-welcome-sources">
