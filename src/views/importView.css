@@ -114,8 +114,8 @@
 
 @media (max-width: 640px) {
   .import-flow { gap: 16px; }
-  /* Back and close stay in reach too. */
-  .import-flow > .portfolio-import-head { position: sticky; top: 0; z-index: 2; gap: 4px; min-height: 48px; margin-inline: calc(-1 * var(--import-gutter)); padding-inline: var(--import-gutter); background: var(--surface-1); box-shadow: 0 -4px 0 var(--surface-1); }
+  /* Back and close stay in reach too. The offset cancels the sheet's top padding, which rows would show through. */
+  .import-flow > .portfolio-import-head { position: sticky; top: -8px; z-index: 2; gap: 4px; min-height: 48px; margin-inline: calc(-1 * var(--import-gutter)); padding-inline: var(--import-gutter); background: var(--surface-1); }
   .portfolio-import-head h2 { flex: 1; font-size: 20px; }
   .import-flow > .portfolio-import-head > .btn-remove { width: 44px; height: 44px; margin-right: -10px; border-color: transparent; }
   .import-back { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-left: -12px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer; }
