@@ -285,13 +285,15 @@ describe('statement import review', () => {
   })
 
   it('saves multiple new accounts as one batch and offers no multiple-file replacement', async () => {
-    const parsed = [preview({ id: 'one', fileName: 'one.csv' }), preview({ id: 'two', fileName: 'two.csv' })]
+    const parsed = [preview({ id: 'one', fileName: 'one.csv', positions: [holding(8, 130), { ...holding(2, 130), id: 'repeat' }] }), preview({ id: 'two', fileName: 'two.csv' })]
     state.folios = [account()]
     state.previewFile.mockResolvedValueOnce(parsed[0]).mockResolvedValueOnce(parsed[1])
     const view = await renderImport()
     await view.upload([new File(['Ticker'], 'one.csv'), new File(['Ticker'], 'two.csv')])
     expect(view.container.textContent).toContain('This date applies to every file')
     expect(view.button('Update existing')).toBeUndefined()
+    // Repeated rows in a file count once.
+    expect(view.container.querySelector('[aria-label="Accounts to add"]')?.textContent).toBe('one.csv1 holdingtwo.csv1 holding')
     await view.change('Statement date', '2020-10-02')
     await act(async () => view.button('Add 2 accounts').click())
     expect(state.commitImports).toHaveBeenCalledExactlyOnceWith(parsed, expect.objectContaining({ operation: 'add', statementDate: '2020-10-02', accountAlias: undefined }))

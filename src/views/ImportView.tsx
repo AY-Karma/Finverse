@@ -154,6 +154,10 @@ export function ImportView({ titleId, targetAccountId, onClose, onImported }: Im
   const fileSnapshot = useMemo(() => investmentWorkspace.readSnapshot({
     folios: previews.map((preview) => ({ id: preview.id, name: preview.fileName, importedAt: preview.createdAt, positions: preview.positions })), quotes: {},
   }), [previews])
+  // Counted like the total above, with duplicate rows combined.
+  const fileCounts = useMemo(() => new Map(previews.map((preview) => [preview.id, investmentWorkspace.readSnapshot({
+    folios: [{ id: preview.id, name: preview.fileName, importedAt: preview.createdAt, positions: preview.positions }], quotes: {},
+  }).positions.length])), [previews])
   const holdings = useMemo(() => [...fileSnapshot.positions].sort((left, right) => (importedValue(right) ?? -1) - (importedValue(left) ?? -1)), [fileSnapshot])
   const resultingSnapshot = useMemo(() => review && !review.error && folios.length > 0
     ? investmentWorkspace.readSnapshot({ folios: review.nextFolios, quotes: visibleQuotes(settings?.allowExternalData ?? false, liveQuotes ?? {}) })
@@ -316,7 +320,7 @@ export function ImportView({ titleId, targetAccountId, onClose, onImported }: Im
         {previews.length > 1 && <>
           <p className="hint">Each file becomes its own account.</p>
           <ul className="import-holdings" aria-label="Accounts to add">
-            {previews.map((preview) => <li key={preview.id}><strong>{mask(preview.fileName)}</strong><span className="import-holding-value">{count(preview.positions.length, 'holding')}</span></li>)}
+            {previews.map((preview) => <li key={preview.id}><strong>{mask(preview.fileName)}</strong><span className="import-holding-value">{count(fileCounts.get(preview.id) ?? 0, 'holding')}</span></li>)}
           </ul>
         </>}
 
