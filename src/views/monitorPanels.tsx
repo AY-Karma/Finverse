@@ -278,7 +278,7 @@ export function RulesPanel({ controller, request, triggered = 0 }: PanelProps & 
           </span>}
           {badge && <span className={`mp-rule-state mp-rule-state--${badge.toLowerCase()}`}>{badge}</span>}
         </div>
-        <details className="mp-rule-menu" onBlur={(event) => {
+        <details className="mp-rule-menu" tabIndex={-1} onBlur={(event) => {
           if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) event.currentTarget.removeAttribute('open')
         }} onKeyDown={(event) => {
           if (event.key !== 'Escape') return

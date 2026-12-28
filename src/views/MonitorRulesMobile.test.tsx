@@ -96,6 +96,18 @@ describe('mobile watch rule actions', () => {
     expect(container.querySelector('.mp-rule-row')).toBeNull()
   })
 
+  it('keeps the menu open when pressing an action moves focus to its nearest focusable parent, as in Safari', async () => {
+    await renderMonitor()
+    container.tabIndex = -1
+    const menu = container.querySelector<HTMLDetailsElement>('.mp-rule-menu')!
+    const pause = [...menu.querySelectorAll('button')].find((button) => button.textContent === 'Pause')!
+    await act(async () => menu.querySelector('summary')!.click())
+    await act(async () => { menu.querySelector('summary')!.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: pause.parentElement!.closest('[tabindex]') })) })
+    expect(menu.open).toBe(true)
+    await act(async () => pause.click())
+    expect(container.querySelector('.mp-rule-paused')).not.toBeNull()
+  })
+
   it('shows a flagged rule as unavailable even when its old holding ID still exists', async () => {
     await renderMonitor()
     const saved = JSON.parse(localStorage.getItem(MONITOR_STORAGE_KEY)!)

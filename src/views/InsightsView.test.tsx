@@ -188,6 +188,17 @@ it('restores a cached benchmark when switching back before another benchmark fin
   expect(figure('benchmark')).toBe('0.0')
 })
 
+it('closes the benchmark menu on Escape and on a press outside it', async () => {
+  await renderInsights([100, 110].map((value, index) => ({ at: Date.UTC(2026, index * 2, 1), value, invested: 100 })))
+  const menu = container.querySelector<HTMLDetailsElement>('.benchmark-menu')!
+  menu.open = true
+  await act(async () => document.body.click())
+  expect(menu.open).toBe(false)
+  menu.open = true
+  await act(async () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })))
+  expect(menu.open).toBe(false)
+})
+
 it('starts benchmark history while backcast is pending and cancels both when external data is disabled', async () => {
   state.build.mockImplementationOnce(() => new Promise<PortfolioBackcastHistory>(() => {}))
   await renderInsights([])

@@ -85,6 +85,16 @@ afterEach(async () => {
 })
 
 describe('portfolio news', () => {
+  it('keeps the search open when pressing Submit moves focus to its nearest focusable parent, as in Safari', async () => {
+    await renderPanel()
+    container.tabIndex = -1
+    const toggle = container.querySelector<HTMLButtonElement>('.mn-search-control > button')!
+    await act(async () => toggle.click())
+    const submit = container.querySelector<HTMLButtonElement>('.mn-search-submit')!
+    await act(async () => { container.querySelector('.mn-search input')!.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: submit.parentElement!.closest('[tabindex]') })) })
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+  })
+
   it('persists dismissal across remounts and supports Undo without extra news requests', async () => {
     await renderPanel()
     await clickButton('Dismiss Headline holding')

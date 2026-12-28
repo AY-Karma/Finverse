@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { AnchoredMenu, closeMenu } from './AnchoredMenu'
 import { breakEvenGap, effectivePrice, formatCurrency, formatPercent, gainTone, signedCurrency } from '../valuation'
 import { privateValue } from '../privacy'
 import { BENCHMARKS, marketData } from '../marketData'
@@ -58,6 +59,7 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
   }
   const [benchmarkId, setBenchmarkId] = useState('nifty-50')
   const [comparisonPeriod, setComparisonPeriod] = useState<ComparisonPeriod>('all')
+  const benchmarkMenu = useRef<HTMLDetailsElement>(null)
   const selectedBenchmark = BENCHMARKS.find((item) => item.id === benchmarkId) ?? BENCHMARKS[0]
   const [benchmarkPoints, setBenchmarkPoints] = useState<{ date: string; close: number }[]>([])
   const [benchmarkLoading, setBenchmarkLoading] = useState(false)
@@ -248,7 +250,7 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
           </div>
           <div className="performance-comparison">
           <ComparisonVerdict compared={compared} benchmarkLabel={selectedBenchmark.label}>
-          <details className="benchmark-menu">
+          <AnchoredMenu menu={benchmarkMenu}>
             <summary aria-label={`Compare with ${selectedBenchmark.label}. Choose a benchmark`}>
               <strong>{selectedBenchmark.label}</strong>
               <i aria-hidden="true" />
@@ -263,9 +265,9 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
                       className={item.id === benchmarkId ? 'is-selected' : ''}
                       aria-current={item.id === benchmarkId ? 'true' : undefined}
                       key={item.id}
-                      onClick={(event) => {
+                      onClick={() => {
                         setBenchmarkId(item.id)
-                        event.currentTarget.closest('details')?.removeAttribute('open')
+                        closeMenu(benchmarkMenu.current, true)
                       }}
                     >
                       <span>{item.label}</span>
@@ -275,7 +277,7 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
                 </div>
               ))}
             </div>
-          </details>
+          </AnchoredMenu>
           </ComparisonVerdict>
           {hide ? <HiddenValuesState /> : <>
           <div className="comparison-body">
