@@ -302,10 +302,11 @@ export function ImportView({ titleId, targetAccountId, onClose, onImported }: Im
             </label>}
             {dateField}
           </div>
-          {changes && !review?.error && changes.removed.length > 0 && <p className="import-removals">
-            <strong>{count(changes.removed.length, 'holding')} will be removed</strong>
-            {!hideValues && <span>{changes.removed.slice(0, VISIBLE_REMOVALS).join(', ')}{hiddenRemovals > 0 ? ` and ${hiddenRemovals} more` : ''}</span>}
-          </p>}
+          {changes && !review?.error && changes.removed.length > 0 && <div className="import-removals">
+            <ActionIcon name="warning" />
+            <p><strong>{count(changes.removed.length, 'holding')} will be removed</strong>
+            {!hideValues && <span>{changes.removed.slice(0, VISIBLE_REMOVALS).join(', ')}{hiddenRemovals > 0 ? ` and ${hiddenRemovals} more` : ''}</span>}</p>
+          </div>}
           {target && !review?.error && <StatementChanges before={target.positions} after={previews[0].positions} beforeDate={target.statement?.statementDate} afterDate={statementDate || null} hideValues={hideValues} summary="What changes" detail={changeSummary || undefined} />}
         </fieldset>}
 

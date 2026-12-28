@@ -307,7 +307,7 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
   }, [ledgerPage, ledgerPageCount])
 
   if (positions.length === 0) {
-    return <PortfolioWelcome onRequestImport={onRequestImport} headingAction={<>{highlightsEntry}<OverviewNotifications onGoTo={onGoTo} /></>} />
+    return <PortfolioWelcome onRequestImport={onRequestImport} headingAction={highlightsEntry} />
   }
 
   const dataLabels = portfolioDataLabels(sessionSnapshot)

@@ -68,7 +68,9 @@
 .import-field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
 .import-confirm { display: flex; align-items: flex-start; gap: 10px; color: var(--ink-muted); font-size: 13px; line-height: 1.5; cursor: pointer; }
 .import-confirm input { width: 18px; height: 18px; flex: none; margin: 1px 0 0; accent-color: var(--primary-action); }
-.import-removals { display: grid; gap: 2px; font-size: 13px; line-height: 1.5; }
+.import-removals { display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: start; gap: 10px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--semantic-danger) 40%, var(--hairline)); border-radius: 8px; background: color-mix(in srgb, var(--semantic-danger) 6%, var(--surface-1)); }
+.import-removals > .action-icon { width: 18px; height: 18px; margin-top: 2px; color: var(--semantic-danger); }
+.import-removals > p { display: grid; gap: 2px; margin: 0; font-size: 14px; line-height: 1.5; }
 .import-removals strong { color: var(--semantic-danger); font-weight: 600; }
 .import-removals span { color: var(--ink-muted); overflow-wrap: anywhere; }
 .import-flow .statement-changes { margin-block: 0; }
