@@ -2438,7 +2438,8 @@ details.fund-review > summary::-webkit-details-marker { display: none; }
   dialog.nse-approval-dialog { padding: 8px 0 env(safe-area-inset-bottom, 0px); background: var(--surface-1); }
   /* The import's own pinned actions clear the home indicator. */
   dialog.portfolio-import-dialog:has(.import-footer) { padding-bottom: 0; }
-  .portfolio-import-card { border: 0; border-radius: 0; }
+  .portfolio-import-card { padding-top: 0; border: 0; border-radius: 0; }
+  .portfolio-import-dialog::before { margin-bottom: 4px; }
 
   .overview-head:has(.overview-notifications[open]) { z-index: 30; }
   /* The sheet and its scrim cover the header and tab bar, like any modal sheet. */

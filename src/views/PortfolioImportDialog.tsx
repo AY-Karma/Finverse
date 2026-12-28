@@ -17,6 +17,7 @@ export function PortfolioImportDialog({ open, accountId, onClose }: PortfolioImp
     if (open && !dialog.open) {
       returnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
       dialog.showModal()
+      dialog.querySelector<HTMLButtonElement>('.btn-remove')?.focus()
     }
     if (!open && dialog.open) dialog.close()
   }, [open])
@@ -31,7 +32,10 @@ export function PortfolioImportDialog({ open, accountId, onClose }: PortfolioImp
       ref={dialogRef}
       className="portfolio-import-dialog"
       aria-labelledby="portfolio-import-title"
-      onCancel={closeDialog}
+      onCancel={(event) => {
+        // Cancelling the file picker also sends a cancel event up from its input.
+        if (event.target === event.currentTarget) closeDialog()
+      }}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) closeDialog()
       }}

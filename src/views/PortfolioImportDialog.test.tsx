@@ -86,6 +86,15 @@ describe('portfolio import dialog', () => {
     expect(document.activeElement).toBe(trigger)
   })
 
+  it('stays open when the file picker is cancelled', async () => {
+    const onClose = vi.fn()
+    await act(async () => root.render(<PortfolioImportDialog open onClose={onClose} />))
+    await act(async () => container.querySelector('input[type="file"]')!.dispatchEvent(new Event('cancel', { bubbles: true })))
+    expect(onClose).not.toHaveBeenCalled()
+    await act(async () => container.querySelector('dialog')!.dispatchEvent(new Event('cancel', { cancelable: true })))
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
   it('keeps file and save failures inside the dialog without losing the review', async () => {
     const onClose = vi.fn()
     await act(async () => root.render(<PortfolioImportDialog open onClose={onClose} />))

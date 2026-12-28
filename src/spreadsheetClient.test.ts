@@ -25,7 +25,7 @@ describe('spreadsheet client', () => {
       throw new Error('Expected the import to fail')
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : String(cause)
-      expect(message).toContain('No recognizable holdings header found')
+      expect(message).toContain('No holdings found')
       expect(message).not.toContain('Sensitive Name')
       expect(message).not.toContain('ABCDE1234F')
       expect(message).not.toContain('SECRET-ACCOUNT')

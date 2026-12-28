@@ -137,14 +137,30 @@
   .portfolio-welcome-art { padding-inline: 16px; }
 }
 @media (max-width: 640px) {
-  .portfolio-welcome { padding-top: 4px; }
-  .portfolio-welcome-main { grid-template-columns: minmax(0, 1fr); gap: 36px; padding: 36px 0; }
-  .portfolio-welcome-copy h1 { font-size: clamp(44px, 10vw, 60px); }
-  .portfolio-welcome-copy > p { max-width: 400px; }
-  .portfolio-welcome-art { width: min(360px, calc(100% - 10px)); justify-self: center; }
-  .portfolio-welcome-orbit-center { font-size: 14px; }
-  .portfolio-welcome-sources { gap: 14px; }
-  .portfolio-welcome-sources ul { gap: 14px 20px; }
+  /* One screen: message, picture, then the import button pinned above the tab bar. */
+  .portfolio-welcome {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - var(--shell-head-h) - var(--tabbar-h) - var(--sp-xl) - 14px);
+    padding-top: 4px;
+  }
+  .portfolio-welcome-main, .portfolio-welcome-copy { display: contents; }
+  .portfolio-welcome-topline { padding-bottom: 0; border-bottom: 0; }
+  .portfolio-welcome .portfolio-welcome-copy > h1 { margin-top: 24px; font-size: clamp(36px, 10.5vw, 48px); text-align: center; }
+  .portfolio-welcome .portfolio-welcome-copy > p { max-width: 340px; margin-top: 14px; line-height: 1.6; }
+  .portfolio-welcome-eyebrow, .portfolio-welcome-formats, .portfolio-welcome-sources { display: none; }
+  .portfolio-welcome-privacy { margin-top: 12px; }
+  .portfolio-welcome-art { flex: 1 1 0; display: grid; place-items: center; width: 100%; min-height: 0; padding: 16px 0; border: 0; background: none; }
+  .portfolio-welcome-art::before, .portfolio-welcome-art-head, .portfolio-welcome-art-legend, .portfolio-welcome-art-foot { display: none; }
+  .portfolio-welcome-orbit { width: min(300px, 100%); }
+  .portfolio-welcome-orbit-center { font-size: 13px; }
+  .portfolio-welcome-import { position: sticky; bottom: var(--tabbar-h); z-index: 2; order: 1; margin: auto calc(-1 * var(--page-gutter, 16px)) 0; padding: 12px var(--page-gutter, 16px); background: var(--canvas); }
+  .portfolio-welcome-import > .btn--import { width: 100%; min-height: 50px; font-size: 16px; }
+  .mp-welcome-calendar { margin-top: 24px; }
+}
+/* Not enough room for the picture: the message and the button matter more. */
+@media (max-width: 640px) and (max-height: 720px) {
+  .portfolio-welcome-art { visibility: hidden; height: 0; padding: 0; overflow: hidden; }
 }
 /* Phones held sideways: keep the import button above the tab bar. */
 @media (max-height: 480px) {

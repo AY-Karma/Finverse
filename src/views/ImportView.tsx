@@ -4,6 +4,7 @@ import { MAX_IMPORT_FILES } from '../importLimits'
 import { useStore, type ImportPreview } from '../useStore'
 import { planStatementImport, type StatementImportOptions } from '../accountStatements'
 import { investmentWorkspace } from '../investmentWorkspace'
+import { compareStatements } from '../statementChanges'
 import { formatCurrency } from '../valuation'
 import { privateValue, visibleQuotes } from '../privacy'
 import type { Folio, Position } from '../types'
@@ -23,6 +24,9 @@ const QUANTITY_FORMATTER = new Intl.NumberFormat('en-IN', { maximumFractionDigit
 const VISIBLE_HOLDINGS = 5
 /** Hiding a single row saves nothing, so short lists are shown whole. */
 const COLLAPSE_FROM = VISIBLE_HOLDINGS + 2
+const VISIBLE_REMOVALS = 4
+/** Phone file pickers can grey out a download that is matched by its extension alone. */
+const ACCEPTED_FILES = '.xlsx,.xls,.csv,text/csv,text/comma-separated-values,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 /** The saved review stays in place while the dialog slides away, then the picker is ready for next time. */
 const RESET_DELAY = 500
 
@@ -155,6 +159,13 @@ export function ImportView({ titleId, targetAccountId, onClose, onImported }: Im
     ? investmentWorkspace.readSnapshot({ folios: review.nextFolios, quotes: visibleQuotes(settings?.allowExternalData ?? false, liveQuotes ?? {}) })
     : null, [review, folios, settings?.allowExternalData, liveQuotes])
 
+  const changes = useMemo(() => {
+    if (!target || previews.length !== 1) return null
+    const all = compareStatements(target.positions, previews[0].positions).changes
+    const added = all.filter((change) => change.kind === 'added').length
+    const removed = all.flatMap((change) => change.kind === 'removed' && change.before ? [change.before.label] : [])
+    return { added, removed, changed: all.length - added - removed.length }
+  }, [target, previews])
   const hideValues = settings?.hideValues ?? false
   const mask = (text: string) => privateValue(text, hideValues)
   const errorDetails = (message: string) => hideValues ? 'Import needs attention. Turn off Hide portfolio values to review the details.' : message
@@ -202,16 +213,21 @@ export function ImportView({ titleId, targetAccountId, onClose, onImported }: Im
     onDragLeave: (event: DragEvent<HTMLElement>) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragOver(false) },
     onDrop: (event: DragEvent) => { event.preventDefault(); setDragOver(false); if (!reviewing) void handleFiles(event.dataTransfer.files) },
   }
-  const dateField = <label className="statement-field">Statement date{replacing ? '' : ', optional'}
+  const dateField = <label className="statement-field">Statement date, optional
     <input className="input" type="date" value={statementDate} onChange={(event) => { setStatementDate(event.target.value); setError(null) }} />
   </label>
   const collapsible = holdings.length >= COLLAPSE_FROM
+  const changeSummary = changes && ([[changes.added, 'new'], [changes.removed.length, 'removed'], [changes.changed, 'changed']] as const)
+    .filter(([amount]) => amount > 0).map(([amount, label]) => `${amount} ${label}`).join(' · ')
+  const hiddenRemovals = (changes?.removed.length ?? 0) - VISIBLE_REMOVALS
+  const title = targetAccount ? `Update ${mask(targetAccount.name)}` : reviewing ? 'Review holdings' : 'Import portfolio'
   const fileLabel = previews.length === 1 ? mask(previews[0].fileName) : `${previews.length} files`
 
   return (
     <div className="import-flow" {...dropHandlers}>
       <div className="portfolio-import-head">
-        <h2 id={headingId} ref={titleRef} tabIndex={-1}>{reviewing ? 'Review holdings' : targetAccount ? `Update ${mask(targetAccount.name)}` : 'Add your holdings'}</h2>
+        {reviewing && <button className="import-back" type="button" disabled={saving} onClick={backToFiles} aria-label="Back to file choice"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m12 4-6 6 6 6" /></svg></button>}
+        <h2 id={headingId} ref={titleRef} tabIndex={-1}>{title}</h2>
         {onClose && <button className="btn-remove" type="button" onClick={onClose} aria-label="Close portfolio import" autoFocus>×</button>}
       </div>
       <p className="sr-only" aria-live="polite">
@@ -223,7 +239,7 @@ export function ImportView({ titleId, targetAccountId, onClose, onImported }: Im
           ref={inputRef}
           className="sr-only"
           type="file"
-          accept=".xlsx,.xls,.csv"
+          accept={ACCEPTED_FILES}
           multiple={!targetAccount}
           tabIndex={-1}
           aria-label="Choose holdings files"
@@ -231,6 +247,8 @@ export function ImportView({ titleId, targetAccountId, onClose, onImported }: Im
           disabled={reading}
           onChange={(event) => void handleFiles(event.target.files)}
         />
+        <div className="import-choose">
+        {error && <p className="hint down" role="alert">{errorDetails(error)}</p>}
         <button
           type="button"
           className={`import-drop${dragOver ? ' import-drop--over' : ''}`}
@@ -245,9 +263,9 @@ export function ImportView({ titleId, targetAccountId, onClose, onImported }: Im
             {reading ? mask(readingName) : <><span className="import-drop-pointer">or drop {targetAccount ? 'it' : 'them'} here · </span>Excel or CSV, up to 10 MB</>}
           </span>
         </button>
-        {error && <p className="hint down" role="alert">{errorDetails(error)}</p>}
+        </div>
         <div className="import-brokers">
-          <h3>Don’t have the file? Get it from your broker</h3>
+          <h3>Get your holdings file</h3>
           <ul>
             {IMPORT_SOURCES.map((source) => <li key={source.id}>
               <a href={source.url} target="_blank" rel="noopener noreferrer"><img src={source.icon} alt="" width={24} height={24} />{source.name}</a>
@@ -261,10 +279,10 @@ export function ImportView({ titleId, targetAccountId, onClose, onImported }: Im
         <div className="import-summary">
           <strong>{money(fileSnapshot.currentValue)}</strong>
           <span>{count(holdings.length, 'holding')} · {money(fileSnapshot.invested)} invested</span>
-          <span className="import-summary-file">{fileLabel}</span>
+          {replacing && <span className="import-summary-file">{fileLabel}</span>}
         </div>
 
-        {(folios.length > 0 && previews.length === 1 || replacing) && <div className="seg import-operation" role="group" aria-label="Where to save">
+        {!targetAccount && folios.length > 0 && previews.length === 1 && <div className="seg import-operation" role="group" aria-label="Where to save">
           <button type="button" aria-pressed={!replacing} disabled={saving} onClick={() => selectOperation('add')}>New account</button>
           <button type="button" aria-pressed={replacing} disabled={saving} onClick={() => selectOperation('replace')}>Update existing</button>
         </div>}
@@ -272,15 +290,19 @@ export function ImportView({ titleId, targetAccountId, onClose, onImported }: Im
         {replacing && <fieldset className="import-fields" disabled={saving}>
           <legend className="sr-only">Account to update</legend>
           <div className="import-field-row">
-            <label className="statement-field">Account
+            {!targetAccount && <label className="statement-field">Account
               <select className="select" value={accountId} onChange={(event) => selectAccount(folios.find((folio) => folio.id === event.target.value))}>
                 <option value="">Choose an account</option>
                 {folios.map((folio) => <option key={folio.id} value={folio.id}>{mask(folio.name)}</option>)}
               </select>
-            </label>
+            </label>}
             {dateField}
           </div>
-          {target && !review?.error && <StatementChanges before={target.positions} after={previews[0].positions} beforeDate={target.statement?.statementDate} afterDate={statementDate || null} hideValues={hideValues} summary="What changes" />}
+          {changes && !review?.error && changes.removed.length > 0 && <p className="import-removals">
+            <strong>{count(changes.removed.length, 'holding')} will be removed</strong>
+            {!hideValues && <span>{changes.removed.slice(0, VISIBLE_REMOVALS).join(', ')}{hiddenRemovals > 0 ? ` and ${hiddenRemovals} more` : ''}</span>}
+          </p>}
+          {target && !review?.error && <StatementChanges before={target.positions} after={previews[0].positions} beforeDate={target.statement?.statementDate} afterDate={statementDate || null} hideValues={hideValues} summary="What changes" detail={changeSummary || undefined} />}
         </fieldset>}
 
         {rejectedCount > 0 && <div className="import-rejected" role="alert">
@@ -298,7 +320,7 @@ export function ImportView({ titleId, targetAccountId, onClose, onImported }: Im
           </ul>
         </>}
 
-        {holdings.length > 0 && <div>
+        {(!changes || review?.error) && holdings.length > 0 && <div>
           <ul className="import-holdings" aria-label="Holdings in this import">
             {(showAll || !collapsible ? holdings : holdings.slice(0, VISIBLE_HOLDINGS)).map((position, index) => <li key={`${position.id}-${index}`}>
               <strong>{mask(position.type === 'mutual-fund' ? position.name || position.ticker : position.ticker)}</strong>
@@ -316,7 +338,7 @@ export function ImportView({ titleId, targetAccountId, onClose, onImported }: Im
         </ul>}
 
         {!replacing && <details className="import-options">
-          <summary>{previews.length === 1 ? 'Name and date' : 'Statement date'}<span>Optional</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m6 8 4 4 4-4" /></svg></summary>
+          <summary>{previews.length === 1 ? 'Name and date' : 'Statement date'}<span>{previews.length === 1 ? fileLabel : 'Optional'}</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m6 8 4 4 4-4" /></svg></summary>
           <fieldset className="import-fields" disabled={saving}>
             <legend className="sr-only">Account details</legend>
             <div className="import-field-row">
@@ -329,16 +351,16 @@ export function ImportView({ titleId, targetAccountId, onClose, onImported }: Im
           </fieldset>
         </details>}
 
+        {resultingSnapshot && !needsAccount && <p className="import-result">Portfolio after import<strong>{money(resultingSnapshot.currentValue)}</strong><span>{count(resultingSnapshot.positions.length, 'holding')}</span></p>}
         <div className="import-footer">
-          {resultingSnapshot && !needsAccount && <p className="import-result">Portfolio after import<strong>{money(resultingSnapshot.currentValue)}</strong><span>{count(resultingSnapshot.positions.length, 'holding')}</span></p>}
           {!needsAccount && review?.error && <p className="hint down" role="alert">{errorDetails(review.error)}</p>}
           {error && <p className="hint down" role="alert">{errorDetails(error)}</p>}
           {target && !review?.error && <label className="import-confirm">
             <input type="checkbox" checked={confirmed} disabled={saving} onChange={(event) => { setConfirmed(event.target.checked); setError(null) }} />
-            <span>This is my latest full statement for this account. Holdings missing from it will be removed.</span>
+            <span>This is my latest full statement.{changes && changes.removed.length > 0 ? ` Remove the ${count(changes.removed.length, 'holding')} not in it.` : ''}</span>
           </label>}
           <div className="import-footer-actions">
-            <button type="button" className="btn btn--secondary" disabled={saving} onClick={backToFiles}>Back</button>
+            <button type="button" className="btn btn--secondary import-footer-back" disabled={saving} onClick={backToFiles}>Back</button>
             <button type="button" className="btn btn--primary" disabled={saving || !canSave} onClick={() => void confirmImport()}>{saving ? 'Saving…' : replacing ? 'Update account' : previews.length === 1 ? `Add ${count(holdings.length, 'holding')}` : `Add ${previews.length} accounts`}</button>
           </div>
         </div>

@@ -29,7 +29,7 @@ const preview = (overrides: Partial<ImportPreview> = {}): ImportPreview => ({
   id: 'preview', fileName: 'holdings.csv', positions: [holding(8, 130)],
   duplicateCount: 0, unmatchedCount: 0, rejectedCount: 0, issues: [], createdAt: Date.now(), ...overrides,
 })
-const CONFIRMATION = 'This is my latest full statement for this account'
+const CONFIRMATION = 'This is my latest full statement'
 const roots: Root[] = []
 
 beforeEach(() => {
@@ -111,7 +111,9 @@ describe('statement import review', () => {
     expect(state.previewFile).not.toHaveBeenCalled()
     expect(view.container.querySelector('[role="alert"]')?.textContent).toContain('Choose one file')
     await view.upload()
-    expect(view.field('Account').value).toBe('account-two')
+    // The account is already known, so it is not asked for again.
+    expect(view.button('New account')).toBeUndefined()
+    expect(view.container.querySelector('select')).toBeNull()
     expect(view.button('Update account').disabled).toBe(true)
   })
 
@@ -215,6 +217,10 @@ describe('statement import review', () => {
     expect(view.button('Update account').disabled).toBe(true)
     expect(view.container.textContent).toContain('Quantity 10 → 8')
     expect(view.container.textContent).toContain('Removed · SOLD')
+    expect(view.container.querySelector('.import-removals')?.textContent).toBe('1 holding will be removedSOLD')
+    expect(view.container.querySelector('.import-footer')?.textContent).toContain('Remove the 1 holding not in it.')
+    expect(view.container.querySelector('.statement-change-copy')?.textContent).toBe('What changes1 removed · 1 changed')
+    expect(view.container.querySelector('.import-summary')?.textContent).toContain('holdings.csv')
     expect(view.container.querySelector('.import-summary')?.textContent).toContain('₹800')
     expect(view.container.querySelector('.import-result')?.textContent).toBe('Portfolio after import₹1,0401 holding')
     await act(async () => view.field(CONFIRMATION).click())

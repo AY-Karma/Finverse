@@ -1,9 +1,11 @@
 /* Import dialog: choose a file, then review it. Each step replaces the other. */
 .import-flow { display: grid; gap: 20px; min-width: 0; }
 .import-flow h2:focus { outline: none; }
+.import-back { display: none; }
 .import-flow .hint { margin: 0; }
 
 /* Step 1: choose */
+.import-choose { display: grid; gap: 12px; min-width: 0; }
 .import-drop {
   display: grid;
   justify-items: center;
@@ -61,13 +63,20 @@
 .import-summary strong { color: var(--ink); font-size: 32px; font-weight: 650; line-height: 1.15; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .import-summary-file { color: var(--ink-subtle); font-size: 13px; overflow-wrap: anywhere; }
 .import-operation { width: 100%; }
-.import-operation > button { flex: 1; min-height: 40px; }
+.import-operation > button { flex: 1; min-height: 44px; }
 .import-fields { display: grid; gap: 14px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .import-field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
 .import-confirm { display: flex; align-items: flex-start; gap: 10px; color: var(--ink-muted); font-size: 13px; line-height: 1.5; cursor: pointer; }
 .import-confirm input { width: 18px; height: 18px; flex: none; margin: 1px 0 0; accent-color: var(--primary-action); }
+.import-removals { display: grid; gap: 2px; font-size: 13px; line-height: 1.5; }
+.import-removals strong { color: var(--semantic-danger); font-weight: 600; }
+.import-removals span { color: var(--ink-muted); overflow-wrap: anywhere; }
+.import-flow .statement-changes { margin-block: 0; }
+.import-flow .statement-changes > summary { grid-template-columns: minmax(0, 1fr) 16px; padding: 12px 14px; }
+.import-flow .statement-changes > summary > :is(.action-icon, .statement-change-action) { display: none; }
+.import-flow .statement-change-chevron { grid-column: 2; }
 .import-rejected { display: grid; gap: 6px; }
-.import-rejected summary { min-height: 32px; color: var(--ink-muted); font-size: 13px; line-height: 32px; cursor: pointer; }
+.import-rejected summary { min-height: 44px; color: var(--ink-muted); font-size: 13px; line-height: 44px; cursor: pointer; }
 .import-rejected ul { margin: 0; padding-left: 18px; }
 .import-holdings { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--hairline); }
 .import-holdings li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--hairline); font-size: 14px; }
@@ -80,8 +89,8 @@
 .import-options > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; list-style: none; cursor: pointer; }
 .import-options > summary::-webkit-details-marker { display: none; }
 .import-options > summary:focus-visible { outline: 2px solid var(--primary-focus); outline-offset: 2px; border-radius: 4px; }
-.import-options > summary > span { margin-left: auto; color: var(--ink-subtle); font-size: 13px; }
-.import-options > summary > svg { width: 18px; height: 18px; color: var(--ink-subtle); }
+.import-options > summary > span { min-width: 0; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-subtle); font-size: 13px; }
+.import-options > summary > svg { flex: none; width: 18px; height: 18px; color: var(--ink-subtle); }
 .import-options[open] > summary > svg { transform: rotate(180deg); }
 .import-options > fieldset { padding: 4px 0 16px; }
 
@@ -104,8 +113,40 @@
 .import-footer-actions > .btn { height: 44px; padding: 0 20px; font-size: 14px; }
 
 @media (max-width: 640px) {
-  .import-drop { padding: 28px 16px; }
-  .import-brokers ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .import-footer-actions > .btn--primary { flex: 1; }
+  .import-flow { gap: 16px; }
+  /* Back and close stay in reach too. */
+  .import-flow > .portfolio-import-head { position: sticky; top: 0; z-index: 2; gap: 4px; min-height: 48px; margin-inline: calc(-1 * var(--import-gutter)); padding-inline: var(--import-gutter); background: var(--surface-1); box-shadow: 0 -4px 0 var(--surface-1); }
+  .portfolio-import-head h2 { flex: 1; font-size: 20px; }
+  .import-flow > .portfolio-import-head > .btn-remove { width: 44px; height: 44px; margin-right: -10px; border-color: transparent; }
+  .import-back { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-left: -12px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer; }
+  .import-back:active { background: var(--surface-3); }
+  .import-back:focus-visible { outline: 2px solid var(--primary-focus); outline-offset: -2px; }
+  .import-back svg { width: 22px; height: 22px; }
+
+  /* Choose: brokers in one row, then the pinned button. Nothing can be dropped on a phone. */
+  .import-brokers { gap: 12px; }
+  .import-brokers ul { gap: 4px; }
+  .import-brokers a { flex-direction: column; justify-content: center; gap: 8px; min-height: 80px; padding: 8px 0; border: 0; font-size: 12px; }
+  .import-brokers a:active { background: var(--surface-3); }
+  .import-brokers img { width: 36px; height: 36px; border-radius: 8px; }
+  .import-privacy, .import-drop > img { display: none; }
+  .import-choose {
+    position: sticky;
+    bottom: 0;
+    order: 1;
+    margin: 0 calc(-1 * var(--import-gutter)) calc(-1 * var(--import-gutter));
+    padding: 8px var(--import-gutter) 16px;
+    background: var(--surface-1);
+  }
+  .import-choose > [role='alert'] { max-height: 84px; overflow-y: auto; }
+  .import-drop { gap: 10px; padding: 0; border: 0; border-radius: 0; background: none; }
+  .import-drop > .btn { width: 100%; height: 50px; font-size: 16px; }
+  .import-drop-hint { order: -1; justify-self: start; }
+
+  /* Review: one full-width action; Back is in the header. */
+  .import-footer-back { display: none; }
+  .import-footer-actions > .btn--primary { flex: 1; height: 50px; font-size: 16px; }
+  .import-holdings li { padding: 8px 0; }
+  .import-field-row { grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); }
 }
 .import-flow .hint.down { color: var(--semantic-danger); }
