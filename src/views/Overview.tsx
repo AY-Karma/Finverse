@@ -514,7 +514,7 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
       <div className="page-head overview-head">
         <div className="overview-heading">
           <div className="overview-title-row">
-            <h1 className="page-title">Overview</h1>
+            <h1 className="sr-only">Overview</h1>
             <MarketStatus externalEnabled={settings.allowExternalData} now={marketNow}
               issue={refreshError || marketDataIssue} issueRole={refreshError ? 'alert' : 'status'} />
             <div className="overview-title-actions">

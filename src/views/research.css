@@ -1,7 +1,6 @@
 /* Research: a holdings list beside one open dossier. Below 1100px (NARROW in ResearchView.tsx) one of them shows at a time. */
 .research-desk { --rd-muted: var(--ink-subtle); --rd-pad: 24px; display: grid; gap: 20px; min-width: 0; }
 .research-desk h3 { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.4; letter-spacing: -.006em; }
-.rd-page-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 40px; }
 .rd-page-status { display: inline-flex; align-items: center; gap: 7px; color: var(--rd-muted); font-size: 13px; }
 .rd-status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-subtle); }
 .rd-workspace { display: grid; grid-template-columns: clamp(300px, 29%, 384px) minmax(0, 1fr); align-items: start; gap: 16px; }
@@ -164,7 +163,6 @@
 /* Phones: full-width bands and thumb-sized controls. */
 @media (max-width: 768px) {
   .research-desk { --rd-pad: var(--page-gutter, 16px); gap: 10px; }
-  .rd-page-head { min-height: 36px; }
   .rd-list-panel { border-top: 0; background: transparent; }
   .rd-toolbar { gap: 8px; padding: 4px 16px 2px; border-radius: 0; background: var(--canvas); }
   .rd-search { min-height: 44px; }

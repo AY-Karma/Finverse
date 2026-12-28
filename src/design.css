@@ -389,34 +389,12 @@ body {
   gap: var(--sp-xl);
   padding-bottom: var(--sp-lg);
 }
-.page-eyebrow {
-  font-size: 12.5px;
-  font-weight: 500;
-  letter-spacing: 0;
-  color: var(--ink-subtle);
-  margin-bottom: var(--sp-xs);
-}
-.page-title {
-  font-family: var(--font-display);
-  font-size: clamp(24px, 3vw, 32px);
-  font-weight: 650;
-  letter-spacing: -0.022em;
-  line-height: 1.12;
-}
-.page-sub {
-  font-size: 14px;
-  color: var(--ink-subtle);
-  max-width: 560px;
-  text-align: right;
-  line-height: 1.55;
-}
 .page-head.overview-head { flex-direction: row; flex-wrap: wrap; align-items: flex-start; padding-bottom: 8px; }
 .overview-heading { flex: 1 1 360px; min-width: 0; }
 .overview-title-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 16px 24px; }
 /* Bell, refresh and (on phones) the highlights entry sit together at the end of the title row. */
 .overview-title-actions { grid-column: 2; grid-row: 1; display: flex; align-items: center; gap: 8px; }
 .overview-title-row > .overview-notices { grid-column: 1 / -1; justify-self: start; }
-.overview-title-row > .page-title { font-size: clamp(32px, 3.6vw, 42px); line-height: 1.15; }
 /* Action notices: a small grouped list of rows (action, what's pending, chevron), like a settings row.
    Only the pending figure carries the warning colour. */
 .overview-notices {
@@ -2335,8 +2313,7 @@ details.fund-review > summary::-webkit-details-marker { display: none; }
   .main { gap: var(--sp-lg); padding: 12px var(--sp-lg) var(--sp-sm); }
   .overview-sections:not([hidden]) { gap: var(--sp-lg); }
   .page-head { align-items: flex-start; flex-direction: column; padding-bottom: 4px; }
-  .page-sub { text-align: left; }
-  .interactive-trend-chart--price .interactive-trend-toolbar { gap: 7px; }
+    .interactive-trend-chart--price .interactive-trend-toolbar { gap: 7px; }
   .interactive-trend-chart--price .interactive-trend-toolbar-tools { display: none; }
 }
 @media (max-width: 560px) {

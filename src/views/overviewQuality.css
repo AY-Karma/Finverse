@@ -178,7 +178,6 @@
 
 @media (max-width: 768px) {
   .ledger-sort-menu > summary { scroll-margin-top: 124px; }
-  .overview-title-row > .page-title { font-size: 28px; }
   /* The page range lines up with the list below it, and the arrows with the right edge. */
   :root .main .panel--ledger .ledger-toolbar-pages { justify-self: stretch; justify-content: space-between; margin: 0 -14px -8px 0; padding: 0; }
   .ledger-mobile-last-trade .ltp-arrow { font-size: 12px; }

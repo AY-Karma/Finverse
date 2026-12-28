@@ -132,7 +132,7 @@ describe('overview valuation and visible work', () => {
       const reviewButton = notice.querySelector('button')!
       expect(reviewButton.querySelector('.overview-review-note')?.textContent).toBe('Review listings')
       expect(reviewButton.querySelector('.overview-review-meta')?.textContent).toBe('2 pending')
-      expect(container.querySelector('.overview-title-row > .page-title')?.textContent).toBe('Overview')
+      expect(container.querySelector('.overview-title-row > h1.sr-only')?.textContent).toBe('Overview')
       expect(container.querySelector('#instrument-review')).toBeNull()
       await act(async () => notice.querySelector('button')!.click())
       expect(onGoTo).toHaveBeenCalledWith('settings', 'instrument-review')

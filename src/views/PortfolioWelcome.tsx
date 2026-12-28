@@ -5,34 +5,34 @@ import './portfolioWelcome.css'
 
 const WELCOME_CONTENT = {
   overview: {
-    area: 'Overview', eyebrow: 'A little perspective for your portfolio',
+    eyebrow: 'A little perspective for your portfolio',
     title: 'Your portfolio.', emphasis: 'In focus.',
     description: "Bring your holdings together. See where you stand, how you're invested, and what deserves a closer look.",
     artTitle: 'The bigger picture', icon: 'overview',
     legend: ['Equities', 'ETFs', 'Mutual funds'], destination: 'A clearer view',
   },
   insights: {
-    area: 'Insights', eyebrow: 'Get to know your investments',
+    eyebrow: 'Get to know your investments',
     title: 'Your investments.', emphasis: 'A closer look.',
     description: 'See what drives your returns, where your money is concentrated, and how your holdings fit together.',
     artTitle: 'Beneath the total', icon: 'insights',
     legend: ['Performance', 'Allocation', 'Exposure'], destination: 'More perspective',
   },
   research: {
-    area: 'Research', eyebrow: 'Follow your curiosity',
+    eyebrow: 'Follow your curiosity',
     title: 'Your holdings.', emphasis: 'Well researched.',
     description: 'Get to know the companies and funds you own. Keep reports, financials, and research sources within reach.',
     artTitle: 'Follow the sources', icon: 'research',
     legend: ['Reports', 'Financials', 'Sources'], destination: 'Company context',
   },
   monitor: {
-    area: 'Monitor', eyebrow: 'The updates around your investments',
+    eyebrow: 'The updates around your investments',
     title: 'Your holdings.', emphasis: 'In the loop.',
     description: 'Follow news, price watches, reminders and the economic dates that matter to what you own.',
     artTitle: 'The days ahead', icon: 'calendar',
     legend: ['News', 'Watches', 'Reminders'], destination: 'Stay informed',
   },
-} satisfies Record<string, { area: string; eyebrow: string; title: string; emphasis: string; description: string; artTitle: string; icon: ActionIconName; legend: string[]; destination: string }>
+} satisfies Record<string, { eyebrow: string; title: string; emphasis: string; description: string; artTitle: string; icon: ActionIconName; legend: string[]; destination: string }>
 
 /** Sample rows for the Monitor picture. They carry no dates, so they cannot be read as a real schedule. */
 const SAMPLE_DAYS = [
@@ -49,10 +49,7 @@ export function PortfolioWelcome({ onRequestImport, variant = 'overview', headin
 
   return (
     <section className={`portfolio-welcome portfolio-welcome--${variant} enter`} aria-labelledby={`${id}-title`}>
-      <div className="portfolio-welcome-topline">
-        <span>{content.area}</span>
-        {headingAction}
-      </div>
+      {headingAction && <div className="portfolio-welcome-actions">{headingAction}</div>}
 
       <div className="portfolio-welcome-main">
         <div className="portfolio-welcome-copy">

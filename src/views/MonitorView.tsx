@@ -54,14 +54,14 @@ export function MonitorView({ onRequestImport, initialQuery = '' }: { onRequestI
 
   if (!hasPortfolio) return <PortfolioWelcome variant="monitor" onRequestImport={onRequestImport} />
 
+  const refreshControl = <button className={`mn-icon-button${controller.refreshing ? ' icon-btn--spinning' : ''}`} type="button" aria-label={controller.refreshing ? 'Refreshing prices and news' : 'Refresh prices and news'} title="Refresh prices and news" disabled={controller.refreshing || !controller.allowExternalData} onClick={() => { void refresh() }}>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36" /><path d="M21 3v6h-6" /></svg>
+  </button>
+
   return <div className="mp-page">
-    <header className="mp-hero"><div className="mp-hero-main">
-      <div><h1 className="page-title">Monitor</h1>{!controller.allowExternalData && <p>Market data paused · reload this tab</p>}</div>
-      <button className={`icon-btn mp-refresh${controller.refreshing ? ' icon-btn--spinning' : ''}`} type="button" aria-label={controller.refreshing ? 'Refreshing prices and news' : 'Refresh prices and news'} title="Refresh prices and news" disabled={controller.refreshing || !controller.allowExternalData} onClick={() => { void refresh() }}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36" /><path d="M21 3v6h-6" /></svg>
-      </button>
-      <PullToRefresh onRefresh={refresh} disabled={controller.refreshing || !controller.allowExternalData} />
-    </div></header>
+    <h1 className="sr-only">Monitor</h1>
+    {!controller.allowExternalData && <p className="mp-paused">Market data paused · reload this tab</p>}
+    <PullToRefresh onRefresh={refresh} disabled={controller.refreshing || !controller.allowExternalData} />
     <MonitorSections triggered={triggered} due={due} />
     <div className="mp-content-flow">
       <div className="mp-monitor-own">
@@ -71,7 +71,7 @@ export function MonitorView({ onRequestImport, initialQuery = '' }: { onRequestI
           <EconomicCalendar allowed={controller.allowExternalData} now={controller.now} followedDays={controller.follows.days} onToggleDay={controller.toggleFollowedDay} readOnly={workspaceReadOnly} />
         </MonitorCalendar>
       </div>
-      <MonitorNewsPanel initialQuery={initialQuery} selectedIdentity={newsSelection.identity} selectedRevision={newsSelection.revision} refreshRevision={newsRefresh} reading={controller.reading} onReadingChange={controller.updateReading} onOpenHolding={openIdentity} readOnly={workspaceReadOnly} />
+      <MonitorNewsPanel refreshControl={refreshControl} initialQuery={initialQuery} selectedIdentity={newsSelection.identity} selectedRevision={newsSelection.revision} refreshRevision={newsRefresh} reading={controller.reading} onReadingChange={controller.updateReading} onOpenHolding={openIdentity} readOnly={workspaceReadOnly} />
     </div>
     {contextPosition && <MonitorCompanyContext key={contextPosition.id} position={contextPosition} quote={liveQuotes[quoteKey(contextPosition)]} controller={controller} onClose={() => setContextId('')}
       onWatch={() => { setRuleRequest((current) => ({ holdingId: contextPosition.id, revision: (current?.revision ?? 0) + 1 })); setContextId('') }}
