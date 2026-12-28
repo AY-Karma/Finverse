@@ -108,8 +108,9 @@
   border-top: 1px solid var(--hairline-strong);
   background: var(--surface-1);
 }
-.import-result { display: flex; align-items: baseline; gap: 8px; color: var(--ink-subtle); font-size: 13px; font-variant-numeric: tabular-nums; }
+.import-result { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; color: var(--ink-subtle); font-size: 13px; font-variant-numeric: tabular-nums; }
 .import-result strong { margin-left: auto; color: var(--ink); font-weight: 600; }
+.import-result small { flex: 1 0 100%; font-size: inherit; text-align: right; }
 .import-footer > [role='alert'] { max-height: 84px; overflow-y: auto; }
 .import-footer-actions { display: flex; justify-content: flex-end; gap: 10px; }
 .import-footer-actions > .btn { height: 44px; padding: 0 20px; font-size: 14px; }

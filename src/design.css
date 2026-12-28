@@ -2313,7 +2313,7 @@ details.fund-review > summary::-webkit-details-marker { display: none; }
   .main { gap: var(--sp-lg); padding: 12px var(--sp-lg) var(--sp-sm); }
   .overview-sections:not([hidden]) { gap: var(--sp-lg); }
   .page-head { align-items: flex-start; flex-direction: column; padding-bottom: 4px; }
-    .interactive-trend-chart--price .interactive-trend-toolbar { gap: 7px; }
+  .interactive-trend-chart--price .interactive-trend-toolbar { gap: 7px; }
   .interactive-trend-chart--price .interactive-trend-toolbar-tools { display: none; }
 }
 @media (max-width: 560px) {

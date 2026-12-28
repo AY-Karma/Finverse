@@ -37,6 +37,8 @@ const importedValue = (position: Position) => position.lastPrice === null ? null
 export function ImportView({ titleId, targetAccountId, onClose, onImported }: ImportViewProps) {
   const { previewFile, commitImport, commitImports, folios: savedFolios, settings, liveQuotes } = useStore()
   const [error, setError] = useState<string | null>(null)
+  // Kept apart from other errors, so editing the review never hides that a file was left out.
+  const [fileError, setFileError] = useState<string | null>(null)
   const [dragOver, setDragOver] = useState(false)
   const [readingName, setReadingName] = useState<string | null>(null)
   // Accounts as they were when saving began, so the review does not change under the closing dialog.
@@ -89,12 +91,14 @@ export function ImportView({ titleId, targetAccountId, onClose, onImported }: Im
   function backToFiles() {
     setPreviews([])
     setError(null)
+    setFileError(null)
   }
 
   async function handleFiles(selectedFiles: FileList | readonly File[] | null | undefined) {
     const files = Array.from(selectedFiles ?? [])
     if (files.length === 0 || busyRef.current) return
     setPreviews([])
+    setFileError(null)
     selectOperation(targetAccount ? 'replace' : 'add')
     setStatementDate('')
     setShowAll(false)
@@ -121,7 +125,7 @@ export function ImportView({ titleId, targetAccountId, onClose, onImported }: Im
         }
       }
       setPreviews(parsed)
-      if (failures.length > 0) setError(failures.join(' '))
+      if (failures.length > 0) setFileError(failures.join(' '))
     } finally {
       busyRef.current = false
       setReadingName(null)
@@ -163,13 +167,15 @@ export function ImportView({ titleId, targetAccountId, onClose, onImported }: Im
     ? investmentWorkspace.readSnapshot({ folios: review.nextFolios, quotes: visibleQuotes(settings?.allowExternalData ?? false, liveQuotes ?? {}) })
     : null, [review, folios, settings?.allowExternalData, liveQuotes])
 
+  // The planned holdings, not the file's own rows: a fund matched earlier keeps its scheme and is not a new holding.
+  const updatedPositions = target && review && !review.error ? review.nextFolios.find((folio) => folio.id === target.id)?.positions : undefined
   const changes = useMemo(() => {
-    if (!target || previews.length !== 1) return null
-    const all = compareStatements(target.positions, previews[0].positions).changes
+    if (!target || !updatedPositions) return null
+    const all = compareStatements(target.positions, updatedPositions).changes
     const added = all.filter((change) => change.kind === 'added').length
     const removed = all.flatMap((change) => change.kind === 'removed' && change.before ? [change.before.label] : [])
     return { added, removed, changed: all.length - added - removed.length }
-  }, [target, previews])
+  }, [target, updatedPositions])
   const hideValues = settings?.hideValues ?? false
   const mask = (text: string) => privateValue(text, hideValues)
   const errorDetails = (message: string) => hideValues ? 'Import needs attention. Turn off Hide portfolio values to review the details.' : message
@@ -180,6 +186,7 @@ export function ImportView({ titleId, targetAccountId, onClose, onImported }: Im
     const currency = position.reportedCurrency || position.currency
     return currency && currency !== 'INR' ? mask(`${QUANTITY_FORMATTER.format(value)} ${currency}`) : money(value)
   }
+  const shownError = [fileError, error].filter(Boolean).join(' ')
   const needsAccount = replacing && !target
   const canSave = !!review && !review.error && !needsAccount && (!replacing || confirmed)
 
@@ -207,6 +214,7 @@ export function ImportView({ titleId, targetAccountId, onClose, onImported }: Im
     onImported?.()
     resetTimer.current = window.setTimeout(() => {
       setPreviews([])
+      setFileError(null)
       setSavingFrom(null)
       busyRef.current = false
     }, RESET_DELAY)
@@ -252,7 +260,7 @@ export function ImportView({ titleId, targetAccountId, onClose, onImported }: Im
           onChange={(event) => void handleFiles(event.target.files)}
         />
         <div className="import-choose">
-        {error && <p className="hint down" role="alert">{errorDetails(error)}</p>}
+        {shownError && <p className="hint down" role="alert">{errorDetails(shownError)}</p>}
         <button
           type="button"
           className={`import-drop${dragOver ? ' import-drop--over' : ''}`}
@@ -302,12 +310,12 @@ export function ImportView({ titleId, targetAccountId, onClose, onImported }: Im
             </label>}
             {dateField}
           </div>
-          {changes && !review?.error && changes.removed.length > 0 && <div className="import-removals">
+          {changes && changes.removed.length > 0 && <div className="import-removals">
             <ActionIcon name="warning" />
             <p><strong>{count(changes.removed.length, 'holding')} will be removed</strong>
             {!hideValues && <span>{changes.removed.slice(0, VISIBLE_REMOVALS).join(', ')}{hiddenRemovals > 0 ? ` and ${hiddenRemovals} more` : ''}</span>}</p>
           </div>}
-          {target && !review?.error && <StatementChanges before={target.positions} after={previews[0].positions} beforeDate={target.statement?.statementDate} afterDate={statementDate || null} hideValues={hideValues} summary="What changes" detail={changeSummary || undefined} />}
+          {target && updatedPositions && <StatementChanges before={target.positions} after={updatedPositions} beforeDate={target.statement?.statementDate} afterDate={statementDate || null} hideValues={hideValues} summary="What changes" detail={changeSummary || undefined} />}
         </fieldset>}
 
         {rejectedCount > 0 && <div className="import-rejected" role="alert">
@@ -325,7 +333,7 @@ export function ImportView({ titleId, targetAccountId, onClose, onImported }: Im
           </ul>
         </>}
 
-        {(!changes || review?.error) && holdings.length > 0 && <div>
+        {!changes && holdings.length > 0 && <div>
           <ul className="import-holdings" aria-label="Holdings in this import">
             {(showAll || !collapsible ? holdings : holdings.slice(0, VISIBLE_HOLDINGS)).map((position, index) => <li key={`${position.id}-${index}`}>
               <strong>{mask(position.type === 'mutual-fund' ? position.name || position.ticker : position.ticker)}</strong>
@@ -356,10 +364,10 @@ export function ImportView({ titleId, targetAccountId, onClose, onImported }: Im
           </fieldset>
         </details>}
 
-        {resultingSnapshot && !needsAccount && <p className="import-result">Portfolio after import<strong>{money(resultingSnapshot.currentValue)}</strong><span>{count(resultingSnapshot.positions.length, 'holding')}</span></p>}
+        {resultingSnapshot && !needsAccount && <p className="import-result">Portfolio after import<strong>{money(resultingSnapshot.currentValue)}</strong><span>{count(resultingSnapshot.positions.length, 'holding')}</span>{resultingSnapshot.unpricedCount > 0 && <small>{count(resultingSnapshot.unpricedCount, 'holding')} without a price not included</small>}</p>}
         <div className="import-footer">
           {!needsAccount && review?.error && <p className="hint down" role="alert">{errorDetails(review.error)}</p>}
-          {error && <p className="hint down" role="alert">{errorDetails(error)}</p>}
+          {shownError && <p className="hint down" role="alert">{errorDetails(shownError)}</p>}
           {target && !review?.error && <label className="import-confirm">
             <input type="checkbox" checked={confirmed} disabled={saving} onChange={(event) => { setConfirmed(event.target.checked); setError(null) }} />
             <span>This is my latest full statement.{changes && changes.removed.length > 0 ? ` Remove the ${count(changes.removed.length, 'holding')} not in it.` : ''}</span>

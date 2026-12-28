@@ -247,6 +247,36 @@ describe('statement import review', () => {
     expect(onImported).not.toHaveBeenCalled()
   })
 
+  it('does not report a fund matched earlier as removed when its account is updated', async () => {
+    const fund = (quantity: number): Position => normalizePosition({ id: 'fund', ticker: 'Example Fund', name: 'Example Fund', type: 'mutual-fund', currency: 'INR', quantity, buyPrice: 100, lastPrice: 120, invested: quantity * 100 })
+    state.folios = [{ ...account(), positions: [{ ...fund(10), mfScheme: { code: 123456, name: 'Example Fund Direct Growth', source: 'confirmed' } }] }]
+    state.previewFile.mockResolvedValue(preview({ positions: [fund(12)] }))
+    const { container, upload, replace } = await renderImport()
+    await upload()
+    await replace()
+    expect(container.textContent).not.toContain('will be removed')
+    expect(container.textContent).not.toContain('not in it')
+    expect(container.querySelector('.statement-changes')!.textContent).toContain('1 changed')
+  })
+
+  it('says when the total after import leaves out holdings without a price', async () => {
+    state.folios = [{ ...account(), positions: [normalizePosition({ id: 'unpriced', ticker: 'UNPRICED', name: 'Unpriced', type: 'stock', currency: 'INR', quantity: 1, buyPrice: 100, lastPrice: null, invested: 100 })] }]
+    state.previewFile.mockResolvedValue(preview())
+    const { container, upload } = await renderImport()
+    await upload()
+    expect(container.querySelector('.import-result')!.textContent).toContain('2 holdings1 holding without a price not included')
+  })
+
+  it('keeps saying which file could not be read while the review is edited', async () => {
+    state.previewFile.mockResolvedValueOnce(preview()).mockRejectedValueOnce(new Error('No holdings found.'))
+    const { container, upload, change, button } = await renderImport()
+    await upload([new File(['a'], 'a.csv'), new File(['b'], 'b.csv')])
+    await change('Statement date', '2020-10-02')
+    expect(container.textContent).toContain('b.csv: No holdings found.')
+    await act(async () => button('Back').click())
+    expect(container.textContent).not.toContain('b.csv')
+  })
+
   it('awaits one save and prevents repeated confirmation while saving', async () => {
     let finish!: (saved: boolean) => void
     state.commitImport.mockReturnValue(new Promise<boolean>((resolve) => { finish = resolve }))
