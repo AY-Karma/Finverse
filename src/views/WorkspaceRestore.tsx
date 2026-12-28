@@ -6,6 +6,7 @@ import {
   parseWorkspaceArchive, restorePreviousWorkspace, restoreWorkspaceArchive,
   type WorkspaceArchivePreview, type WorkspaceRecords,
 } from '../workspaceArchive'
+import './importQuality.css'
 
 export function WorkspaceRestore({ actionsTarget }: { actionsTarget?: HTMLElement | null }) {
   const { folios } = useStore()

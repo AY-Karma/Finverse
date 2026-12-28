@@ -146,3 +146,11 @@
   .portfolio-welcome-sources { gap: 14px; }
   .portfolio-welcome-sources ul { gap: 14px 20px; }
 }
+/* Phones held sideways: keep the import button above the tab bar. */
+@media (max-height: 480px) {
+  .portfolio-welcome-topline { padding-bottom: 8px; }
+  .portfolio-welcome-main { align-items: start; padding: 14px 0 28px; }
+  .portfolio-welcome-eyebrow, .portfolio-welcome-copy > p { display: none; }
+  .portfolio-welcome-copy h1, .portfolio-welcome--insights .portfolio-welcome-copy h1 { font-size: 34px; }
+  .portfolio-welcome-import { margin-top: 14px; }
+}
