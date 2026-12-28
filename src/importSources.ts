@@ -21,13 +21,13 @@ export const IMPORT_SOURCES: readonly ImportSource[] = [
     id: 'groww',
     name: 'Groww',
     icon: growwIcon,
-    url: 'https://groww.in/help/stocks',
+    url: 'https://groww.in/user/profile/report',
   },
   {
     id: 'indmoney',
     name: 'INDmoney',
     icon: indmoneyIcon,
-    url: 'https://www.indmoney.com/customer-service',
+    url: 'https://www.indmoney.com/features/tax-centre',
   },
   {
     id: 'angel-one',
