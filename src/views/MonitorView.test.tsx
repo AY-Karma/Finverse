@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act } from 'react'
+import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { holdingIdentity, MONITOR_STORAGE_KEY, type MonitorState } from '../monitor'
@@ -13,9 +13,9 @@ Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: 
 Object.defineProperty(HTMLDialogElement.prototype, 'close', { configurable: true, value() { this.open = false; this.dispatchEvent(new Event('close')) } })
 const state = vi.hoisted(() => ({ store: {} as ReturnType<typeof useStore>, openHolding: (_identity: string) => {} }))
 vi.mock('../useStore', () => ({ useStore: () => state.store }))
-vi.mock('./MonitorNewsPanel', () => ({ MonitorNewsPanel: ({ selectedIdentity, selectedRevision, onOpenHolding }: { selectedIdentity: string; selectedRevision: number; onOpenHolding: (identity: string) => void }) => {
+vi.mock('./MonitorNewsPanel', () => ({ MonitorNewsPanel: ({ selectedIdentity, selectedRevision, onOpenHolding, refreshControl }: { refreshControl: ReactNode; selectedIdentity: string; selectedRevision: number; onOpenHolding: (identity: string) => void }) => {
   state.openHolding = onOpenHolding
-  return <section data-news-identity={selectedIdentity} data-news-revision={selectedRevision} />
+  return <section data-news-identity={selectedIdentity} data-news-revision={selectedRevision}>{refreshControl}</section>
 } }))
 
 let root: Root
@@ -79,7 +79,7 @@ afterEach(async () => {
 })
 
 describe('single-page Monitor', () => {
-  it('shows the public economic calendar before a portfolio exists', async () => {
+  it('shows a sample calendar, not the live one, before a portfolio exists', async () => {
     state.store = { positions: [], liveQuotes: {}, settings: { ...loadSettings(), allowExternalData: true }, refreshNow: vi.fn() } as unknown as ReturnType<typeof useStore>
     container = document.createElement('div')
     document.body.append(container)
@@ -88,9 +88,12 @@ describe('single-page Monitor', () => {
     await act(async () => root.render(<MonitorView onRequestImport={importHoldings} />))
     expect(container.querySelector('[data-news-identity]')).toBeNull()
     expect(container.querySelector('.mp-monitor-own')).toBeNull()
-    const calendar = container.querySelector('#monitor-calendar')!
-    expect(calendar.querySelector('h2')?.textContent).toBe('Economic calendar')
-    expect(calendar.closest('.portfolio-welcome--monitor')).not.toBeNull()
+    expect(container.querySelector('#monitor-calendar')).toBeNull()
+    const sample = container.querySelector('.portfolio-welcome--monitor .portfolio-welcome-days')!
+    expect(sample.closest('[aria-hidden="true"]')).not.toBeNull()
+    // Nothing in it can be taken for a real date or tapped.
+    expect(sample.textContent).not.toMatch(/\d (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|20\d\d/)
+    expect(sample.querySelector('a, button')).toBeNull()
     const directImport = container.querySelector<HTMLButtonElement>('.portfolio-welcome-import button')!
     expect(directImport.textContent).toBe('Import portfolio')
     await act(async () => { directImport.click() })
@@ -146,7 +149,7 @@ describe('single-page Monitor', () => {
     expect(rows()).toEqual(['Triggered', '0.8% away', '316.7% away', 'Paused'])
     const counts = () => [...container.querySelectorAll('.mp-head-count')].map((count) => count.textContent)
     expect(counts()).toEqual(['1 triggered', '1 due'])
-    expect(container.querySelector('.mp-hero p')).toBeNull()
+    expect(container.querySelector('.mp-paused')).toBeNull()
 
     // Masked, neither the count nor the order may reveal which watch triggered.
     state.store.settings = { ...state.store.settings, hideValues: true }
@@ -177,7 +180,7 @@ describe('single-page Monitor', () => {
     await renderWatch()
     state.store.settings = { ...state.store.settings, allowExternalData: false }
     await rerender()
-    expect(container.querySelector('.mp-hero')?.textContent).toContain('Market data paused')
+    expect(container.querySelector('.mp-paused')?.textContent).toContain('Market data paused')
     expect([...container.querySelectorAll<HTMLButtonElement>('button')].find(button => button.getAttribute('aria-label') === 'Refresh prices and news')?.disabled).toBe(true)
     expect(container.querySelector<HTMLButtonElement>('button[aria-label="Add reminder"]')?.disabled).toBe(false)
     expect(container.querySelector('.mp-rule-list')?.textContent).toContain('UP')

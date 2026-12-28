@@ -257,10 +257,8 @@ export function ResearchView({ onRequestImport, onGoTo, active = true, onUrlChan
   const awaitingNav = isFund && !quote && settings.allowExternalData && Boolean(selected?.mfScheme)
 
   return <div className="research-desk">
-    <header className={showList ? 'rd-page-head' : 'sr-only'}>
-      <h1 className="page-title">Research</h1>
-      {!settings.allowExternalData && <span className="rd-page-status"><i className="rd-status-dot" />Market data paused</span>}
-    </header>
+    <h1 className="sr-only">Research</h1>
+    {showList && !settings.allowExternalData && <span className="rd-page-status"><i className="rd-status-dot" />Market data paused</span>}
     <div className="rd-workspace">
       {showList && <aside className="rd-list-panel" aria-label="Research holdings" ref={listPanelRef}>
         <div className="rd-toolbar" role="search" aria-label="Find an investment" ref={toolbarRef}>

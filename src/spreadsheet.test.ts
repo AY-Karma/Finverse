@@ -140,7 +140,7 @@ describe('holdings spreadsheet import', () => {
   it.each([
     [['Unrecognized report']],
   ])('rejects an empty file without a recognizable holdings header', (...rows) => {
-    expect(() => parseSpreadsheetWithDiagnostics(workbook([rows]))).toThrow('No recognizable holdings header found')
+    expect(() => parseSpreadsheetWithDiagnostics(workbook([rows]))).toThrow('No holdings found')
   })
 
   it('rejects financially populated rows with no symbol or ISIN while skipping blank rows and totals', () => {
@@ -409,7 +409,7 @@ describe('holdings spreadsheet import', () => {
     expect(() => parsePositions(workbook([[
       ['Symbol', 'Quantity', 'Price', 'Buy/Sell', 'Order ID'],
       ['EXAMPLE', 2, 100, 'BUY', 'ORDER-1'],
-    ]]))).toThrow('No recognizable holdings header found')
+    ]]))).toThrow('No holdings found')
   })
 
   it('stops importing holdings when a trade section follows on the same sheet', () => {

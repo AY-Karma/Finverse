@@ -18,13 +18,7 @@
 .mp-page button:disabled { cursor: default; color: var(--ink-muted); }
 .mp-page button:focus-visible, .mp-page a:focus-visible, .mp-page input:focus-visible, .mp-page select:focus-visible, .mp-page textarea:focus-visible, .mp-page summary:focus-visible { outline: 2px solid var(--mp-accent); outline-offset: 3px; }
 
-/* Page head */
-.mp-hero { margin-bottom: var(--sp-lg); }
-.mp-hero-main { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; }
-.mp-hero-main > div:first-child { flex: 1; min-width: 0; }
-.mp-hero-main p { margin-top: 8px; color: var(--ink-subtle); font-size: 14px; }
-/* Refresh matches Overview's round icon control and sits level with the page title. */
-.mp-hero-main > .mp-refresh { flex: none; align-self: flex-start; width: 40px; height: 40px; min-height: 40px; margin-top: -6px; padding: 0; }
+.mp-paused { margin-bottom: var(--sp-lg) !important; color: var(--ink-subtle); font-size: 14px; }
 
 /* Section switch: one column needs it, so it stays in view there (tucked 4px under the phone header, so no row shows
    between the two); two columns show everything at once. */
@@ -190,18 +184,7 @@
 .mp-context-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
 .mp-context-research { margin-top: 24px; }
 
-/* Before an import, the welcome layout carries the live calendar card in place of its illustration. */
-.portfolio-welcome--monitor .portfolio-welcome-main { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: start; }
-.portfolio-welcome--monitor .portfolio-welcome-copy { padding-top: clamp(0px, 4vw, 56px); }
-.mp-page .portfolio-welcome-copy > p { margin: 24px auto 0; }
-.mp-welcome-calendar { min-width: 0; }
-@media (max-width: 900px) {
-  .portfolio-welcome--monitor .portfolio-welcome-main { grid-template-columns: minmax(0, 1fr); gap: 36px; }
-  .portfolio-welcome--monitor .portfolio-welcome-copy { padding-top: 0; }
-}
-
 @media (max-width: 768px) {
-  .mp-hero { margin-bottom: 4px; }
   /* Edge to edge like the sections below it (design.css), so rows never show beside it. */
   .mp-section-links { margin-inline: calc(-1 * var(--page-gutter)); padding-inline: var(--page-gutter); }
   /* Spare width is shared, so every label has the same room around it whatever its length. */

@@ -32,6 +32,33 @@ beforeEach(() => {
 })
 
 describe('holdings management', () => {
+  it('shows every imported file on phones without expanding and keeps details private when hidden', async () => {
+    state.folios = [folio, { ...folio, id: 'funds', name: 'funds.xlsx', positions: [position, { ...position, id: 'fund' }] }]
+    state.positions = state.folios.flatMap((item) => item.positions)
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    const container = document.createElement('div')
+    const root = createRoot(container)
+    const render = () => act(async () => root.render(<ManageHoldings onRequestImport={vi.fn()} reviewOpen={false} onReviewListings={vi.fn()} />))
+    try {
+      await render()
+      expect([...container.querySelectorAll('.manage-tiles button')].map((button) => button.textContent)).toEqual(['Import', 'Export', 'Back up', 'Restore', 'Undo'])
+      expect(container.querySelector('.portfolio-facts-total')?.textContent).toBe('3 holdings from 2 files')
+      const files = [...container.querySelectorAll<HTMLDetailsElement>('.import-file')]
+      expect(files.map((file) => file.open)).toEqual([false, false])
+      expect(files.map((file) => file.querySelector('.import-file-name')?.textContent)).toEqual(['holdings.xlsx', 'funds.xlsx'])
+      expect(files.map((file) => file.querySelector('.import-file-count')?.textContent)).toEqual(['1 holding', '2 holdings'])
+      expect(files[1].querySelector('.folio-review-actions')?.textContent).toContain('Update')
+      state.settings.hideValues = true
+      await act(async () => root.render(<ManageHoldings key="hidden" onRequestImport={vi.fn()} reviewOpen={false} onReviewListings={vi.fn()} />))
+      expect(container.querySelector('.portfolio-facts-total')).toBeNull()
+      expect(container.querySelector('.import-files')?.textContent).not.toMatch(/funds\.xlsx|holding/)
+      expect(container.querySelector('.portfolio-fact-value')).toBeNull()
+    } finally {
+      await act(async () => root.unmount())
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('groups sources in one portfolio and keeps targeted update and delete together', async () => {
     state.folios = [folio, { ...folio, id: 'funds', name: 'funds.xlsx', positions: [{ ...position, id: 'fund', type: 'mutual-fund' }] }]
     state.positions = state.folios.flatMap((item) => item.positions)

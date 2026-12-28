@@ -145,7 +145,7 @@ describe('workspace settings', () => {
     container.querySelector('#instrument-review')!.append(confirm)
     await act(async () => confirm.click())
     expect(container.querySelector('#instrument-review')).not.toBeNull()
-    await act(async () => container.querySelector<HTMLElement>('.page-title')!.click())
+    await act(async () => container.querySelector<HTMLElement>('h1')!.click())
     expect(container.querySelector('#instrument-review')).toBeNull()
   })
 

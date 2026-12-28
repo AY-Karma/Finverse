@@ -51,12 +51,8 @@ export function SettingsView({ onRequestImport }: { onRequestImport: (accountId?
 
   return (
     <div className="settings-layout">
-      <div className="page-head settings-page-head">
-        <div>
-          <h1 className="page-title">Settings</h1>
-        </div>
-        {!settingsSaved && <span className="settings-save-status" role="alert">Preferences not saved</span>}
-      </div>
+      <h1 className="sr-only">Settings</h1>
+      {!settingsSaved && <span className="settings-save-status" role="alert">Preferences not saved</span>}
 
       <div className="settings-page">
         <ManageHoldings onRequestImport={onRequestImport} reviewOpen={showListingReview} onReviewListings={showListingReview ? closeListingReview : () => setReviewOpen(true)} />

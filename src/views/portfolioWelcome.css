@@ -1,21 +1,13 @@
 .portfolio-welcome {
+  position: relative;
   --welcome-accent: var(--primary-hover);
   width: min(1120px, 100%);
   margin: 0 auto;
   padding: 12px 0 0;
 }
 [data-mode='light'] .portfolio-welcome { --welcome-accent: var(--primary); }
-.portfolio-welcome-topline {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid var(--hairline-strong);
-  color: var(--ink-muted);
-  font-size: 13px;
-}
+/* Out of the flow, so the message sits at the same height on every screen. */
+.portfolio-welcome-actions { position: absolute; z-index: 3; top: 0; right: 0; display: flex; align-items: center; gap: 8px; }
 .portfolio-welcome-main {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
@@ -131,18 +123,69 @@
 .portfolio-welcome-sources li { display: flex; align-items: center; gap: 7px; color: var(--ink-muted); font-size: 12px; }
 .portfolio-welcome-sources img { object-fit: contain; border-radius: 4px; }
 
+/* Monitor: a sample of its calendar. */
+.portfolio-welcome-days { margin: 14px 0 18px; font-size: 13px; line-height: 1.4; text-align: left; }
+.portfolio-welcome-days > div { padding: 12px 0; border-top: 1px solid var(--hairline); }
+.portfolio-welcome-days strong { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-weight: 600; }
+.portfolio-welcome-days .action-icon { width: 14px; height: 14px; color: var(--ink-subtle); }
+.portfolio-welcome-days span { display: grid; grid-template-columns: 68px 28px minmax(0, 1fr); align-items: baseline; gap: 10px; padding: 5px 0; color: var(--ink-muted); }
+.portfolio-welcome-days i { color: var(--ink-subtle); font-size: 12px; font-style: normal; font-variant-numeric: tabular-nums; }
+
 @media (max-width: 1100px) {
   .portfolio-welcome-main { gap: 28px; }
   .portfolio-welcome-copy h1 { font-size: clamp(40px, 5vw, 60px); }
   .portfolio-welcome-art { padding-inline: 16px; }
 }
 @media (max-width: 640px) {
-  .portfolio-welcome { padding-top: 4px; }
-  .portfolio-welcome-main { grid-template-columns: minmax(0, 1fr); gap: 36px; padding: 36px 0; }
-  .portfolio-welcome-copy h1 { font-size: clamp(44px, 10vw, 60px); }
-  .portfolio-welcome-copy > p { max-width: 400px; }
-  .portfolio-welcome-art { width: min(360px, calc(100% - 10px)); justify-self: center; }
-  .portfolio-welcome-orbit-center { font-size: 14px; }
-  .portfolio-welcome-sources { gap: 14px; }
-  .portfolio-welcome-sources ul { gap: 14px 20px; }
+  /* One screen: message, picture, then the import button pinned above the tab bar. */
+  .portfolio-welcome {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - var(--shell-head-h) - var(--tabbar-h) - var(--sp-xl) - 14px);
+    padding-top: 4px;
+  }
+  .portfolio-welcome-main, .portfolio-welcome-copy { display: contents; }
+  .portfolio-welcome .portfolio-welcome-copy > h1 { margin-top: 44px; font-size: clamp(36px, 10.5vw, 48px); text-align: center; }
+  .portfolio-welcome .portfolio-welcome-copy > p { max-width: 340px; margin-top: 14px; line-height: 1.6; }
+  .portfolio-welcome-eyebrow, .portfolio-welcome-formats, .portfolio-welcome-sources { display: none; }
+  .portfolio-welcome-privacy { margin-top: 12px; }
+  .portfolio-welcome-art { flex: 1 1 0; display: grid; place-items: center; width: 100%; min-height: 0; padding: 16px 0; border: 0; background: none; }
+  .portfolio-welcome-art::before, .portfolio-welcome-art-head, .portfolio-welcome-art-legend, .portfolio-welcome-art-foot { display: none; }
+  .portfolio-welcome-orbit { width: min(300px, 100%); }
+  .portfolio-welcome-orbit-center { font-size: 13px; }
+  .portfolio-welcome-import { position: sticky; bottom: var(--tabbar-h); z-index: 2; order: 1; margin: auto calc(-1 * var(--page-gutter, 16px)) 0; padding: 12px var(--page-gutter, 16px); background: var(--canvas); }
+  .portfolio-welcome-import > .btn--import { width: 100%; min-height: 50px; font-size: 16px; }
+  /* The sample fades out where the room ends, so the page never scrolls. */
+  .portfolio-welcome--monitor .portfolio-welcome-art { display: block; padding: 20px 0 0; overflow: hidden; mask-image: linear-gradient(#000 calc(100% - 56px), transparent); }
+  .portfolio-welcome-days { margin: 0; padding: 4px 16px; border: 1px solid var(--hairline-strong); border-radius: var(--r-lg); }
+  .portfolio-welcome-days > div:first-child { border-top: 0; }
+}
+/* Not enough room for the picture: the message centres in the room above the button. */
+@media (max-width: 640px) and (max-height: 720px) {
+  .portfolio-welcome-art { flex: none; visibility: hidden; height: 0; padding: 0; overflow: hidden; }
+  .portfolio-welcome { padding-top: 20px; }
+  .portfolio-welcome .portfolio-welcome-copy > h1 { margin-top: auto; }
+}
+/* The calendar sample still reads when cut short; a chart does not. */
+@media (max-width: 640px) and (min-height: 620px) {
+  .portfolio-welcome--monitor .portfolio-welcome-art { flex: 1 1 0; visibility: visible; height: auto; }
+  .portfolio-welcome--monitor { padding-top: 4px; }
+  .portfolio-welcome.portfolio-welcome--monitor .portfolio-welcome-copy > h1 { margin-top: 44px; }
+}
+/* Short laptop screens: drop the broker row and tighten up, so the page never scrolls. */
+@media (min-width: 641px) and (max-height: 860px) {
+  .portfolio-welcome-main { padding: 28px 0 20px; }
+  .portfolio-welcome-sources { display: none; }
+}
+@media (min-width: 641px) and (max-height: 640px) {
+  .portfolio-welcome-main { padding: 12px 0 0; }
+  .portfolio-welcome-copy h1, .portfolio-welcome--insights .portfolio-welcome-copy h1 { font-size: 48px; }
+}
+/* Phones held sideways: keep the import button above the tab bar. */
+@media (max-height: 480px) {
+  .portfolio-welcome-main { grid-template-columns: minmax(0, 1fr); align-items: start; padding: 14px 0 0; }
+  .portfolio-welcome-eyebrow, .portfolio-welcome-copy > p { display: none; }
+  .portfolio-welcome-copy h1, .portfolio-welcome--insights .portfolio-welcome-copy h1 { font-size: 34px; }
+  .portfolio-welcome-import { margin-top: 14px; }
+  .portfolio-welcome-art { display: none; }
 }

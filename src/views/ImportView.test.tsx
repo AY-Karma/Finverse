@@ -29,6 +29,7 @@ const preview = (overrides: Partial<ImportPreview> = {}): ImportPreview => ({
   id: 'preview', fileName: 'holdings.csv', positions: [holding(8, 130)],
   duplicateCount: 0, unmatchedCount: 0, rejectedCount: 0, issues: [], createdAt: Date.now(), ...overrides,
 })
+const CONFIRMATION = 'This is my latest full statement'
 const roots: Root[] = []
 
 beforeEach(() => {
@@ -48,7 +49,7 @@ async function renderImport(onImported?: () => void, targetAccountId?: string) {
   const container = document.createElement('div')
   const root = createRoot(container)
   roots.push(root)
-  await act(async () => root.render(<ImportView compact onImported={onImported} targetAccountId={targetAccountId} />))
+  await act(async () => root.render(<ImportView onImported={onImported} targetAccountId={targetAccountId} />))
   const button = (label: string) => [...container.querySelectorAll('button')].find((item) => item.textContent === label)!
   const field = (label: string) => [...container.querySelectorAll('label')].find((item) => item.textContent?.startsWith(label))!.querySelector('input,select') as HTMLInputElement | HTMLSelectElement
   async function change(label: string, value: string) {
@@ -65,22 +66,64 @@ async function renderImport(onImported?: () => void, targetAccountId?: string) {
     await act(async () => input.dispatchEvent(new Event('change', { bubbles: true })))
   }
   async function replace(date = '2020-10-02') {
-    await change('Import operation', 'replace')
-    await change('Target account', 'account-one')
+    await act(async () => button('Update existing').click())
     if (date) await change('Statement date', date)
-    await act(async () => field('This is a complete account statement').click())
+    await act(async () => field(CONFIRMATION).click())
   }
   return { container, root, button, field, change, upload, replace }
 }
 
 describe('statement import review', () => {
 
-  it('preserves complete large monetary totals in the original summary tiles', async () => {
+  it('replaces the file picker with the review and goes back to it', async () => {
+    state.previewFile.mockResolvedValue(preview())
+    const view = await renderImport()
+    expect(view.button('Zerodha')).toBeUndefined()
+    expect(view.container.querySelector('.import-brokers')).not.toBeNull()
+    expect(view.container.querySelector('.import-review')).toBeNull()
+    await view.upload()
+    expect(view.container.querySelector('.import-drop')).toBeNull()
+    expect(view.container.querySelector('.import-brokers')).toBeNull()
+    // A first import has no other account to choose from.
+    expect(view.button('Update existing')).toBeUndefined()
+    await act(async () => view.button('Back').click())
+    expect(view.container.querySelector('.import-drop')).not.toBeNull()
+  })
+
+  it('keeps every required step beside the pinned save button', async () => {
+    state.folios = [account()]
+    state.previewFile.mockResolvedValue(preview())
+    const view = await renderImport()
+    await view.upload()
+    const footer = view.container.querySelector('.import-footer')!
+    expect(footer.contains(view.button('Add 1 holding'))).toBe(true)
+    await act(async () => view.button('Update existing').click())
+    expect(footer.contains(view.field(CONFIRMATION))).toBe(true)
+    expect(footer.contains(view.button('Update account'))).toBe(true)
+  })
+
+  it('opens an account update ready for that account and accepts one file only', async () => {
+    state.folios = [account(), { ...account(), id: 'account-two', name: 'Second' }]
+    state.previewFile.mockResolvedValue(preview())
+    const view = await renderImport(undefined, 'account-two')
+    expect(view.container.querySelector('h2')?.textContent).toBe('Update Second')
+    await view.upload([new File(['a'], 'a.csv'), new File(['b'], 'b.csv')])
+    expect(state.previewFile).not.toHaveBeenCalled()
+    expect(view.container.querySelector('[role="alert"]')?.textContent).toContain('Choose one file')
+    await view.upload()
+    // The account is already known, so it is not asked for again.
+    expect(view.button('New account')).toBeUndefined()
+    expect(view.container.querySelector('select')).toBeNull()
+    expect(view.button('Update account').disabled).toBe(true)
+  })
+
+  it('shows complete large monetary totals', async () => {
     state.previewFile.mockResolvedValue(preview({ positions: [{ ...holding(), quantity: 10000, invested: 3129186, lastPrice: 350.3403 }] }))
     const view = await renderImport()
     await view.upload()
-    const totals = view.container.querySelector('.import-quality[aria-label="Resulting portfolio totals"]')!
-    expect([...totals.querySelectorAll('strong')].map((value) => value.textContent)).toEqual(['1', '₹31,29,186', '₹35,03,403'])
+    const summary = view.container.querySelector('.import-summary')!.textContent
+    expect(summary).toContain('₹35,03,403')
+    expect(summary).toContain('1 holding · ₹31,29,186 invested')
     expect(state.commitImport).not.toHaveBeenCalled()
   })
 
@@ -90,21 +133,21 @@ describe('statement import review', () => {
     state.previewFile.mockResolvedValue(parsed)
     const view = await renderImport()
     await view.upload()
-    await view.change('Account alias', 'Private account alias')
+    await view.change('Account name', 'Private account alias')
     expect(view.container.textContent).toContain('HDFCBANK')
     state.settings.hideValues = true
     await act(async () => view.root.render(<ImportView />))
     for (const secret of ['HDFCBANK', 'holdings.csv', 'Main account', 'Private account alias']) {
       expect(view.container.innerHTML).not.toContain(secret)
     }
-    expect(view.field('Account alias').value).toBe('')
-    expect(view.field('Account alias').disabled).toBe(true)
+    expect(view.field('Account name').value).toBe('')
+    expect(view.field('Account name').disabled).toBe(true)
     state.settings.hideValues = false
     await act(async () => view.root.render(<ImportView />))
-    expect(view.field('Account alias').value).toBe('Private account alias')
+    expect(view.field('Account name').value).toBe('Private account alias')
     state.settings.hideValues = true
     await act(async () => view.root.render(<ImportView />))
-    await act(async () => view.button('Add to portfolio').click())
+    await act(async () => view.button('Add 1 holding').click())
     expect(state.commitImport).toHaveBeenCalledExactlyOnceWith(parsed, expect.objectContaining({ accountAlias: 'Private account alias' }))
   })
 
@@ -118,7 +161,7 @@ describe('statement import review', () => {
     await view.upload()
     await view.replace()
     state.settings.hideValues = true
-    await act(async () => view.root.render(<ImportView compact />))
+    await act(async () => view.root.render(<ImportView />))
     for (const secret of ['HDFCBANK', 'SOLD', 'holdings.csv', 'Main account']) {
       expect(view.container.innerHTML).not.toContain(secret)
     }
@@ -135,7 +178,7 @@ describe('statement import review', () => {
     expect(view.container.innerHTML).not.toContain('holdings.csv')
     expect(view.container.querySelector('[role="alert"]')?.textContent).toContain('Import needs attention')
     state.settings.hideValues = false
-    await act(async () => view.root.render(<ImportView compact />))
+    await act(async () => view.root.render(<ImportView />))
     expect(view.container.querySelector('[role="alert"]')?.textContent).toContain('holdings.csv: HDFCBANK cost is invalid')
   })
 
@@ -145,15 +188,15 @@ describe('statement import review', () => {
     state.previewFile.mockResolvedValue(parsed)
     const view = await renderImport()
     await view.upload()
-    expect(view.container.textContent).toContain('1 row rejected')
+    expect(view.container.textContent).toContain('1 row could not be read')
     expect(view.container.textContent).toContain('Sheet1, row 3, Cost: Enter a numeric cost.')
     expect(state.commitImport).not.toHaveBeenCalled()
-    await view.change('Import operation', 'replace')
-    await view.change('Target account', 'account-one')
+    await act(async () => view.button('Update existing').click())
     expect(view.button('Update account').disabled).toBe(true)
-    expect(view.field('This is a complete account statement').disabled).toBe(true)
-    await view.change('Import operation', 'add')
-    await act(async () => view.button('Add accepted holdings').click())
+    expect(view.container.textContent).not.toContain(CONFIRMATION)
+    expect(view.container.querySelector('.import-footer [role="alert"]')?.textContent).toContain('no rejected rows')
+    await act(async () => view.button('New account').click())
+    await act(async () => view.button('Add 1 holding').click())
     expect(state.commitImport).toHaveBeenCalledExactlyOnceWith(parsed, expect.objectContaining({ operation: 'add', complete: false, statementDate: null }))
   })
 
@@ -167,22 +210,28 @@ describe('statement import review', () => {
     const onImported = vi.fn()
     const view = await renderImport(onImported)
     await view.upload()
-    await view.change('Import operation', 'replace')
-    await view.change('Target account', 'account-one')
-    expect(view.button('Update account').disabled).toBe(true)
+    await act(async () => view.button('Update existing').click())
     await view.change('Statement date', '2020-10-02')
-    await act(async () => view.field('This is a complete account statement').click())
-    expect(view.container.textContent).toContain('Target account: Main account')
+    expect(view.field('Account').value).toBe('account-one')
+    // Changes are visible before they are confirmed.
+    expect(view.button('Update account').disabled).toBe(true)
     expect(view.container.textContent).toContain('Quantity 10 → 8')
     expect(view.container.textContent).toContain('Removed · SOLD')
-    expect(view.container.querySelector('[aria-label="Account holding changes"]')?.textContent).toBe('0holdings added1holdings removed1holdings changed')
-    expect(view.container.querySelector('[aria-label="Resulting portfolio totals"]')?.textContent).toContain('₹800')
-    expect(view.container.querySelector('[aria-label="Resulting portfolio totals"]')?.textContent).toContain('₹1,040')
+    expect(view.container.querySelector('.import-removals')?.textContent).toBe('1 holding will be removedSOLD')
+    expect(view.container.querySelector('.import-footer')?.textContent).toContain('Remove the 1 holding not in it.')
+    expect(view.container.querySelector('.statement-change-copy')?.textContent).toBe('What changes1 removed · 1 changed')
+    expect(view.container.querySelector('.import-summary')?.textContent).toContain('holdings.csv')
+    expect(view.container.querySelector('.import-summary')?.textContent).toContain('₹800')
+    expect(view.container.querySelector('.import-result')?.textContent).toBe('Portfolio after import₹1,0401 holding')
+    await act(async () => view.field(CONFIRMATION).click())
     expect(state.folios[0].positions[0].quantity).toBe(10)
     await act(async () => view.button('Update account').click())
     expect(state.commitImport).toHaveBeenCalledExactlyOnceWith(parsed, expect.objectContaining({ operation: 'replace', accountId: 'account-one', statementDate: '2020-10-02', complete: true, expectedStatementId: 'statement-one' }))
     expect(onImported).toHaveBeenCalledOnce()
-    expect(view.container.querySelector('.import-preview')).toBeNull()
+    await vi.waitFor(async () => {
+      await act(async () => {})
+      expect(view.container.querySelector('.import-review')).toBeNull()
+    })
   })
 
   it.each(['false', 'throw'])('retains the review and callback when persistence returns %s', async (failure) => {
@@ -192,10 +241,40 @@ describe('statement import review', () => {
     const onImported = vi.fn()
     const view = await renderImport(onImported)
     await view.upload()
-    await act(async () => view.button('Add to portfolio').click())
-    expect(view.container.querySelector('.import-preview')).not.toBeNull()
+    await act(async () => view.button('Add 1 holding').click())
+    expect(view.container.querySelector('.import-review')).not.toBeNull()
     expect(view.container.querySelector('[role="alert"]')?.textContent).toContain(failure === 'false' ? 'could not be saved' : 'storage is full')
     expect(onImported).not.toHaveBeenCalled()
+  })
+
+  it('does not report a fund matched earlier as removed when its account is updated', async () => {
+    const fund = (quantity: number): Position => normalizePosition({ id: 'fund', ticker: 'Example Fund', name: 'Example Fund', type: 'mutual-fund', currency: 'INR', quantity, buyPrice: 100, lastPrice: 120, invested: quantity * 100 })
+    state.folios = [{ ...account(), positions: [{ ...fund(10), mfScheme: { code: 123456, name: 'Example Fund Direct Growth', source: 'confirmed' } }] }]
+    state.previewFile.mockResolvedValue(preview({ positions: [fund(12)] }))
+    const { container, upload, replace } = await renderImport()
+    await upload()
+    await replace()
+    expect(container.textContent).not.toContain('will be removed')
+    expect(container.textContent).not.toContain('not in it')
+    expect(container.querySelector('.statement-changes')!.textContent).toContain('1 changed')
+  })
+
+  it('says when the total after import leaves out holdings without a price', async () => {
+    state.folios = [{ ...account(), positions: [normalizePosition({ id: 'unpriced', ticker: 'UNPRICED', name: 'Unpriced', type: 'stock', currency: 'INR', quantity: 1, buyPrice: 100, lastPrice: null, invested: 100 })] }]
+    state.previewFile.mockResolvedValue(preview())
+    const { container, upload } = await renderImport()
+    await upload()
+    expect(container.querySelector('.import-result')!.textContent).toContain('2 holdings1 holding without a price not included')
+  })
+
+  it('keeps saying which file could not be read while the review is edited', async () => {
+    state.previewFile.mockResolvedValueOnce(preview()).mockRejectedValueOnce(new Error('No holdings found.'))
+    const { container, upload, change, button } = await renderImport()
+    await upload([new File(['a'], 'a.csv'), new File(['b'], 'b.csv')])
+    await change('Statement date', '2020-10-02')
+    expect(container.textContent).toContain('b.csv: No holdings found.')
+    await act(async () => button('Back').click())
+    expect(container.textContent).not.toContain('b.csv')
   })
 
   it('awaits one save and prevents repeated confirmation while saving', async () => {
@@ -205,10 +284,10 @@ describe('statement import review', () => {
     const onImported = vi.fn()
     const view = await renderImport(onImported)
     await view.upload()
-    const confirm = view.button('Add to portfolio')
+    const confirm = view.button('Add 1 holding')
     await act(async () => { confirm.click(); confirm.click() })
     expect(state.commitImport).toHaveBeenCalledOnce()
-    expect(view.button('Saving import…').disabled).toBe(true)
+    expect(view.button('Saving…').disabled).toBe(true)
     expect(onImported).not.toHaveBeenCalled()
     await act(async () => finish(true))
     expect(onImported).toHaveBeenCalledOnce()
@@ -219,9 +298,9 @@ describe('statement import review', () => {
     state.previewFile.mockResolvedValue(preview())
     const view = await renderImport()
     await view.upload()
-    await view.replace('')
+    await act(async () => view.button('Update existing').click())
     expect(view.button('Update account').disabled).toBe(true)
-    await act(async () => view.field('I have verified this is the latest statement').click())
+    await act(async () => view.field(CONFIRMATION).click())
     expect(view.button('Update account').disabled).toBe(false)
     await view.change('Statement date', '2020-09-30')
     expect(view.button('Update account').disabled).toBe(true)
@@ -229,30 +308,29 @@ describe('statement import review', () => {
     await view.change('Statement date', '2020-10-02')
     expect(view.button('Update account').disabled).toBe(false)
     state.folios = [{ ...account(), statement: { ...account().statement!, id: 'changed-statement' } }]
-    await act(async () => view.root.render(<ImportView compact />))
+    await act(async () => view.root.render(<ImportView />))
     expect(view.button('Update account').disabled).toBe(true)
     expect(view.container.textContent).toContain('changed after the preview')
     expect(state.commitImport).not.toHaveBeenCalled()
   })
 
-  it('saves multiple new accounts as one batch and refuses a multiple-file replacement', async () => {
-    const parsed = [preview({ id: 'one', fileName: 'one.csv' }), preview({ id: 'two', fileName: 'two.csv' })]
+  it('saves multiple new accounts as one batch and offers no multiple-file replacement', async () => {
+    const parsed = [preview({ id: 'one', fileName: 'one.csv', positions: [holding(8, 130), { ...holding(2, 130), id: 'repeat' }] }), preview({ id: 'two', fileName: 'two.csv' })]
     state.folios = [account()]
     state.previewFile.mockResolvedValueOnce(parsed[0]).mockResolvedValueOnce(parsed[1])
     const view = await renderImport()
     await view.upload([new File(['Ticker'], 'one.csv'), new File(['Ticker'], 'two.csv')])
-    expect(view.container.textContent).toContain('This date applies to every selected file')
-    await view.change('Import operation', 'replace')
-    expect(view.button('Update account').disabled).toBe(true)
-    expect(view.container.textContent).toContain('Choose one complete statement')
-    await view.change('Import operation', 'add')
+    expect(view.container.textContent).toContain('This date applies to every file')
+    expect(view.button('Update existing')).toBeUndefined()
+    // Repeated rows in a file count once.
+    expect(view.container.querySelector('[aria-label="Accounts to add"]')?.textContent).toBe('one.csv1 holdingtwo.csv1 holding')
     await view.change('Statement date', '2020-10-02')
     await act(async () => view.button('Add 2 accounts').click())
     expect(state.commitImports).toHaveBeenCalledExactlyOnceWith(parsed, expect.objectContaining({ operation: 'add', statementDate: '2020-10-02', accountAlias: undefined }))
     expect(state.commitImport).not.toHaveBeenCalled()
   })
 
-  it('masks financial values, preserves inferred metadata, and cancels without saving', async () => {
+  it('masks financial values and cancels without saving', async () => {
     state.folios = [account()]
     state.settings.hideValues = true
     state.liveQuotes = { [holding().instrumentKey!]: { price: 9999, at: Date.now(), source: 'yahoo' } }
@@ -260,14 +338,13 @@ describe('statement import review', () => {
     const view = await renderImport()
     await view.upload()
     await view.replace()
-    expect(view.container.textContent).toContain('exchange inferred')
     expect(view.container.textContent).toContain(PRIVATE_VALUE_MASK)
     expect(view.container.textContent).not.toContain('Quantity 10')
     expect(view.container.textContent).not.toContain('₹1,040')
     expect(view.container.textContent).not.toContain('Market data paused')
     expect(view.container.textContent).not.toContain('Imported prices cannot be dated reliably')
-    await act(async () => view.button('Cancel').click())
-    expect(view.container.querySelector('.import-preview')).toBeNull()
+    await act(async () => view.button('Back').click())
+    expect(view.container.querySelector('.import-review')).toBeNull()
     expect(state.commitImport).not.toHaveBeenCalled()
     expect(state.commitImports).not.toHaveBeenCalled()
     expect(state.folios[0].positions[0].quantity).toBe(10)

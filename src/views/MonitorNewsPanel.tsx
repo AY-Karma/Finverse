@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { dedupeItems, eligibleHoldings, loadMarketFeed, NEWS_REFRESH_MS, type LoadedMarketFeed, type NewsItem, type NewsRegion } from '../marketNews'
 import { groupNewsItems, MAX_NEWS_FOLLOWS, rememberArticles, updateArticleReading, type ArticleReading, type MonitorReadingState, type NewsGroup } from '../monitorReading'
 import { classifyHeadline, type HeadlineTone } from '../headlineTone'
@@ -17,6 +17,7 @@ const updatedTime = dateFormatter({ hour: 'numeric', minute: '2-digit' })
 type ReadingPatch = Partial<Pick<ArticleReading, 'openedAt' | 'savedAt' | 'dismissedAt'>>
 
 type MonitorNewsPanelProps = {
+  refreshControl?: ReactNode
   initialQuery?: string; selectedIdentity?: string; selectedRevision?: number
   /** Raised by the page's own refresh button to reload headlines with prices. */
   refreshRevision?: number
@@ -42,7 +43,7 @@ export function MonitorNewsPanel(props: MonitorNewsPanelProps) {
   return <MonitorNewsContent key={settings.hideValues ? 'masked' : 'visible'} {...props} />
 }
 
-function MonitorNewsContent({ initialQuery = '', selectedIdentity, selectedRevision, refreshRevision = 0, reading, onReadingChange, onOpenHolding, readOnly = false }: MonitorNewsPanelProps) {
+function MonitorNewsContent({ initialQuery = '', selectedIdentity, selectedRevision, refreshRevision = 0, reading, onReadingChange, onOpenHolding, readOnly = false, refreshControl }: MonitorNewsPanelProps) {
   const { positions, settings } = useStore()
   const holdingsKey = useMemo(() => positions.map((position) => `${position.id}:${position.ticker}:${position.name}:${position.type}:${position.providerSymbol ?? ''}:${position.exchange ?? ''}:${position.currency ?? ''}:${position.instrumentKey ?? ''}:${position.isin ?? ''}`).sort().join('|'), [positions])
   const monitorPositions = useMemo(() => positions, [holdingsKey])
@@ -282,6 +283,7 @@ function MonitorNewsContent({ initialQuery = '', selectedIdentity, selectedRevis
           <button ref={searchToggleRef} className="mn-icon-button" type="button" aria-label="Search market news" title={showTools ? 'Close search' : 'Search market news'} aria-expanded={showTools} aria-controls="monitor-news-tools" onClick={() => setShowTools((value) => !value)}>{showTools ? <CloseIcon /> : <SearchIcon />}</button>
         </div>
       </div>}
+      {refreshControl}
     </header>
     <div className="mn-feed-scroll" ref={scrollRef} role="region" aria-label="Market news feed" tabIndex={0}>
     {saveError && <p className="mn-issues" role="alert">{saveError}</p>}

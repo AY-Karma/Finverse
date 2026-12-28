@@ -12,6 +12,7 @@ interface StatementChangesProps {
   afterDate?: string | null
   hideValues: boolean
   summary?: string
+  detail?: string
   folio?: Pick<Folio, 'id' | 'importedAt'>
 }
 
@@ -25,7 +26,7 @@ function dismissedRevision(folio: StatementChangesProps['folio']): string | null
   catch { return null }
 }
 
-export function StatementChanges({ before, after, beforeDate, afterDate, hideValues, summary = 'Changes since last import', folio }: StatementChangesProps) {
+export function StatementChanges({ before, after, beforeDate, afterDate, hideValues, summary = 'Changes since last import', detail, folio }: StatementChangesProps) {
   const comparison = useMemo(() => compareStatements(before, after), [before, after])
   const revision = folio ? `${folio.id}:${folio.importedAt}` : 'preview'
   const [dismissed, setDismissed] = useState(() => dismissedRevision(folio))
@@ -49,7 +50,7 @@ export function StatementChanges({ before, after, beforeDate, afterDate, hideVal
   }}>
     <summary>
       <ActionIcon name="activity" />
-      <span className="statement-change-copy"><strong>{summary}</strong><span>{hideValues ? 'Import details hidden' : comparison.changes.length ? `${comparison.changes.length} holding${comparison.changes.length === 1 ? '' : 's'} changed` : 'No holding changes'}</span></span>
+      <span className="statement-change-copy"><strong>{summary}</strong><span>{hideValues ? 'Import details hidden' : comparison.changes.length ? detail ?? `${comparison.changes.length} holding${comparison.changes.length === 1 ? '' : 's'} changed` : 'No holding changes'}</span></span>
       <span className="statement-change-action">{open ? 'Hide changes' : 'View changes'}</span>
       <svg className="statement-change-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m6 8 4 4 4-4" /></svg>
     </summary>

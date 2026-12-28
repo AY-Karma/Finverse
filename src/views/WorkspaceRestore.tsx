@@ -6,13 +6,15 @@ import {
   parseWorkspaceArchive, restorePreviousWorkspace, restoreWorkspaceArchive,
   type WorkspaceArchivePreview, type WorkspaceRecords,
 } from '../workspaceArchive'
+import { ActionIcon } from './ActionIcon'
+import './importQuality.css'
 
-export function WorkspaceRestore({ actionsTarget }: { actionsTarget?: HTMLElement | null }) {
+export function WorkspaceRestore({ actionsTarget, tile }: { actionsTarget?: HTMLElement | null; tile?: boolean }) {
   const { folios } = useStore()
-  return <WorkspaceRestorePanel accountCount={folios.length} actionsTarget={actionsTarget} />
+  return <WorkspaceRestorePanel accountCount={folios.length} actionsTarget={actionsTarget} tile={tile} />
 }
 
-export function WorkspaceRestorePanel({ accountCount, actionsTarget }: { accountCount: number | null; actionsTarget?: HTMLElement | null }) {
+export function WorkspaceRestorePanel({ accountCount, actionsTarget, tile = false }: { accountCount: number | null; actionsTarget?: HTMLElement | null; tile?: boolean }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [preview, setPreview] = useState<WorkspaceArchivePreview | null>(null)
   const [expected, setExpected] = useState<WorkspaceRecords | null>(null)
@@ -62,7 +64,7 @@ export function WorkspaceRestorePanel({ accountCount, actionsTarget }: { account
   }
 
   const actions = <div className="import-actions">
-      <button type="button" className="btn btn--secondary btn--small" disabled={reading} onClick={() => inputRef.current?.click()}>{reading ? 'Reading backup…' : 'Restore backup'}</button>
+      <button type="button" className={tile ? 'manage-tile' : 'btn btn--secondary btn--small'} title={tile ? 'Replace this workspace with a backup file. You review it first.' : undefined} disabled={reading} onClick={() => inputRef.current?.click()}>{tile ? <><ActionIcon name="restore" />{reading ? 'Reading…' : 'Restore'}</> : reading ? 'Reading backup…' : 'Restore backup'}</button>
       {recoveryAvailable && <button type="button" className="btn btn--ghost btn--small" onClick={() => { setUndoArmed(true); setPreview(null); setError('') }}>Undo last restore</button>}
     </div>
 

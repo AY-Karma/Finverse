@@ -762,7 +762,7 @@ export function parseSpreadsheetWithDiagnostics(file: ArrayBuffer): SpreadsheetP
   if (hasHoldingsHeader) return result
 
   throw new Error(
-    'No recognizable holdings header found. Use Ticker or Symbol with Quantity and Buy Price for equities, or Scheme Name with Units and Invested Value for mutual funds.',
+    "No holdings found. Use your broker's holdings export, or a sheet with symbol, quantity and buy price. Funds need scheme name, units and invested value.",
   )
 }
 

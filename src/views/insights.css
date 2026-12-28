@@ -133,8 +133,6 @@
   .insights-summary-even .insights-summary-reading > strong,
   .insights-summary-invested .insights-summary-reading > strong,
   .insights-summary-pnl .insights-summary-reading > strong { font-weight: 500; }
-  .insights-heading { gap: 8px; margin-bottom: 20px; padding-bottom: 0; }
-  .insights-heading .page-sub { max-width: none; }
 }
 @media (min-width: 769px) and (max-width: 900px) {
 }

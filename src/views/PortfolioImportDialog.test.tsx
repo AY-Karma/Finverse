@@ -70,7 +70,7 @@ describe('portfolio import dialog', () => {
     expect(dialog.open).toBe(true)
     expect(document.activeElement).toBe(close)
     await upload()
-    expect(container.querySelector('.import-preview')).not.toBeNull()
+    expect(container.querySelector('.import-review')).not.toBeNull()
     expect(state.commitImport).not.toHaveBeenCalled()
 
     await act(async () => dialog.dispatchEvent(new Event('cancel', { cancelable: true })))
@@ -78,12 +78,21 @@ describe('portfolio import dialog', () => {
     expect(document.activeElement).toBe(trigger)
     await act(async () => trigger.click())
     expect(container.querySelector('dialog')).toBe(dialog)
-    expect(container.querySelector('.import-preview')).not.toBeNull()
+    expect(container.querySelector('.import-review')).not.toBeNull()
     expect(document.activeElement).toBe(close)
-    await act(async () => button('Add to portfolio').click())
+    await act(async () => button('Add 1 holding').click())
     expect(state.commitImport).toHaveBeenCalledOnce()
     expect(dialog.open).toBe(false)
     expect(document.activeElement).toBe(trigger)
+  })
+
+  it('stays open when the file picker is cancelled', async () => {
+    const onClose = vi.fn()
+    await act(async () => root.render(<PortfolioImportDialog open onClose={onClose} />))
+    await act(async () => container.querySelector('input[type="file"]')!.dispatchEvent(new Event('cancel', { bubbles: true })))
+    expect(onClose).not.toHaveBeenCalled()
+    await act(async () => container.querySelector('dialog')!.dispatchEvent(new Event('cancel', { cancelable: true })))
+    expect(onClose).toHaveBeenCalledOnce()
   })
 
   it('keeps file and save failures inside the dialog without losing the review', async () => {
@@ -96,9 +105,9 @@ describe('portfolio import dialog', () => {
 
     await upload()
     state.commitImport.mockResolvedValue(false)
-    await act(async () => button('Add to portfolio').click())
+    await act(async () => button('Add 1 holding').click())
     expect(container.querySelector('[role="alert"]')?.textContent).toContain('could not be saved')
-    expect(container.querySelector('.import-preview')).not.toBeNull()
+    expect(container.querySelector('.import-review')).not.toBeNull()
     expect(container.querySelector('dialog')?.open).toBe(true)
     expect(onClose).not.toHaveBeenCalled()
   })

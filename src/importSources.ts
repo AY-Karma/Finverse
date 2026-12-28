@@ -7,7 +7,6 @@ interface ImportSource {
   id: 'zerodha' | 'groww' | 'indmoney' | 'angel-one'
   name: string
   icon: string
-  description: string
   url: string
 }
 
@@ -16,28 +15,24 @@ export const IMPORT_SOURCES: readonly ImportSource[] = [
     id: 'zerodha',
     name: 'Zerodha',
     icon: zerodhaIcon,
-    description: 'Download a holdings report',
     url: 'https://support.zerodha.com/category/console/portfolio/console-holdings/articles/holding-report',
   },
   {
     id: 'groww',
     name: 'Groww',
     icon: growwIcon,
-    description: 'Find holdings and reports',
-    url: 'https://groww.in/help/stocks',
+    url: 'https://groww.in/user/profile/report',
   },
   {
     id: 'indmoney',
     name: 'INDmoney',
     icon: indmoneyIcon,
-    description: 'Open reports help',
-    url: 'https://www.indmoney.com/customer-service',
+    url: 'https://www.indmoney.com/features/tax-centre',
   },
   {
     id: 'angel-one',
     name: 'Angel One',
     icon: angelOneIcon,
-    description: 'Download a holding statement',
     url: 'https://www.angelone.in/support/reports-and-statements/holding-statement',
   },
 ]

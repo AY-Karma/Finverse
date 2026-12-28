@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { ActionIcon } from './ActionIcon'
 
-export function UndoImportButton({ targetId, targetName, onConfirm }: { targetId: string | null; targetName?: string; onConfirm: () => void | boolean | Promise<boolean> }) {
+export function UndoImportButton({ targetId, targetName, tile = false, onConfirm }: { targetId: string | null; targetName?: string; tile?: boolean; onConfirm: () => void | boolean | Promise<boolean> }) {
   const [armedTarget, setArmedTarget] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -14,8 +15,9 @@ export function UndoImportButton({ targetId, targetName, onConfirm }: { targetId
   }, [armed, armedTarget, busy])
 
   return <><button
-    className={`btn btn--ghost btn--small undo-import${armed ? ' undo-import--armed' : ''}`}
+    className={`${tile ? 'manage-tile' : 'btn btn--ghost btn--small'} undo-import${armed ? ' undo-import--armed' : ''}`}
     type="button"
+    aria-label={tile && !busy ? armed ? 'Confirm undo' : 'Undo import' : undefined}
     title={`Undo the latest account change${targetName ? ` for ${targetName}` : ''}. Requires a second tap and remains available after reload.`}
     disabled={!targetId || busy}
     onClick={async () => {
@@ -37,6 +39,7 @@ export function UndoImportButton({ targetId, targetName, onConfirm }: { targetId
       }
     }}
   >
-    <span>{busy ? 'Undoing…' : armed ? 'Confirm undo' : 'Undo import'}</span>
+    {tile && <ActionIcon name="undo" />}
+    <span>{busy ? 'Undoing…' : tile ? armed ? 'Confirm' : 'Undo' : armed ? 'Confirm undo' : 'Undo import'}</span>
   </button>{error && <p className="hint down" role="alert">{error}</p>}</>
 }

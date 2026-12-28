@@ -8,10 +8,7 @@
 @media (min-width: 769px) {
   .main:has(> .settings-layout) { padding-block: var(--sp-xxl); }
 }
-.settings-page-head,
 .settings-page { width: 100%; min-width: 0; }
-.settings-page-head .page-title { font-size: clamp(28px, 3vw, 36px); }
-.settings-page-head { align-items: center; justify-content: space-between; padding-bottom: 0; text-align: left; }
 .settings-save-status { flex: none; color: var(--semantic-danger); font-size: 16px; }
 .settings-page { display: grid; gap: 40px; min-width: 0; }
 .settings-page > .holdings-manage {
@@ -56,10 +53,20 @@
 .manage-restore-actions > .import-actions { display: contents; }
 .manage-actions-list :is(.import-preview, [role='alert']) { flex-basis: 100%; }
 .manage-actions-list .import-preview { margin-top: 8px; }
+/* Phones show every action at once, as one row of plain icons like the tab bar. */
+.manage-tiles { display: flex; flex-wrap: wrap; justify-content: center; margin-inline: calc(-1 * var(--page-gutter, 16px)); padding: 4px 8px; border-block: 1px solid var(--hairline-strong); background: var(--surface-1); }
+.manage-tile { display: flex; flex: 1 1 15%; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; height: 64px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--ink); font: 500 14px/20px var(--font-body); white-space: nowrap; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.manage-tile > .action-icon { display: block; flex: none; width: 24px; height: 24px; color: inherit; stroke-width: 1.5; }
+.manage-tile--primary { color: var(--primary); }
+.manage-tile:active:not(:disabled) { background: var(--surface-3); }
+.manage-tile:disabled { color: var(--ink-subtle); cursor: default; }
+.manage-tile:focus-visible { outline: 2px solid var(--primary-focus); outline-offset: -2px; }
+.manage-tiles .undo-import--armed { color: var(--semantic-danger); }
+.manage-tiles .undo-import { overflow: hidden; }
+.manage-tiles::after { order: 1; flex: 1 0 100%; content: ''; }
+.manage-tiles .btn--ghost { order: 2; height: 44px; color: var(--ink-muted); font-size: 14px; }
+.manage-tiles > [role='alert'] { order: 3; flex: 1 0 100%; margin: 0; padding: 4px 8px 8px; text-align: center; }
 @media (max-width: 640px) {
-  .settings-page .manage-actions-reveal[data-open='true'] { flex: 1 0 100%; }
-  .manage-actions-list { flex-direction: column; }
-  .settings-page .manage-actions .manage-actions-list .btn { width: 100%; min-width: 0; height: auto; min-height: 44px; white-space: normal; }
   .settings-page .instrument-review-head > .icon-btn,
   .settings-page .instrument-review .nse-approval-actions > .btn { min-width: 44px; min-height: 44px; }
 }
@@ -168,6 +175,44 @@
 .listing-review--pending .listing-review-copy > span { color: var(--primary-hover); }
 .listing-review-action { color: var(--primary-hover); font-size: 16px; }
 [data-mode='light'] :is(.listing-review-action, .listing-review--pending .listing-review-copy > span) { color: var(--primary-action); }
+/* Phones list every imported file, so what is in the portfolio shows without opening anything. */
+.imported-portfolio.imported-portfolio--phone { margin-top: 0; padding: 0 var(--page-gutter, 16px); }
+.imported-portfolio--phone:has(+ .listing-review--phone) { border-bottom: 0; }
+.imported-portfolio--phone > .portfolio-facts-title { margin: 0; padding-right: 36px; color: var(--ink); font: 600 16px/52px var(--font-body); }
+.imported-portfolio--phone > .import-data-help { top: 4px; }
+.portfolio-fact { box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; margin: 0; padding: 0; border: 0; border-top: 1px solid var(--hairline); background: none; color: var(--ink-muted); font: 400 15px/20px var(--font-body); text-align: left; }
+.portfolio-fact > span:first-child { flex: 1; }
+.portfolio-fact-value { color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.portfolio-fact:is(button) { color: var(--ink); cursor: pointer; }
+.portfolio-fact > svg { flex: none; width: 18px; height: 18px; margin-right: -3px; color: var(--ink-subtle); }
+.portfolio-fact[aria-expanded='true'] > svg { transform: rotate(180deg); }
+.portfolio-fact:focus-visible { outline: 2px solid var(--primary-focus); outline-offset: 4px; border-radius: 4px; }
+.portfolio-facts-total { margin: -10px 0 14px; color: var(--ink-muted); font: 400 15px/20px var(--font-body); font-variant-numeric: tabular-nums; }
+.import-files { margin: 0; padding: 0; list-style: none; }
+.import-files > li { border-top: 1px solid var(--hairline); }
+.import-file > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto 15px; align-items: center; gap: 4px 12px; padding: 12px 0; font: 400 14px/20px var(--font-body); color: var(--ink-muted); cursor: pointer; list-style: none; }
+.import-file > summary::-webkit-details-marker { display: none; }
+.import-file > summary:focus-visible { outline: 2px solid var(--primary-focus); outline-offset: 4px; border-radius: 4px; }
+.import-file > summary > svg { grid-column: 3; grid-row: 1 / 3; width: 18px; height: 18px; color: var(--ink-subtle); }
+.import-file[open] > summary > svg { transform: rotate(180deg); }
+.import-file-name { grid-column: 1; overflow: hidden; color: var(--ink); font-size: 15px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.import-file[open] .import-file-name { overflow-wrap: anywhere; white-space: normal; }
+.import-file-count { grid-column: 2; grid-row: 1; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+.import-file-status { grid-column: 1; grid-row: 2; }
+.import-file-date { grid-column: 2; grid-row: 2; text-align: right; font-variant-numeric: tabular-nums; }
+.import-file-status .import-health-texture { width: 20px; }
+.import-file-status .import-health-label { white-space: nowrap; }
+.import-file-body .folio-review-actions > .hint { flex: 0 0 100%; }
+.settings-page .holdings-manage .import-file-body .folio-review-actions button { position: relative; flex: 1 1 0; min-width: 80px; height: 36px; min-height: 36px; justify-content: center; padding-inline: 4px; border-radius: 2px; box-shadow: none; font-size: 14px; font-weight: 500; white-space: nowrap; }
+.settings-page .holdings-manage .import-file-body .folio-review-actions button::after { position: absolute; inset: -5px 0; content: ''; }
+.settings-page .holdings-manage .import-file-body .folio-review-actions button:not(.btn-remove--armed) { border-color: var(--hairline); color: var(--ink); background: var(--surface-2); }
+.import-file-body .folio-unchanged > .action-icon { display: none; }
+.import-file-body { display: grid; gap: 12px; padding: 4px 0 16px; }
+.listing-review--phone { overflow: visible; padding-inline: var(--page-gutter, 16px); border-color: var(--hairline-strong); }
+.listing-review--phone > div { margin-inline: calc(-1 * var(--page-gutter, 16px)); }
+.imported-portfolio--phone + .listing-review--phone { margin-top: -12px; border-top: 0; }
+.listing-review--phone.listing-review--pending .portfolio-fact-value { color: var(--primary-hover); }
+[data-mode='light'] .listing-review--phone.listing-review--pending .portfolio-fact-value { color: var(--primary-action); }
 .settings-page .fund-scheme-row .sym { font-size: 16px; }
 .settings-page .fund-scheme-content .hint { font-size: 15px; line-height: 1.5; }
 .settings-page .fund-scheme-content .btn { min-height: 44px; height: auto; padding-block: 9px; font-size: 15px; }
@@ -237,19 +282,13 @@
 .data-handling-card p { color: var(--ink-subtle); font-size: 16px; line-height: 1.6; }
 @media (max-width: 768px) {
   .settings-layout { margin-block: 0; }
-  .page-head.settings-page-head { flex-direction: column; align-items: flex-start; gap: 10px; }
 }
 @media (max-width: 640px) {
   .settings-save-status, .settings-page .workspace-recovery > .hint,
-  .imported-portfolio-date, .import-source-files .import-source-action, .folio-facts dt,
-  .listing-review-copy > span,
+  .folio-facts dt,
   .data-handling-card p { font-size: 15px; }
   .setting-copy strong, .data-handling-card h3 { font-size: 16px; }
   .settings-index-control .select-control-trigger { height: 44px; font-size: 16px; }
-  .imported-portfolio-head { flex-wrap: wrap; row-gap: 6px; column-gap: 10px; }
-  .imported-portfolio-copy h3 { flex: 1 0 calc(100% - 32px); }
-  .imported-portfolio-head > .import-health { margin-left: 0; }
-  .import-data-help { top: 5px; }
   .listing-item-header { flex-wrap: wrap; }
   .listing-item-header > .sym { flex: 1 0 100%; white-space: normal; overflow-wrap: anywhere; }
   .folio-facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
@@ -258,14 +297,10 @@
   .settings-page .holdings-manage .folio-row { position: relative; grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .folio-document { display: none; }
   .settings-page .folio-review-actions .btn, .settings-page .holdings-manage .btn-remove--label { min-height: 44px; }
-  .listing-review-trigger { grid-template-columns: 18px minmax(0, 1fr) 16px; gap: 10px; }
-  .listing-review-action { grid-column: 2; grid-row: 2; }
-  .listing-review-chevron { grid-column: 3; grid-row: 1; }
   .listing-item-header { margin-bottom: 8px; gap: 8px; }
   .listing-item-actions { gap: 8px; }
   .listing-review .instrument-review-item .listing-item-actions > button { min-height: 44px; }
   .settings-page { gap: 20px; }
-  .settings-page .holdings-manage > .manage-actions { width: 100%; }
   .setting-row { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px; }
   .setting-row--appearance { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .setting-row--indices .setting-control-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }

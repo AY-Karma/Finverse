@@ -207,12 +207,7 @@ export function InsightsView({ onRequestImport }: { onRequestImport: () => void 
 
   return (
     <div className="insights-page">
-      <div className="page-head insights-heading enter">
-        <div>
-          <h1 className="page-title">Insights</h1>
-        </div>
-        <p className="page-sub">Movement, risk and exposure across your holdings.</p>
-      </div>
+      <h1 className="sr-only">Insights</h1>
 
       {!snapshot.valuationComplete && <p className="insights-valuation-notice" role="status">{snapshot.unpricedCount} holding{snapshot.unpricedCount === 1 ? '' : 's'} unpriced. Values and P&L cover {snapshot.pricedCount} priced holdings; incomplete values are excluded from tracked history.</p>}
 
