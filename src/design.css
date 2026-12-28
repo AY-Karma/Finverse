@@ -1198,6 +1198,7 @@ body {
   font-family: var(--font-body);
   font-variant-numeric: tabular-nums;
 }
+:is(.benchmark-menu, .mp-rule-menu, .mn-search-control):focus { outline: none; }
 .benchmark-menu summary {
   display: inline-flex;
   align-items: center;
@@ -1252,6 +1253,8 @@ body {
 }
 .benchmark-menu-popover {
   position: absolute;
+  /* Tells AnchoredMenu how much of the screen the phone tab bar covers. */
+  scroll-margin-bottom: var(--tabbar-h);
   z-index: 6;
   top: calc(100% + 8px);
   right: 0;

@@ -70,9 +70,7 @@
 .ledger-sort-trigger { display: inline-flex; align-items: center; max-width: 100%; min-height: 32px; padding: 5px 12px; border: 1px solid var(--hairline-strong); border-radius: 999px; background: var(--surface-3); color: var(--ink); font-weight: 600; }
 .ledger-toolbar .ledger-sort-menu[open] > summary { background: transparent; color: var(--ink); }
 .ledger-sort-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* scroll-margin-bottom tells the menu's sizing code how much of the screen the phone tab bar covers. */
-.ledger-sort-menu:focus { outline: none; }
-.ledger-sort-menu .benchmark-menu-popover { scroll-margin-bottom: var(--tabbar-h); left: auto; right: 0; gap: 4px; width: min(296px, calc(100vw - 48px)); max-height: min(420px, calc(100dvh - 160px)); padding: 6px; border-radius: 12px; background: var(--surface-1); box-shadow: 0 8px 24px #0003; overscroll-behavior: contain; scrollbar-width: thin; font-family: var(--font-body); }
+.ledger-sort-menu .benchmark-menu-popover { left: auto; right: 0; gap: 4px; width: min(296px, calc(100vw - 48px)); max-height: min(420px, calc(100dvh - 160px)); padding: 6px; border-radius: 12px; background: var(--surface-1); box-shadow: 0 8px 24px #0003; overscroll-behavior: contain; scrollbar-width: thin; font-family: var(--font-body); }
 .ledger-sort-menu .benchmark-menu-group + .benchmark-menu-group { border-top: 1px solid var(--hairline); padding-top: 4px; }
 .ledger-sort-menu .benchmark-menu-group > span { padding: 8px 10px 4px; color: var(--ink-subtle); font: 500 13px/1.4 var(--font-body); letter-spacing: 0; text-transform: none; }
 .ledger-sort-menu .benchmark-menu-group button { gap: 8px; min-height: 40px; padding: 9px 10px; border-radius: 7px; color: var(--ink); font: 400 14px/1.4 var(--font-body); }

@@ -1,4 +1,5 @@
 import { Fragment, lazy, memo, startTransition, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { AnchoredMenu, closeMenu } from './AnchoredMenu'
 import { PullToRefresh } from './PullToRefresh'
 import { combinedPositionMembers, computePortfolioStats, dailyPriceMove, effectivePrice as livePriceOf, formatCurrency, formatPercent, gainTone, hasSupportedValuationCurrency, positionPnl, positionPnlPct, positionValue, signedCurrency } from '../valuation'
 import { useStore } from '../useStore'
@@ -99,62 +100,9 @@ function LedgerToolbar({ label, groups, value, onSort, page, total, onPage, page
   const selected = options.find((option) => option.value === value) ?? options[0]
   const selectedLabel = selected.label.replace(': high to low', ' ↓').replace(': low to high', ' ↑')
   const pageCount = Math.max(1, Math.ceil(total / LEDGER_PAGE_SIZE))
-  const close = (restoreFocus = false) => {
-    const detail = menu.current
-    if (!detail?.open) return
-    detail.open = false
-    if (restoreFocus) detail.querySelector('summary')?.focus()
-  }
-  useEffect(() => {
-    const detail = menu.current
-    const fit = () => {
-      if (!detail?.open) return
-      const popover = detail.querySelector<HTMLElement>('.benchmark-menu-popover')
-      if (!popover) return
-      const box = detail.getBoundingClientRect()
-      const top = window.visualViewport?.offsetTop ?? 0
-      const height = window.visualViewport?.height ?? window.innerHeight
-      const tabBar = parseFloat(getComputedStyle(popover).scrollMarginBottom) || 0
-      const below = Math.max(0, top + height - tabBar - box.bottom - 24)
-      const above = Math.max(0, box.top - top - 24)
-      const upwards = below < 240 && above > below
-      const width = Math.min(296, window.innerWidth - 48)
-      popover.style.left = `${Math.min(Math.max(16, box.right - width), window.innerWidth - width - 16) - box.left}px`
-      popover.style.top = upwards ? 'auto' : 'calc(100% + 8px)'
-      popover.style.bottom = upwards ? 'calc(100% + 8px)' : 'auto'
-      popover.style.maxHeight = `${Math.min(420, upwards ? above : below)}px`
-    }
-    const dismiss = (event: MouseEvent) => {
-      if (event.target instanceof Node && !menu.current?.contains(event.target)) close()
-    }
-    const escape = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== 'Escape' || !detail?.open) return
-      event.preventDefault()
-      close(true)
-    }
-    detail?.addEventListener('toggle', fit)
-    document.addEventListener('click', dismiss)
-    document.addEventListener('keydown', escape)
-    window.addEventListener('resize', fit)
-    window.addEventListener('scroll', fit, true)
-    window.visualViewport?.addEventListener('resize', fit)
-    return () => {
-      detail?.removeEventListener('toggle', fit)
-      document.removeEventListener('click', dismiss)
-      document.removeEventListener('keydown', escape)
-      window.removeEventListener('resize', fit)
-      window.removeEventListener('scroll', fit, true)
-      window.visualViewport?.removeEventListener('resize', fit)
-    }
-  }, [])
   const keyboard = (event: KeyboardEvent<HTMLDetailsElement>) => {
     const detail = menu.current
     if (!detail) return
-    if (event.key === 'Escape' && detail.open) {
-      event.preventDefault()
-      close(true)
-      return
-    }
     if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
     event.preventDefault()
     const buttons = [...detail.querySelectorAll<HTMLButtonElement>('.benchmark-menu-group button')]
@@ -166,19 +114,17 @@ function LedgerToolbar({ label, groups, value, onSort, page, total, onPage, page
     buttons[next]?.focus()
   }
   return <div className="ledger-toolbar">
-    {/* Safari does not focus a pressed button but its nearest focusable parent. tabIndex keeps that inside the menu, so onBlur does not close it before the click. */}
-    <details ref={menu} tabIndex={-1} className="benchmark-menu ledger-sort-menu" onKeyDown={keyboard}
-      onBlur={(event) => { if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) close() }}>
+    <AnchoredMenu menu={menu} className="ledger-sort-menu" alignEnd onKeyDown={keyboard}>
       <summary aria-label={`${label}: ${selected.label}`} title={selected.label}><span className="ledger-sort-trigger"><span className="ledger-sort-label">{selectedLabel}</span></span></summary>
       <div className="benchmark-menu-popover">
         {groups.map((group) => <div className="benchmark-menu-group" key={group.label}>{group.label !== 'Order' && <span>{group.label}</span>}
           {group.options.map((option) => <button key={option.value} type="button" className={option.value === value ? 'is-selected' : undefined}
-            aria-current={option.value === value ? 'true' : undefined} onClick={() => { onSort(option.value); close(true) }}>
+            aria-current={option.value === value ? 'true' : undefined} onClick={() => { onSort(option.value); closeMenu(menu.current, true) }}>
             <span>{option.label}</span><svg className="ledger-sort-check" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 10 3 3 7-7" /></svg>
           </button>)}
         </div>)}
       </div>
-    </details>
+    </AnchoredMenu>
     {total > LEDGER_PAGE_SIZE && <nav className="ledger-pagination ledger-toolbar-pages" aria-label={pagesLabel}>
       <span className="ledger-page-range" aria-live="polite"><span>{page * LEDGER_PAGE_SIZE + 1}–{Math.min((page + 1) * LEDGER_PAGE_SIZE, total)}</span><span className="ledger-page-total"> / {total}</span></span>
       <div><button className="ledger-page-button" type="button" title="Previous page" aria-label="Previous page" disabled={page === 0} onClick={() => onPage(Math.max(0, page - 1))}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5" /></svg><span className="sr-only">Previous</span></button><button className="ledger-page-button" type="button" title="Next page" aria-label="Next page" disabled={page === pageCount - 1} onClick={() => onPage(Math.min(pageCount - 1, page + 1))}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5" /></svg><span className="sr-only">Next</span></button></div>

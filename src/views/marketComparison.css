@@ -2,6 +2,8 @@
 .insight-panel--benchmark .performance-panel-header { margin-bottom: 12px; }
 .insight-panel--benchmark .performance-comparison { container-type: inline-size; }
 
+/* The benchmark menu can be taller than the card. */
+.insight-panel--benchmark { overflow: visible; }
 .comparison-verdict { position: relative; z-index: 5; }
 
 /* The index is a word of the sentence. Its menu opens from the start of the line, so it fits any screen. */

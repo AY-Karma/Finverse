@@ -257,7 +257,7 @@ function MonitorNewsContent({ initialQuery = '', selectedIdentity, selectedRevis
   return <section className="mn-panel" id="monitor-news" aria-labelledby="monitor-news-heading" aria-busy={loading}>
     <header className={`mn-head${showTools ? ' mn-head--searching' : ''}`}><span className="mn-heading-icon"><MonitorNewsIcon /></span><h2 id="monitor-news-heading" tabIndex={-1}>Market news</h2>
       {settings.allowExternalData && <div className="mn-head-actions">
-        <div className="mn-search-control" ref={searchRef} onBlur={(event) => {
+        <div className="mn-search-control" ref={searchRef} tabIndex={-1} onBlur={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setShowTools(false)
         }} onKeyDown={(event) => {
           if (event.key !== 'Escape') return
