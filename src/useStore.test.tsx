@@ -275,6 +275,8 @@ describe('automatic equity refresh', () => {
   const stockQuote = () => ({ price: 150, at: Date.now(), source: 'yahoo' as const })
   const nav = { price: 130, at: Date.parse('2026-10-12T00:00:00+05:30'), source: 'nav' as const }
 
+  const equityCalls = () => refreshQuotes.mock.calls.filter(([requested]) => requested[0].type !== 'mutual-fund')
+
   // The pacing beat is shared module state; start every test on the epoch-aligned beat.
   beforeEach(() => livePace.restartBeat(0))
 
@@ -317,22 +319,21 @@ describe('automatic equity refresh', () => {
     } finally { await view.close() }
   })
 
-  it('refreshes stocks and ETFs every 5 seconds while retaining imported fund prices until a NAV window', async () => {
+  it('refreshes stocks and ETFs every 5 seconds and asks for fund NAVs once', async () => {
     refreshQuotes.mockImplementation(async (requested: Position[]) => ({
       quotes: { [quoteKey(stock)]: stockQuote(), [quoteKey(etf)]: stockQuote(), ...(requested.some((position) => position.type === 'mutual-fund') ? { [quoteKey(fund)]: nav } : {}) },
       updated: requested.length, failed: 0, skipped: 0,
     }))
     const view = await mount([stock, etf, fund])
     try {
-      expect(refreshQuotes.mock.calls[0][0]).toHaveLength(2)
-      expect(refreshQuotes).toHaveBeenCalledOnce()
+      expect(equityCalls()).toHaveLength(1)
       await act(async () => { await vi.advanceTimersByTimeAsync(4_999) })
-      expect(refreshQuotes).toHaveBeenCalledOnce()
+      expect(equityCalls()).toHaveLength(1)
       await act(async () => { await vi.advanceTimersByTimeAsync(1) })
-      expect(refreshQuotes).toHaveBeenCalledTimes(2)
-      expect(refreshQuotes.mock.calls[1][0]).toMatchObject([{ id: 'stock' }, { id: 'etf', type: 'etf' }])
-      expect(view.read().liveQuotes[quoteKey(fund)]).toBeUndefined()
-      expect(view.read().snapshot.currentValue).toBe(420)
+      expect(equityCalls()).toHaveLength(2)
+      expect(equityCalls()[1][0]).toMatchObject([{ id: 'stock' }, { id: 'etf', type: 'etf' }])
+      expect(refreshQuotes.mock.calls.filter(([requested]) => requested[0].type === 'mutual-fund')).toHaveLength(1)
+      expect(view.read().snapshot.currentValue).toBe(430)
     } finally { await view.close() }
   })
 
@@ -398,16 +399,16 @@ describe('automatic equity refresh', () => {
     const view = await mount([stock, fund])
     try {
       await act(async () => { hidden = true; document.dispatchEvent(new Event('visibilitychange')); await vi.advanceTimersByTimeAsync(60_000) })
-      expect(refreshQuotes).toHaveBeenCalledOnce()
+      expect(equityCalls()).toHaveLength(1)
       await act(async () => { hidden = false; document.dispatchEvent(new Event('visibilitychange')) })
-      expect(refreshQuotes).toHaveBeenCalledTimes(2)
-      expect(refreshQuotes.mock.calls[1][0]).toHaveLength(1)
+      expect(equityCalls()).toHaveLength(2)
+      expect(equityCalls()[1][0]).toHaveLength(1)
       vi.mocked(live.isMarketOpen).mockReturnValue(false)
       await act(async () => { await vi.advanceTimersByTimeAsync(30_000) })
-      expect(refreshQuotes).toHaveBeenCalledTimes(3)
-      expect(refreshQuotes.mock.calls[2][0]).toHaveLength(1)
+      expect(equityCalls()).toHaveLength(3)
+      expect(equityCalls()[2][0]).toHaveLength(1)
       await act(async () => { await vi.advanceTimersByTimeAsync(90_000) })
-      expect(refreshQuotes).toHaveBeenCalledTimes(3)
+      expect(equityCalls()).toHaveLength(3)
     } finally { await view.close() }
   })
 })

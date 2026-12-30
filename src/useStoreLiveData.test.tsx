@@ -11,6 +11,7 @@ import { loadCachedQuotes } from './liveQuoteCache'
 import { resolveYahooSymbol, type LiveQuotesResult } from './live'
 import type { LiveQuote } from './types'
 import type { MarketDataAdapter } from './marketData'
+import { recordNavChecks } from './navChecks'
 
 const { refreshQuotes } = vi.hoisted(() => ({ refreshQuotes: vi.fn<MarketDataAdapter['refreshQuotes']>() }))
 vi.mock('./marketData', () => ({ marketData: { refreshQuotes } }))
@@ -211,48 +212,71 @@ describe('independent live stock and NAV updates', () => {
   })
 })
 
-describe('scheduled-only NAV refreshes', () => {
-  it('does not fetch NAVs on load or manual refresh between publication windows', async () => {
-    refreshQuotes.mockImplementation(async (positions) => result(Object.fromEntries(positions.map((position) =>
-      [quoteKey(position), position.type === 'mutual-fund' ? navQuote(130) : equityQuote(150)]))))
-    await mount()
-    expect(navRequests()).toHaveLength(0)
-    await act(async () => { expect(await store.refreshNow()).toMatchObject({ ok: true }) })
-    expect(stockRequests()).toHaveLength(2)
-    expect(navRequests()).toHaveLength(0)
-    expect(store.snapshot.currentValue).toBe(250)
+describe('NAV checks', () => {
+  // Monday 9 November; Friday's NAV is the newest one due until 11:17 pm.
+  const friday = { date: '2026-11-06', close: 130 }, monday = { date: '2026-11-09', close: 132 }
+  /** Stands in for the market data client, which saves each NAV lookup it makes. */
+  const answerNavs = (nav: () => { date: string; close: number } | null) => refreshQuotes.mockImplementation(async (positions) => {
+    if (positions[0].type !== 'mutual-fund') return result({ [quoteKey(stock)]: equityQuote(150) })
+    const point = nav()
+    recordNavChecks([[fund.mfScheme!.code, point && [point]]])
+    return point ? result({ [quoteKey(fund)]: { price: point.close, at: Date.parse(`${point.date}T00:00:00+05:30`), source: 'nav' } }) : { quotes: {}, updated: 0, failed: 1, skipped: 0 }
+  })
+  const until = (at: string) => act(async () => { await vi.advanceTimersByTimeAsync(Date.parse(at) - Date.now()) })
+  const show = (hidden: boolean) => act(async () => {
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(hidden)
+    document.dispatchEvent(new Event('visibilitychange'))
   })
 
-  it('makes exactly six NAV attempts over a visible IST day, including failed checks', async () => {
-    vi.setSystemTime(new Date('2026-11-08T18:30:00Z'))
-    refreshQuotes.mockRejectedValue(new Error('Provider unavailable'))
+  it('checks once on opening, then not on reload, return or manual refresh', async () => {
+    answerNavs(() => friday)
+    await mount()
+    expect(navRequests()).toHaveLength(1)
+    expect(store.snapshot.currentValue).toBe(280)
+    await act(async () => { expect(await store.refreshNow()).toMatchObject({ ok: true }) })
+    await show(true)
+    await show(false)
+    await act(async () => root!.unmount())
+    await mount()
+    expect(navRequests()).toHaveLength(1)
+    expect(store.snapshot.currentValue).toBe(280)
+  })
+
+  it('checks once more, at 11:17 pm, when left open all day', async () => {
+    let nav = friday
+    answerNavs(() => nav)
     await mount([fund])
-    const slots = ['2026-11-08T21:41:00Z', '2026-11-08T23:37:00Z', '2026-11-09T04:37:00Z', '2026-11-09T08:37:00Z', '2026-11-09T12:37:00Z', '2026-11-09T15:37:00Z']
-    for (const [index, slot] of slots.entries()) {
-      await act(async () => { await vi.advanceTimersByTimeAsync(Date.parse(slot) - Date.now() - 1) })
-      expect(navRequests()).toHaveLength(index)
-      await act(async () => { await vi.advanceTimersByTimeAsync(1) })
+    await until('2026-11-09T17:46:59Z')
+    expect(navRequests()).toHaveLength(1)
+    nav = monday
+    await until('2026-11-09T17:47:00Z')
+    expect(navRequests()).toHaveLength(2)
+    expect(store.snapshot.currentValue).toBe(132)
+    await until('2026-11-10T17:46:59Z')
+    expect(navRequests()).toHaveLength(2)
+  })
+
+  it('retries a failed check only at the set times', async () => {
+    answerNavs(() => null)
+    await mount([fund])
+    for (const [index, time] of ['08:37', '12:37', '15:37', '17:47'].entries()) {
+      await until(new Date(Date.parse(`2026-11-09T${time}:00Z`) - 1).toISOString())
       expect(navRequests()).toHaveLength(index + 1)
+      await until(`2026-11-09T${time}:00Z`)
+      expect(navRequests()).toHaveLength(index + 2)
     }
-    await act(async () => { await vi.advanceTimersByTimeAsync(Date.parse('2026-11-09T18:30:00Z') - Date.now()) })
-    expect(navRequests()).toHaveLength(6)
     expect(store.snapshot.currentValue).toBe(100)
   })
 
-  it('does not repeat a completed publication window after reload', async () => {
-    vi.setSystemTime(new Date('2026-11-09T12:36:59Z'))
-    refreshQuotes.mockResolvedValue(result({ [quoteKey(fund)]: navQuote(130) }))
+  it('skips a set time while hidden and catches up on return', async () => {
+    answerNavs(() => friday)
     await mount([fund])
-    await act(async () => { await vi.advanceTimersByTimeAsync(1_000) })
+    await show(true)
+    await until('2026-11-09T18:00:00Z')
     expect(navRequests()).toHaveLength(1)
-    await act(async () => root!.unmount())
-    root = undefined
-    await mount([fund])
-    expect(navRequests()).toHaveLength(1)
-    await act(async () => { await vi.advanceTimersByTimeAsync(60_000) })
-    expect(navRequests()).toHaveLength(1)
+    await show(false)
+    expect(navRequests()).toHaveLength(2)
   })
-
 })
 
 describe('NSE import and existing-workspace enrichment', () => {

@@ -31,7 +31,11 @@ describe('workspace archives', () => {
   it('backs up watched non-holdings and SIP plans, and rejects tampered ones', () => {
     const security = { kind: 'equity' as const, symbol: 'INFY.NS', isin: 'INE009A01021', name: 'Infosys Limited', type: 'stock' as const }
     const watched = { id: 'rule-2', holding: security.name, holdingId: 'watch:equity:INFY.NS:INE009A01021', instrumentIdentity: 'watch:equity:INFY.NS:INE009A01021', condition: 'price_below' as const, threshold: 1400, active: true, security }
-    const sip = { id: 'sip-1', schemeCode: 122639, schemeName: 'Parag Parikh Flexi Cap Fund Direct Growth', amount: 5000, day: 5, start: '2026-12-05', provider: 'groww', method: 'Provider AutoPay', paused: false }
+    const sip = { id: 'sip-1', schemeCode: 122639, schemeName: 'Parag Parikh Flexi Cap Fund Direct Growth', amount: 5000, day: 5, start: '2026-12-05', provider: 'groww', method: 'Provider AutoPay', paused: false,
+      pending: [{ date: '2026-11-05', amount: 5000, skipped: false }], instalments: [
+        { date: '2026-10-05', status: 'recorded' as const, amount: 5000, navDate: '2026-10-05', nav: 100, units: 50, imported: { accountId: 'account-1', importId: 'statement-1', statementDate: '2026-10-31' } },
+        { date: '2026-11-05', status: 'recorded' as const, amount: 5000, navDate: '2026-11-05', nav: 100, units: 50, review: [{ accountId: 'account-1', importId: 'statement-2', statementDate: '2026-11-10' }] },
+      ] }
     const saved = createWorkspaceArchive(folios, settings, snapshots, { ...monitor, rules: [...monitor.rules, watched], sipPlans: [sip] })
     const parsed = parseWorkspaceArchive(JSON.stringify(saved))
     expect(parsed.archive.monitor.rules[1]).toEqual(watched)

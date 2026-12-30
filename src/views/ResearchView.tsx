@@ -325,7 +325,7 @@ export function ResearchView({ onRequestImport, onGoTo, active = true, onUrlChan
                     <Metric label="Portfolio weight" value={mask(weight == null ? 'Unavailable' : `${weight.toFixed(1)}%`)} />
                   </dl>
                   {weight == null && <p className="rd-footnote">Portfolio weight needs complete prices in one currency.</p>}
-                  {awaitingNav && <p className="rd-footnote">These figures use the NAV from your import until the next scheduled NAV update, so the chart can show a newer one.</p>}
+                  {awaitingNav && <p className="rd-footnote">These figures use the NAV from your import until the next NAV update, so the chart can show a newer one.</p>}
                 </section>
               </div>
               <div className="rd-side">

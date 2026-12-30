@@ -4,8 +4,10 @@ import { createRoot } from 'react-dom/client'
 import { describe, expect, it, vi } from 'vitest'
 import { investmentWorkspace } from '../investmentWorkspace'
 import { quoteKey } from '../valuation'
+import { applySipEstimates } from '../sipHoldings'
 import { loadSettings } from '../store'
 import type { Position } from '../types'
+import type { SipPlan } from '../sipPlans'
 import type { useStore } from '../useStore'
 import { Overview } from './Overview'
 
@@ -21,6 +23,25 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
 describe('overview valuation and visible work', () => {
 
+  it('shows account import questions beside the affected SIP in expanded fund details', async () => {
+    const fund: Position = { id: 'fund', ticker: 'Fund', name: 'Test Fund Growth', type: 'mutual-fund', quantity: 120, buyPrice: 70, invested: 8400, lastPrice: 90, currency: 'INR', mfScheme: { code: 122639, name: 'Test Fund Growth', source: 'confirmed' } }
+    const folios = [{ id: 'account-1', name: 'Main account', importedAt: Date.parse('2026-11-10T10:00:00Z'), positions: [fund], statement: { id: 'new-import', fileName: 'cas.pdf', statementDate: '2026-11-10', completeness: 'complete' as const }, previousRevision: { statement: { id: 'prev', fileName: 'cas.pdf', statementDate: '2026-10-31', completeness: 'complete' as const }, importedAt: Date.parse('2026-10-31T10:00:00Z'), positions: [fund] } }]
+    const plan: SipPlan = { id: 'sip', schemeCode: 122639, schemeName: fund.name, amount: 5000, day: 5, start: '2026-12-05', provider: 'groww', method: 'Provider AutoPay', paused: false, instalments: [{ date: '2026-11-05', status: 'recorded', amount: 5000, navDate: '2026-11-05', nav: 100, units: 50, added: true }] }
+    const answer = vi.fn((_planId: string, _date: string, _review: { accountId: string; importId: string; statementDate: string }, _yes: boolean) => true)
+    const positions = applySipEstimates(investmentWorkspace.prepareHoldings(folios), [plan]).positions
+    state.store = { positions, rawPositions: [fund], folios, sipPlans: [plan], snapshot: investmentWorkspace.readSnapshot({ folios, quotes: {} }), settings: { ...loadSettings(), hideValues: false }, setSipEstimatesAdded: vi.fn(), answerSipImport: answer, workspaceReadOnly: false, refreshNow: vi.fn(), marketDataRefreshing: false } as unknown as ReturnType<typeof useStore>
+    const container = document.createElement('div')
+    const root = createRoot(container)
+    try {
+      await act(async () => root.render(<Overview onGoTo={vi.fn()} onRequestImport={vi.fn()} />))
+      await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Show details for Test Fund Growth"]')?.click())
+      expect(container.querySelector('.ledger-sip-question')?.textContent).toContain('Is your 5 Nov SIP in Main account?')
+      expect(container.querySelector('.ledger-sip-toggle')?.getAttribute('aria-label')).toContain('Remove 5 Nov SIP estimate')
+      await act(async () => [...container.querySelectorAll<HTMLButtonElement>('.ledger-sip-question button')].find((button) => button.textContent === 'Yes')!.click())
+      expect(answer).toHaveBeenCalledWith('sip', '2026-11-05', { accountId: 'account-1', importId: 'new-import', statementDate: '2026-11-10' }, true)
+    } finally { await act(async () => root.unmount()) }
+  })
+
   it('masks mutual-fund return colours on mobile while retaining visible returns when unmasked', async () => {
     const fund: Position = { id: 'fund', ticker: 'Fund', name: 'Test Fund Growth', type: 'mutual-fund', quantity: 10, buyPrice: 100, invested: 1000, lastPrice: 120, currency: 'INR' }
     const folios = [{ id: 'fund-folio', name: 'Fund', importedAt: Date.now(), positions: [fund] }]
@@ -29,7 +50,7 @@ describe('overview valuation and visible work', () => {
     try {
       await act(async () => root.render(<Overview onGoTo={vi.fn()} onRequestImport={vi.fn()} />))
       expect(container.querySelector<HTMLButtonElement>('[aria-label="Refresh prices now"]')?.disabled).toBe(true)
-      expect(container.querySelector('.overview-refresh-control')?.getAttribute('title')).toContain('NAVs update at scheduled publication checks')
+      expect(container.querySelector('.overview-refresh-control')?.getAttribute('title')).toContain('NAVs update by themselves once AMFI publishes them')
       await act(async () => container.querySelectorAll<HTMLButtonElement>('.scope-switch button')[2].click())
       expect(container.querySelector('.ledger-mobile-list .up')).not.toBeNull()
       state.store = { ...state.store, settings: { ...state.store.settings, hideValues: true } }

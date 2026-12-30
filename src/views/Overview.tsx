@@ -519,7 +519,7 @@ export function Overview({ onGoTo, onRequestImport, highlightsEntry }: { onGoTo:
               issue={refreshError || marketDataIssue} issueRole={refreshError ? 'alert' : 'status'} />
             <div className="overview-title-actions">
               <div className="overview-tools"><OverviewNotifications onGoTo={onGoTo} pendingListings={pendingListings} foliosNeedReview={foliosNeedReview} />
-                <span className="overview-refresh-control" title={positions.length === 0 ? 'Import a portfolio first' : navOnly ? 'NAVs update at scheduled publication checks' : 'Refresh latest market prices'}>
+                <span className="overview-refresh-control" title={positions.length === 0 ? 'Import a portfolio first' : navOnly ? 'NAVs update by themselves once AMFI publishes them' : 'Refresh latest market prices'}>
                 <button
                   className={`icon-btn${refreshing ? ' icon-btn--spinning' : ''}`}
                   onClick={onManualRefresh}
@@ -797,7 +797,7 @@ function SipEstimateMarker({ fund }: { fund: Position }) {
 }
 
 function FundDetails({ fund, members, live, hideValues }: { fund: Position; members: Position[]; live: Record<string, LiveQuote>; hideValues: boolean }) {
-  const { sipPlans, folios, setSipEstimatesAdded, workspaceReadOnly } = useStore()
+  const { sipPlans, folios, setSipEstimatesAdded, answerSipImport, workspaceReadOnly } = useStore()
   const mask = (text: string) => privateValue(text, hideValues)
   const sipRows = fund.mfScheme ? sipEntriesForFund(sipPlans, folios, fund.mfScheme.code) : []
   const estimate = fund.sipEstimate
@@ -815,11 +815,13 @@ function FundDetails({ fund, members, live, hideValues }: { fund: Position; memb
     </div>
     {fund.sipEstimate && !hideValues && <p className="ledger-sip-note">{sipEstimateText(fund.sipEstimate)}</p>}
     {(members.length > 1 || sipRows.length > 0) && <LedgerMembers members={imported} live={live} hideValues={hideValues}
-      sip={sipRows.length ? { rows: sipRows, fund, readOnly: workspaceReadOnly, onChange: (rows, added) => setSipEstimatesAdded(rows[0].planId, rows.map((row) => row.date), added) } : undefined} />}
+      sip={sipRows.length ? { rows: sipRows, fund, readOnly: workspaceReadOnly, onChange: (rows, added) => setSipEstimatesAdded(rows[0].planId, rows.map((row) => row.date), added),
+        onAnswer: (row, yes) => row.reviewAccountId && row.reviewImportId && row.reviewStatementDate
+          ? answerSipImport(row.planId, row.date, { accountId: row.reviewAccountId, importId: row.reviewImportId, statementDate: row.reviewStatementDate }, yes) : false } : undefined} />}
   </div>
 }
 
-type SipEntriesProps = { rows: SipEntry[]; fund: Position; readOnly: boolean; onChange: (rows: SipEntry[], added: boolean) => void }
+type SipEntriesProps = { rows: SipEntry[]; fund: Position; readOnly: boolean; onChange: (rows: SipEntry[], added: boolean) => void; onAnswer: (row: SipEntry, yes: boolean) => void }
 const sipEntryDate = (date: string) => dateFormatter({ day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`))
 
 /** Original import entries behind a combined holding. */
@@ -878,7 +880,8 @@ function LedgerMembers({
           {sip?.rows.map((row) => {
             const value = sipPrice == null ? null : row.units * sipPrice
             const pnl = value == null ? null : value - row.amount
-            const pending = row.state === 'estimate' || row.state === 'added'
+            const pending = row.state === 'estimate' || row.state === 'added' || row.state === 'review'
+            const added = row.added === true
             return (
               <tr key={row.date} className="ledger-sip-row" data-state={row.state}>
                 <td data-label="Qty">{mask(fmtUnits(row.units))}</td>
@@ -891,10 +894,15 @@ function LedgerMembers({
                   <span title={row.navDate !== row.date ? `SIP on ${sipEntryDate(row.date)}, NAV of ${sipEntryDate(row.navDate)}` : undefined}>
                     {row.state === 'matched' ? 'Matched' : row.state === 'in-import' ? 'In import' : 'Est.'} {sipEntryDate(row.date)}
                   </span>
-                  {pending && !hideValues && <button type="button" className="ledger-sip-toggle" data-added={row.state === 'added'} disabled={sip.readOnly}
-                    aria-label={row.state === 'added' ? `Remove ${sipEntryDate(row.date)} SIP estimate from holdings` : `Add ${sipEntryDate(row.date)} SIP estimate to holdings`}
-                    title={row.state === 'added' ? 'Added to holdings. Click to remove.' : 'Add to holdings'}
-                    onClick={() => sip.onChange([row], row.state !== 'added')}>{row.state === 'added' ? '✓' : '+'}</button>}
+                  {pending && !hideValues && <button type="button" className="ledger-sip-toggle" data-added={added} disabled={sip.readOnly}
+                    aria-label={added ? `Remove ${sipEntryDate(row.date)} SIP estimate from holdings` : `Add ${sipEntryDate(row.date)} SIP estimate to holdings`}
+                    title={added ? 'Added to holdings. Click to remove.' : 'Add to holdings'}
+                    onClick={() => sip.onChange([row], !added)}>{added ? '✓' : '+'}</button>}
+                  {row.state === 'review' && <div className="ledger-sip-question">
+                    <span>{hideValues ? 'Is this SIP in the import?' : `Is your ${sipEntryDate(row.date)} SIP in ${privateValue(row.reviewFolioName ?? 'this import', hideValues)}?`}</span>
+                    <button type="button" disabled={sip.readOnly} onClick={() => sip.onAnswer(row, true)}>Yes</button>
+                    <button type="button" disabled={sip.readOnly} onClick={() => sip.onAnswer(row, false)}>Not yet</button>
+                  </div>}
                 </td>
               </tr>
             )

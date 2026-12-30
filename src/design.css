@@ -2108,11 +2108,6 @@ details.fund-review > summary::-webkit-details-marker { display: none; }
 .folio-review-actions .btn { min-height: 34px; white-space: normal; }
 .holdings-manage .panel-head { margin-bottom: 0; }
 .holdings-manage > .panel-head { padding: 0; margin: 0 0 8px; }
-.holdings-manage > .manage-actions { margin: 0; padding: 0; justify-content: start; }
-.manage-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 140px)); gap: 8px; }
-.manage-actions .btn { position: relative; width: 100%; height: 34px; min-height: 34px; min-width: 0; padding: 0 12px; border: 1px solid var(--hairline-strong); }
-.manage-actions .btn:not(.btn--import) { color: var(--ink); }
-.manage-actions .btn:disabled { opacity: 1; color: var(--ink-subtle); background: var(--surface-2); }
 .folio-list { display: grid; border-top: 1px solid var(--hairline); }
 .holdings-manage .folio-row { align-items: flex-start; min-width: 0; gap: var(--sp-md); }
 .holdings-manage .folio-marker { margin-top: 8px; }
@@ -2147,7 +2142,6 @@ details.fund-review > summary::-webkit-details-marker { display: none; }
 }
 .undo-import { position: relative; }
 .undo-import--armed { color: var(--semantic-danger); border-color: color-mix(in srgb, var(--semantic-danger) 55%, transparent); background: color-mix(in srgb, var(--semantic-danger) 9%, transparent); }
-.manage-actions .undo-import--armed { color: var(--semantic-danger); border-color: color-mix(in srgb, var(--semantic-danger) 55%, transparent); }
 .undo-import--armed::after { content: ''; position: absolute; inset: auto 0 0; height: 2px; background: var(--semantic-danger); transform-origin: left; animation: undo-confirm-timeout 5s linear forwards; }
 @keyframes undo-confirm-timeout { to { transform: scaleX(0); } }
 
@@ -2317,8 +2311,6 @@ details.fund-review > summary::-webkit-details-marker { display: none; }
   .interactive-trend-chart--price .interactive-trend-toolbar-tools { display: none; }
 }
 @media (max-width: 560px) {
-  .manage-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-  .manage-actions .btn { height: 40px; padding: 4px 6px; font-size: 12px; line-height: 1.2; white-space: normal; }
   .score--session { grid-column: 1 / -1; }
   .score { padding: 22px; }
   .score-value { font-size: 28px; }

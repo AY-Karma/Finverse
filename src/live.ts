@@ -5,9 +5,11 @@ import { delay } from './http'
 import { dropExpiredPriceHistory, dropOldestPriceHistory } from './priceHistoryCache'
 import { getMarketCalendarInfo, isRegularMarketOpen, isSpecialMarketOpen } from './marketCalendar'
 import { hasCompatibleFundScheme } from './fundSchemes'
+import { checkedThisRound, navCheckDue, recordNavChecks, savedNavCheck, validNavs } from './navChecks'
 import { normalizePosition, pricingProviderSymbol } from './instruments'
 import {
   MAX_MARKET_SYMBOLS,
+  MAX_SCHEME_CODES,
   isMarketSymbol,
   type EquityQuoteSource,
   type HistoryPayload,
@@ -185,7 +187,7 @@ async function fetchTimedPrices(symbols: string[], signal?: AbortSignal, onBatch
 }
 
 // ---------------------------------------------------------------------------
-// Mutual-fund NAV (mfapi.in — keyless, CORS-friendly; NAV publishes once daily)
+// Mutual-fund NAV, published once daily: AMFI first, then mfapi.in, whose copy can run days behind
 // ---------------------------------------------------------------------------
 
 function navDate(value: unknown): string | null {
@@ -197,43 +199,109 @@ function navDate(value: unknown): string | null {
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date ? date : null
 }
 
-const sharedNav = createSharedRequest<LiveQuote | null>()
 // Covers the longest Indian market closures while avoiding a scheme's full NAV history.
 const LATEST_NAV_WINDOW_DAYS = 14
+const NAV_REQUEST_CONCURRENCY = 2
+const NAV_REQUEST_GAP_MS = 750
+/** Lets holdings and watched funds that ask together share one request. */
+const NAV_BATCH_MS = 50
 
-export function fetchNavByCode(code: number, signal?: AbortSignal): Promise<LiveQuote | null> {
-  return sharedNav(String(code), (requestSignal) => fetchNavUncached(code, requestSignal), signal)
+const navLookups = new Map<number, Promise<void>>()
+const sharedSchemeNavs = createSharedRequest<HistoryPoint[] | null>()
+let nextNavBatch: { codes: number[]; done: Promise<void> } | null = null
+
+/** A fund's latest published NAV. Only asks the providers when a newer one could be out; otherwise answers from the saved check. */
+export async function fetchNavByCode(code: number, signal?: AbortSignal): Promise<LiveQuote | null> {
+  if (navCheckDue(code)) await untilAborted(navLookups.get(code) ?? queueNavLookup(code), signal)
+  const check = savedNavCheck(code)
+  return check ? navQuote(check.points, check.fetchedAt) : null
 }
 
-async function fetchNavUncached(code: number, signal?: AbortSignal): Promise<LiveQuote | null> {
+function queueNavLookup(code: number): Promise<void> {
+  if (!nextNavBatch) {
+    const codes: number[] = []
+    const done = delay(NAV_BATCH_MS).then(() => { nextNavBatch = null; return lookUpNavs(codes) })
+      .finally(() => { for (const item of codes) navLookups.delete(item) })
+    nextNavBatch = { codes, done }
+  }
+  nextNavBatch.codes.push(code)
+  navLookups.set(code, nextNavBatch.done)
+  return nextNavBatch.done
+}
+
+/** AMFI answers for every fund at once; MFAPI is asked once for each fund AMFI left out. */
+async function lookUpNavs(codes: number[]): Promise<void> {
+  const askedAt = Date.now()
+  const answers = await fetchAmfiLatest(codes)
+  const missing = codes.filter((code) => !answers.has(code))
+  let next = 0
+  const worker = async () => {
+    for (let first = true; next < missing.length; first = false) {
+      const code = missing[next++]
+      if (!first) await delay(NAV_REQUEST_GAP_MS)
+      answers.set(code, await fetchMfapiLatest(code))
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(NAV_REQUEST_CONCURRENCY, missing.length) }, () => worker()))
+  recordNavChecks(codes.map((code) => [code, answers.get(code) ?? null]), askedAt)
+}
+
+function untilAborted<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return promise
+  if (signal.aborted) return Promise.reject(signal.reason)
+  return new Promise<T>((resolve, reject) => {
+    const abort = () => reject(signal.reason)
+    signal.addEventListener('abort', abort, { once: true })
+    promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort))
+  })
+}
+
+/** The last two NAVs from AMFI, in one request per hundred funds. Schemes it does not list are left out. */
+async function fetchAmfiLatest(codes: number[]): Promise<Map<number, HistoryPoint[] | null>> {
+  const answers = new Map<number, HistoryPoint[] | null>()
+  const sorted = [...codes].sort((a, b) => a - b)
+  for (let index = 0; index < sorted.length; index += MAX_SCHEME_CODES) {
+    const batch = sorted.slice(index, index + MAX_SCHEME_CODES)
+    try {
+      const response = await fetch(`/api/schemeNavs?codes=${batch.join(',')}`, { signal: AbortSignal.timeout(12000) })
+      if (!response.ok) continue
+      const { navs } = (await response.json()) as { navs?: Record<string, unknown> }
+      for (const code of batch) {
+        const points = validNavs(navs?.[code])
+        if (points.length) answers.set(code, points)
+      }
+    } catch { /* MFAPI covers these funds. */ }
+  }
+  return answers
+}
+
+/** The newest NAV as a quote, with its move from the one published before it. */
+function navQuote(history: HistoryPoint[], fetchedAt = Date.now()): LiveQuote | null {
+  const latest = history.at(-1)
+  if (!latest) return null
+  const previous = history.at(-2)
+  const change = previous ? latest.close - previous.close : undefined
+  const changePct = previous && change != null ? change / previous.close * 100 : undefined
+  return {
+    price: latest.close,
+    at: Date.parse(`${latest.date}T00:00:00+05:30`),
+    fetchedAt,
+    source: 'nav',
+    ...(change != null ? { change } : {}),
+    ...(changePct != null && Number.isFinite(changePct) ? { changePct } : {}),
+  }
+}
+
+async function fetchMfapiLatest(code: number): Promise<HistoryPoint[] | null> {
+  const today = istDate()
+  const history = await fetchNavHistoryUncached(code, adjacentDay(today, -LATEST_NAV_WINDOW_DAYS), today, AbortSignal.timeout(12000))
+  if (history?.length) return history.slice(-2)
   try {
-    const requestSignal = signal ?? AbortSignal.timeout(12000)
-    const today = istDate()
-    const history = await fetchNavHistoryUncached(code, adjacentDay(today, -LATEST_NAV_WINDOW_DAYS), today, requestSignal) ?? []
-    requestSignal.throwIfAborted()
-    let latest = history.at(-1)
-    if (!latest) {
-      const response = await fetch(`https://api.mfapi.in/mf/${code}/latest`, {
-        signal: AbortSignal.any([requestSignal, AbortSignal.timeout(10000)]),
-      })
-      if (!response.ok) return null
-      const data = (await response.json()) as { data?: { date?: string; nav?: string }[] }
-      latest = navPoints(data.data).at(-1)
-    }
-    if (!latest) return null
-    const { close: nav, date } = latest
-    const previous = history.at(-2)
-    const change = previous ? nav - previous.close : undefined
-    const changePct = previous && change != null ? change / previous.close * 100 : undefined
-    const fetchedAt = Date.now()
-    return {
-      price: nav,
-      at: Date.parse(`${date}T00:00:00+05:30`),
-      fetchedAt,
-      source: 'nav',
-      ...(change != null ? { change } : {}),
-      ...(changePct != null && Number.isFinite(changePct) ? { changePct } : {}),
-    }
+    const response = await fetch(`https://api.mfapi.in/mf/${code}/latest`, { signal: AbortSignal.timeout(10000) })
+    if (!response.ok) return null
+    const data = (await response.json()) as { data?: { date?: string; nav?: string }[] }
+    const latest = navPoints(data.data).slice(-1)
+    return latest.length ? latest : null
   } catch {
     return null
   }
@@ -241,7 +309,7 @@ async function fetchNavUncached(code: number, signal?: AbortSignal): Promise<Liv
 
 // ---------------------------------------------------------------------------
 // Refresh all holdings, retaining previous quotes on failure.
-// Complete current-day NAVs are reused; older publications may still update.
+// Fund NAVs are reused until a newer one could be out.
 // ---------------------------------------------------------------------------
 
 export interface LiveQuotesResult {
@@ -263,8 +331,6 @@ export function quoteRefreshIssueText(result: LiveQuotesResult | null): string |
 
 // A one-off catch-up on returning to an old offhours tab, never a polling timer.
 export const CLOSED_QUOTE_RECHECK_MS = 24 * 60 * 60_000
-const NAV_REQUEST_CONCURRENCY = 2
-const NAV_REQUEST_GAP_MS = 750
 
 function retainNewerQuote(existing: LiveQuote | undefined, incoming: { at: number }, now: number): boolean {
   return Boolean(existing && Number.isFinite(existing.price) && existing.price > 0
@@ -281,7 +347,6 @@ export async function fetchLiveQuotes(
     ? hasCompatibleFundScheme(position) : Boolean(resolveYahooSymbol(position))).map(quoteKey))
   const quotes: Record<string, LiveQuote> = Object.fromEntries(Object.entries(prev).filter(([key]) => activeKeys.has(key)))
   const now = new Date()
-  const today = istDate(now)
 
   // combinePositions normally makes this unique already, but keeping the
   // network module defensive avoids duplicate provider calls for raw callers.
@@ -334,43 +399,20 @@ export async function fetchLiveQuotes(
     }
   }
 
-  const funds = unique.filter((position) => position.type === 'mutual-fund')
-  let nextFund = 0
-  const worker = async () => {
-    let requestedFund = false
-    while (nextFund < funds.length) {
-      signal?.throwIfAborted()
-      const position = funds[nextFund++]
-      const key = quoteKey(position)
-      if (!hasCompatibleFundScheme(position)) {
-        outcomes.push({ key, status: 'failed' })
-        continue
-      }
-      const existing = prev[key]
-      const checkedAt = existing?.fetchedAt ?? existing?.at
-      if (
-        existing &&
-        existing.source === 'nav' &&
-        Number.isFinite(existing.price) && existing.price > 0 &&
-        Number.isFinite(existing.at) &&
-        typeof checkedAt === 'number' && Number.isFinite(checkedAt) && checkedAt <= now.getTime() &&
-        istDate(new Date(checkedAt)) === today &&
-        // Only a complete current-day publication is reusable across scheduled ingestion checks.
-        Number.isFinite(existing.change) && istDate(new Date(existing.at)) === today
-      ) {
-        outcomes.push({ key, status: 'skipped' })
-      } else {
-        if (requestedFund) await delay(NAV_REQUEST_GAP_MS, signal)
-        const nav = await fetchNavByCode(position.mfScheme!.code, signal)
-        signal?.throwIfAborted()
-        requestedFund = true
-        outcomes.push(nav
-          ? { key, quote: nav, status: 'updated' }
-          : { key, status: 'failed' })
-      }
+  const refreshFunds = () => Promise.all(unique.filter((position) => position.type === 'mutual-fund').map(async (position) => {
+    const key = quoteKey(position)
+    if (!hasCompatibleFundScheme(position)) {
+      outcomes.push({ key, status: 'failed' })
+      return
     }
-  }
-  await Promise.all([refreshEquities(), ...Array.from({ length: Math.min(NAV_REQUEST_CONCURRENCY, funds.length) }, () => worker())])
+    const code = position.mfScheme!.code
+    const due = navCheckDue(code)
+    const quote = await fetchNavByCode(code, signal)
+    const check = savedNavCheck(code)
+    if (!quote || check?.fetchedAt !== check?.at) outcomes.push({ key, status: 'failed', ...(quote ? { quote } : {}) })
+    else outcomes.push({ key, quote, status: due ? 'updated' : 'skipped' })
+  }))
+  await Promise.all([refreshEquities(), refreshFunds()])
 
   for (const outcome of outcomes) {
     if (!outcome.quote) continue
@@ -620,9 +662,33 @@ export function fetchNavHistory(
     fetchNavHistoryUncached(code, rangeFrom, rangeTo, requestSignal), signal)
 }
 
-/** Fresh published NAVs for a scheme between two IST dates (YYYY-MM-DD); null when the source is unreachable. */
-export function fetchSchemeNavs(code: number, from: string, to: string, signal?: AbortSignal): Promise<HistoryPoint[] | null> {
-  return fetchNavHistoryUncached(code, from, to, signal ?? AbortSignal.timeout(12000))
+/**
+ * Published NAVs for a scheme from an IST date (YYYY-MM-DD), or null when no source is reachable. AMFI publishes them first but
+ * answers one week at a time; MFAPI, which can run days behind, covers the whole range when AMFI has nothing. Each lookup runs
+ * once per check time, and its answer is reused until the next.
+ */
+export async function fetchSchemeNavs(code: number, from: string, to: string, signal: AbortSignal = AbortSignal.timeout(24000)): Promise<HistoryPoint[] | null> {
+  const key = `${code}:${from}`
+  const check = savedNavCheck(key)
+  if (check && checkedThisRound(check)) return check.fetchedAt ? check.points : null
+  return sharedSchemeNavs(key, async (request) => {
+    const askedAt = Date.now()
+    const published = await fetchAmfiNavs(code, from, request)
+    const navs = published?.length ? published : await fetchNavHistoryUncached(code, from, to, request) ?? published
+    if (!request.aborted) recordNavChecks([[key, navs]], askedAt)
+    return navs
+  }, signal)
+}
+
+async function fetchAmfiNavs(code: number, from: string, signal: AbortSignal): Promise<HistoryPoint[] | null> {
+  try {
+    const response = await fetch(`/api/schemeNavs?code=${code}&from=${from}`, { signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]) })
+    if (!response.ok) return null
+    const { points } = (await response.json()) as { points?: unknown }
+    return Array.isArray(points) ? validNavs(points) : null
+  } catch {
+    return null
+  }
 }
 
 function navPoints(rows: { date?: string; nav?: string }[] = []): HistoryPoint[] {

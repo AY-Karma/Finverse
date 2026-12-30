@@ -1,3 +1,5 @@
+/** Most funds one AMFI NAV request may ask for. */
+export const MAX_SCHEME_CODES = 100
 export const MAX_MARKET_SYMBOLS = 25
 
 const MARKET_SYMBOL_PATTERN = /^(?:\^[A-Z0-9][A-Z0-9._-]{0,30}|[A-Z0-9][A-Z0-9._=&-]{0,31})$/

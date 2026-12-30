@@ -40,6 +40,11 @@ const HOLIDAYS_BY_YEAR: Readonly<Record<string, readonly MarketHoliday[]>> = {
   ],
 }
 
+/** Holiday dates shared with SIP NAV date projections. */
+export function marketHolidays(year: string): readonly MarketHoliday[] | undefined {
+  return HOLIDAYS_BY_YEAR[year]
+}
+
 const IST_OFFSET_MS = 330 * 60_000
 const DAY_MS = 24 * 60 * 60_000
 const MARKET_OPEN_MIN = 9 * 60 + 15

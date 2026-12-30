@@ -4,8 +4,9 @@ import { privateValue } from './privacy'
 import { emptyMonitorReadingState, parseMonitorReadingState, type MonitorReadingState } from './monitorReading'
 import { parseWatchSecurity, watchSecurityKey, type WatchSecurity } from './watchSecurity'
 import { useWatchQuotes } from './useWatchQuotes'
-import { MAX_SIP_PLANS, istToday, parseSipPlan, settleSipPlan, usesEquityCalendar, type SipPlan } from './sipPlans'
+import { MAX_SIP_PLANS, editSipPlan, istToday, parseSipPlan, settleSipPlan, usesEquityCalendar, type SipPlan } from './sipPlans'
 import { reconcileSipImports } from './sipHoldings'
+import { lastNavRefreshAt, latestDueNavDate } from './navRefreshSchedule'
 import { dismissFollowNotice, EMPTY_FOLLOWS, toggleFollowedDay, type MonitorFollows } from './monitorFollows'
 import { fetchSchemeNavs } from './live'
 import {
@@ -54,17 +55,17 @@ export function useMonitor() {
     setStorageError(restored.error)
   }, [])
 
-  // Records due SIP instalments once their NAV is published; rechecked every 30 minutes while any are waiting.
+  // Records due SIP instalments once their NAV should be out; a late one is looked for again at the next NAV check time.
   const sipToday = istToday(now)
-  const dueSips = (state.sipPlans ?? []).filter((plan) => !plan.paused && plan.start <= sipToday)
-  const dueSipKey = dueSips.map((plan) => `${plan.id}:${plan.schemeCode}:${plan.start}`).join(',')
-  const sipCheck = Math.floor(now / (30 * 60_000))
+  const dueSips = (state.sipPlans ?? []).filter((plan) => (plan.pending?.length || !plan.paused) && (plan.pending?.[0]?.date ?? plan.start) <= latestDueNavDate(now))
+  const dueSipKey = dueSips.map((plan) => `${plan.id}:${plan.schemeCode}:${plan.start}:${plan.pending?.map((item) => item.date).join(';')}`).join(',')
+  const sipCheck = lastNavRefreshAt(now)
   useEffect(() => {
     if (!dueSipKey || workspaceReadOnly || !settings.allowExternalData) return
     const controller = new AbortController()
     void (async () => {
       for (const plan of dueSips) {
-        const navs = await fetchSchemeNavs(plan.schemeCode, plan.start, sipToday, controller.signal)
+        const navs = await fetchSchemeNavs(plan.schemeCode, plan.pending?.[0]?.date ?? plan.start, sipToday, controller.signal)
         if (!navs?.length || controller.signal.aborted) continue
         setState((current) => {
           let changed = false
@@ -275,9 +276,10 @@ export function useMonitor() {
 
   function saveSipPlan(input: SipPlan): boolean {
     if (!canChangeMonitor()) return false
-    const plan = parseSipPlan(input)
     const plans = state.sipPlans ?? []
-    const existing = plans.some((item) => item.id === input.id)
+    const previous = plans.find((item) => item.id === input.id)
+    const existing = !!previous
+    const plan = parseSipPlan(previous ? editSipPlan(previous, input, sipToday) : input)
     if (!plan) {
       setStatusMessage('Check the SIP amount, date, provider and payment method.')
       return false
@@ -354,7 +356,7 @@ export function useMonitor() {
         : result.reason === 'no-live-listings'
           ? 'No verified NSE match is available for live prices. Imported values are retained.'
         : result.reason === 'scheduled-nav'
-          ? 'Mutual-fund NAVs update at scheduled publication checks.'
+          ? 'Mutual-fund NAVs update by themselves once AMFI publishes them.'
         : result.reason === 'disabled'
           ? 'Market data is paused. Reload this tab to continue.'
           : result.reason === 'cooldown'

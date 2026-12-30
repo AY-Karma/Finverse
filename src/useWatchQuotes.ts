@@ -6,7 +6,6 @@ import { watchSecurityKey, type WatchSecurity } from './watchSecurity'
 import { fetchWatchQuote } from './watchSecuritySearch'
 
 const STOCK_REFRESH_MS = 5 * 60_000
-const FUND_RECHECK_MS = 3 * 60 * 60_000
 // Closing prices settle some minutes after 15:30, and the provider can serve a copy up to five minutes old.
 const CLOSE_SETTLE_MS = 20 * 60_000
 
@@ -33,20 +32,14 @@ export function useWatchQuotes(securities: WatchSecurity[], enabled: boolean, no
     void (async () => {
       const fetched: Record<string, LiveQuote> = {}
       const due = [...wanted].filter(([key, security]) => {
-        const known = quotesRef.current[key]
-        if (security.kind !== 'fund') return manual || stockDue(known)
-        return !known?.fetchedAt || Date.now() - known.fetchedAt >= FUND_RECHECK_MS
+        // Funds answer from their saved NAV unless a newer one could be out.
+        return security.kind === 'fund' || manual || stockDue(quotesRef.current[key])
       })
-      // Stock requests started together are batched into one call; funds go one at a time.
-      await Promise.all(due.filter(([, security]) => security.kind === 'equity').map(async ([key, security]) => {
+      // Requests started together are batched into one call.
+      await Promise.all(due.map(async ([key, security]) => {
         const quote = await fetchWatchQuote(security, controller.signal)
         if (quote) fetched[key] = quote
       }))
-      for (const [key, security] of due) {
-        if (security.kind !== 'fund') continue
-        const quote = await fetchWatchQuote(security, controller.signal)
-        if (quote) fetched[key] = quote
-      }
       setQuotes((current) => Object.fromEntries(Object.entries({ ...current, ...fetched }).filter(([key]) => wanted.has(key))))
     })().catch(() => {})
     return () => controller.abort()

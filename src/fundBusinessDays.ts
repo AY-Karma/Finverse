@@ -1,3 +1,5 @@
+import { marketHolidays } from './marketCalendar'
+
 export interface FundBusinessCalendar {
   from: string
   through: string
@@ -6,15 +8,12 @@ export interface FundBusinessCalendar {
 }
 
 // Exchange-calendar estimate for non-ETF domestic equity SIPs, not an AMC allotment guarantee.
-export const EQUITY_MF_MARKET_CALENDAR_2026: FundBusinessCalendar = {
-  from: '2026-01-01', through: '2026-12-31',
-  holidays: [
-    '2026-01-15', '2026-01-26', '2026-03-03', '2026-03-26', '2026-03-31',
-    '2026-04-03', '2026-04-14', '2026-05-01', '2026-05-28', '2026-06-26',
-    '2026-09-14', '2026-10-02', '2026-10-20', '2026-11-10', '2026-11-24', '2026-12-25',
-  ],
+const PUBLISHED_MF_CALENDAR_YEARS = ['2026', '2027'] as const
+export const EQUITY_MF_MARKET_CALENDAR: FundBusinessCalendar = {
+  from: '2026-01-01', through: '2027-12-31',
+  holidays: PUBLISHED_MF_CALENDAR_YEARS.flatMap((year) => marketHolidays(year)?.map((holiday) => holiday.date) ?? []),
   source: {
-    label: 'NSE MF Invest 2026',
+    label: 'NSE market calendar',
     url: 'https://nsearchives.nseindia.com/content/circulars/NMF71897.pdf',
     amendments: ['https://nsearchives.nseindia.com/content/circulars/NMF72281.pdf'],
   },

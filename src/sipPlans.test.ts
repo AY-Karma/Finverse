@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sipUnits, usesEquityCalendar, dueSipDates, pendingSipDate, settleSipPlan, normalizeSipAmountInput, parseSipAmount, parseSipPlan, sipDateOnOrAfter, sipSchedule, type SipPlan } from './sipPlans'
+import { sipUnits, usesEquityCalendar, dueSipDates, editSipPlan, freezeDueSipInstalments, pendingSipDate, settleSipPlan, normalizeSipAmountInput, parseSipAmount, parseSipPlan, sipDateOnOrAfter, sipSchedule, type SipPlan } from './sipPlans'
 
 const plan: SipPlan = { id: 'p1', schemeCode: 122639, schemeName: 'Parag Parikh Flexi Cap Fund Direct Growth', amount: 5000, day: 5, start: '2026-12-05', provider: 'groww', method: 'Provider AutoPay', paused: false }
 
@@ -82,6 +82,62 @@ describe('SIP instalment registration', () => {
     expect(parseSipPlan({ ...settled, instalments: [{ date: '2026-10-05', status: 'recorded', amount: 5000, navDate: '2026-10-04', nav: 80, units: 62.5 }] })).toBeNull()
     expect(parseSipPlan({ ...settled, instalments: [{ date: '2026-10-05', status: 'recorded', amount: 5000, navDate: '2026-10-05', nav: -1, units: 62.5 }] })).toBeNull()
   })
+
+  it('freezes due waiting instalments before edits and settles them before the live schedule', () => {
+    const waiting = { ...live, amount: 7000, start: '2026-10-05' }
+    const frozen = freezeDueSipInstalments(waiting, '2026-11-22')
+    expect(frozen).toMatchObject({ start: '2026-12-05', pending: [
+      { date: '2026-10-05', amount: 7000, skipped: false }, { date: '2026-11-05', amount: 7000, skipped: false },
+    ] })
+    expect(pendingSipDate({ ...frozen, paused: true }, '2026-11-22')).toBe('2026-10-05')
+    const paused = settleSipPlan({ ...frozen, amount: 9000, day: 10, paused: true }, '2026-11-22', navs)
+    expect(paused.instalments?.map((item) => item.status === 'recorded' && [item.date, item.amount])).toEqual([
+      ['2026-10-05', 7000], ['2026-11-05', 7000],
+    ])
+    expect(paused.start).toBe('2026-12-05')
+    expect(sipDateOnOrAfter(paused, '2026-11-22')).toBe('2026-12-10')
+  })
+
+  it('preserves skipped due dates across a later skip, while allowing today to be skipped', () => {
+    const earlierSkipped = { ...live, skipDate: '2026-10-05' }
+    const frozen = freezeDueSipInstalments(earlierSkipped, '2026-11-22')
+    expect(frozen.pending).toEqual([{ date: '2026-10-05', amount: 5000, skipped: true }, { date: '2026-11-05', amount: 5000, skipped: false }])
+    expect(frozen.skipDate).toBeUndefined()
+    const today = { ...plan, start: '2026-11-05', day: 5 }
+    expect(freezeDueSipInstalments(today, '2026-11-05', '2026-11-05')).toBe(today)
+  })
+
+  it('does not record dates that passed during a pause when tracking resumes', () => {
+    const beforeDue = { ...plan, start: '2026-12-05', day: 5 }
+    const paused = { ...freezeDueSipInstalments(beforeDue, '2026-12-04'), paused: true }
+    const elapsed = freezeDueSipInstalments(paused, '2027-01-06')
+    expect(elapsed).toBe(paused)
+    const resumed = { ...elapsed, paused: false, start: sipDateOnOrAfter(elapsed, '2027-01-06') }
+    expect(resumed.start).toBe('2027-02-05')
+    expect(settleSipPlan(resumed, '2027-01-06', [{ date: '2027-01-05', close: 100 }]).instalments).toBeUndefined()
+  })
+
+  it('lets an edit move the schedule earlier, or later in the same month, around a waiting instalment', () => {
+    expect(editSipPlan({ ...plan, start: '2027-01-20', day: 20 }, { ...plan, start: '2027-01-05', day: 5 }, '2026-12-30').start).toBe('2027-01-05')
+    const moved = editSipPlan(plan, { ...plan, start: '2026-12-20', day: 20, amount: 9000 }, '2026-12-10')
+    expect(moved).toMatchObject({ start: '2026-12-20', amount: 9000, pending: [{ date: '2026-12-05', amount: 5000, skipped: false }] })
+    const settled: SipPlan = { ...plan, start: '2027-01-05', instalments: [{ date: '2026-12-05', status: 'skipped' }] }
+    expect(editSipPlan(settled, { ...settled, start: '2026-12-05' }, '2026-12-05').start).toBe('2027-01-05')
+  })
+
+  it('skips and restores an instalment on its due day', () => {
+    const skipped = editSipPlan(plan, { ...plan, skipDate: '2026-12-05' }, '2026-12-05')
+    expect(skipped).toMatchObject({ start: '2026-12-05', skipDate: '2026-12-05' })
+    const restored = editSipPlan(skipped, { ...skipped, skipDate: undefined }, '2026-12-05')
+    expect(restored.pending).toBeUndefined()
+    expect(settleSipPlan(restored, '2026-12-05', [{ date: '2026-12-07', close: 100 }, { date: '2026-12-05', close: 100 }], false).instalments?.[0]).toMatchObject({ status: 'recorded' })
+  })
+
+  it('validates frozen fields and accepts old saved plans without them', () => {
+    expect(parseSipPlan(plan)?.pending).toBeUndefined()
+    expect(parseSipPlan({ ...plan, pending: [{ date: '2026-12-05', amount: 5000, skipped: false }] })?.pending).toEqual([{ date: '2026-12-05', amount: 5000, skipped: false }])
+    expect(parseSipPlan({ ...plan, pending: [{ date: '2026-02-31', amount: 5000, skipped: false }] })).toBeNull()
+  })
 })
 
 describe('SIP allotment precision', () => {
@@ -100,5 +156,12 @@ describe('SIP allotment precision', () => {
     expect(usesEquityCalendar('ICICI Prudential Liquid Fund Direct Growth')).toBe(false)
     expect(usesEquityCalendar('Example Fund', 'Overnight')).toBe(false)
     expect(usesEquityCalendar('Parag Parikh Flexi Cap Fund')).toBe(true)
+  })
+
+  it('projects and settles the 2027 Republic Day SIP on the next business day', () => {
+    const republicDay = { ...plan, start: '2027-01-26', day: 26 }
+    const settled = settleSipPlan(republicDay, '2027-01-27', [{ date: '2027-01-27', close: 100 }])
+    expect(settled.instalments?.[0]).toMatchObject({ date: '2027-01-26', navDate: '2027-01-27' })
+    expect(settleSipPlan({ ...plan, start: '2026-12-31', day: 31 }, '2026-12-31', [{ date: '2026-12-31', close: 100 }]).instalments?.[0]).toMatchObject({ date: '2026-12-31', navDate: '2026-12-31' })
   })
 })

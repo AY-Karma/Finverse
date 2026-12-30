@@ -116,6 +116,10 @@
 .sip-disclaimer > p { margin: 0; padding: 0 14px 14px; color: var(--ink-subtle); font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
 .sip-plan-record { margin: 6px 0 0 46px; color: var(--ink-muted); font-size: 14px; font-variant-numeric: tabular-nums; }
 .sip-plan-record[data-pending='true'] { color: var(--ink-subtle); }
+.sip-import-question { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 8px 0 0 46px; color: var(--ink); font-size: 14px; }
+.sip-import-question > span { min-width: 0; }
+.sip-import-question button { min-height: 36px; padding: 5px 10px; border: 1px solid var(--hairline-strong); border-radius: 6px; background: var(--surface-2); color: var(--ink); font: inherit; cursor: pointer; }
+.sip-import-question button:disabled { opacity: .5; cursor: default; }
 .sip-history { margin: 8px 0 0 46px; padding: 10px 14px; border: 1px solid var(--hairline-strong); border-radius: 8px; }
 .sip-history ul { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
 .sip-history li { display: grid; grid-template-columns: 7ch minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 12px; align-items: baseline; padding: 8px 0; color: var(--ink-muted); font-size: 14px; font-variant-numeric: tabular-nums; }
@@ -124,7 +128,8 @@
 .sip-history-skipped { grid-column: 2 / -1; }
 .sip-history > p { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--hairline-strong); color: var(--ink); font-size: 14px; }
 @media (max-width: 640px) {
-  .sip-plan-record { margin-left: 0; }
+  .sip-plan-record, .sip-import-question { margin-left: 0; }
+  .sip-import-question button { min-height: 44px; }
   .sip-record-nav { display: none; }
   .sip-history { margin: 6px 0 0; padding: 4px 12px 10px; }
   .sip-history li { grid-template-columns: 6ch minmax(0, 1fr) auto; gap: 8px; padding: 7px 0; }

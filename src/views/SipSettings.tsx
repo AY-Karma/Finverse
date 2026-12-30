@@ -4,15 +4,16 @@ import { useStore } from '../useStore'
 import { useMonitor } from '../useMonitor'
 import { privateValue } from '../privacy'
 import { hasCompatibleFundScheme } from '../fundSchemes'
-import { EQUITY_MF_MARKET_CALENDAR_2026, nextFundBusinessDate } from '../fundBusinessDays'
+import { EQUITY_MF_MARKET_CALENDAR, nextFundBusinessDate } from '../fundBusinessDays'
 import {
-  SIP_PAYMENT_METHODS, SIP_PROVIDERS, isSipDate, istToday, normalizeSipAmountInput, parseSipAmount, pendingSipDate, sipDateOnOrAfter, sipSchedule, type SipPlan,
+  SIP_PAYMENT_METHODS, SIP_PROVIDERS, isSipDate, istToday, normalizeSipAmountInput, parseSipAmount, pendingSipDate, sipDateOnOrAfter, sipSchedule, usesEquityCalendar, type SipPlan,
 } from '../sipPlans'
 import { ActionIcon } from './ActionIcon'
 import { SipSelect } from './SipSelect'
 import { FundSchemeReview } from './FundSchemeReview'
 import './sipSettings.css'
 import { randomId } from '../randomId'
+import { answerSipImport, sipImportQuestions } from '../sipHoldings'
 
 type Scheme = { code: number; name: string; usesEquityCalendar: boolean }
 type Draft = { schemeCode: number; amount: string; day: number; start: string; provider: string; method: string }
@@ -23,12 +24,9 @@ const ordinal = (day: number) => `${day}${day % 100 >= 11 && day % 100 <= 13 ? '
 const navMoney = (value: number) => numberFormatter({ style: 'currency', currency: 'INR', minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(value)
 const unitCount = (value: number) => numberFormatter({ maximumFractionDigits: 3 }).format(value)
 const providerName = (id: string) => SIP_PROVIDERS.find((provider) => provider.id === id)?.name ?? 'Other provider'
-// The exchange calendar suits domestic equity schemes; liquid and overnight funds follow different allotment rules.
-const usesEquityCalendar = (name: string, category = '') => !/\b(liquid|overnight)\b/i.test(`${name} ${category}`)
-
 /** Mutual-fund scheme confirmation and, as its own setting below it, recurring SIP tracking. */
 export function SipSettings() {
-  const { positions, settings } = useStore()
+  const { positions, folios, settings } = useStore()
   const controller = useMonitor()
   const hidden = settings.hideValues
   const funds = positions.filter((position) => position.type === 'mutual-fund')
@@ -70,7 +68,7 @@ export function SipSettings() {
   const planName = (plan: Pick<SipPlan, 'schemeCode' | 'schemeName'>) => schemeFor(plan.schemeCode)?.name ?? plan.schemeName
   function navEstimate(code: number, scheduled: string): { text: string; title: string } | null {
     if (schemeFor(code)?.usesEquityCalendar === false) return null
-    const projected = nextFundBusinessDate(scheduled, EQUITY_MF_MARKET_CALENDAR_2026)
+    const projected = nextFundBusinessDate(scheduled, EQUITY_MF_MARKET_CALENDAR)
     if (projected.status === 'invalid-date') return null
     if (projected.status === 'calendar-unavailable') return { text: 'NAV date pending', title: `Estimated NAV pending: ${scheduled.slice(0, 4)} calendar unavailable.` }
     const title = `Estimated NAV: ${longDate(projected.date)}${projected.rolledForward ? ' (next business day)' : ''}`
@@ -121,8 +119,7 @@ export function SipSettings() {
     setMessage(existing ? 'SIP tracking updated.' : 'SIP tracking added.'); closeEditor()
   }
   function update(plan: SipPlan, patch: Partial<SipPlan>, notice = '') {
-    const { skipDate: _skip, ...rest } = plan
-    const next = { ...rest, ...patch }
+    const next = { ...plan, ...patch }
     if (!controller.saveSipPlan(next)) { setMessage(controller.statusMessage || 'SIP tracking could not be updated.'); return }
     setMessage(notice)
   }
@@ -142,7 +139,7 @@ export function SipSettings() {
       <SipSelect label="Payment method" value={draft.method} onChange={(method) => setDraft({ ...draft, method })} options={SIP_PAYMENT_METHODS.map((method) => ({ value: method, label: method, separatorBefore: method === 'Manual payment' }))} />
     </div>
     {draft.day > 28 && <p className="sip-note">In shorter months, the last calendar day is used. The scheme’s business-day rules still apply.</p>}
-    {schemeFor(draft.schemeCode)?.usesEquityCalendar !== false && <div className="sip-estimate-note"><ActionIcon name="latest" /><p>NAV date estimate: next business day on the 2026 MF exchange calendar.</p></div>}
+    {schemeFor(draft.schemeCode)?.usesEquityCalendar !== false && <div className="sip-estimate-note"><ActionIcon name="latest" /><p>NAV date estimate: next business day on the MF exchange calendar.</p></div>}
     {error && <p className="sip-error" role="alert">{error}</p>}
     <div className="sip-form-actions"><button type="submit" className="btn btn--primary" disabled={readOnly}>{editor === 'new' ? 'Add SIP tracking' : 'Save changes'}</button><button type="button" className="btn btn--secondary" onClick={closeEditor}>Cancel</button></div>
   </form>
@@ -158,6 +155,8 @@ export function SipSettings() {
     const last = recorded.at(-1)
     const pending = pendingSipDate(plan, today)
     const showHistory = historyId === plan.id && !!plan.instalments?.length
+    const questions = sipImportQuestions([plan], folios)
+    const addedUnits = (plan.instalments ?? []).reduce((total, item) => total + (item.status === 'recorded' && item.added && !item.imported ? item.units : 0), 0)
     return <div className={`sip-plan${plan.paused ? ' sip-plan--paused' : ''}`}>
       <div className="sip-plan-main"><div className="sip-plan-name"><span className="sip-fund-mark" aria-hidden="true">{hidden ? '•' : name.charAt(0).toUpperCase()}</span><div><strong>{mask(name)}</strong><span>{mask(providerName(plan.provider))}{!schemeFor(plan.schemeCode) && ' · Not in current holdings'}</span></div></div><div className="sip-plan-amount"><strong>{mask(money(plan.amount))}</strong><span>Every {ordinal(plan.day)}</span></div></div>
       <p className="sip-plan-context" data-state={state}>
@@ -169,10 +168,15 @@ export function SipSettings() {
         {pending ? <>{shortDate(pending)} instalment · awaiting NAV</>
           : <>Last {shortDate(last!.date)}<span className="sip-record-nav"> · NAV {mask(navMoney(last!.nav))}{last!.navDate !== last!.date && ` on ${shortDate(last!.navDate)}`}</span> · {mask(`${unitCount(last!.units)} units`)}{last!.imported ? ` · in ${shortDate(last!.imported.statementDate)} import` : ' est.'}</>}
       </p>}
+      {questions.map((question) => <div className="sip-import-question" key={`${question.date}:${question.accountId}:${question.importId}`}>
+        <span>{hidden ? 'Is this SIP in the import?' : `Is your ${shortDate(question.date)} SIP in ${mask(question.folioName)}?`}</span>
+        <button type="button" disabled={readOnly} onClick={() => controller.saveSipPlan(answerSipImport(plan, question.date, question, true))}>Yes</button>
+        <button type="button" disabled={readOnly} onClick={() => controller.saveSipPlan(answerSipImport(plan, question.date, question, false))}>Not yet</button>
+      </div>)}
       <div className="sip-actions">
         <button type="button" data-sip-edit={plan.schemeCode} disabled={readOnly} onClick={() => openEditor(plan)}>Edit</button>
         <button type="button" disabled={readOnly} aria-label={`${plan.paused ? 'Resume' : 'Pause'} tracking for ${mask(name)}`} onClick={() => update(plan, plan.paused ? { paused: false, start: sipDateOnOrAfter(plan, today) } : { paused: true })}>{plan.paused ? 'Resume' : 'Pause'}</button>
-        {!plan.paused && <button type="button" disabled={readOnly} onClick={() => update(plan, schedule.skipped ? {} : { skipDate: schedule.next }, schedule.skipped ? 'Next instalment restored.' : 'Next instalment skipped in Finverse.')}>{schedule.skipped ? 'Undo skip' : 'Skip next'}</button>}
+        {!plan.paused && <button type="button" disabled={readOnly} onClick={() => update(plan, schedule.skipped ? { skipDate: undefined } : { skipDate: schedule.next }, schedule.skipped ? 'Next instalment restored.' : 'Next instalment skipped in Finverse.')}>{schedule.skipped ? 'Undo skip' : 'Skip next'}</button>}
         {!!plan.instalments?.length && <button type="button" aria-expanded={showHistory} onClick={() => setHistoryId(showHistory ? null : plan.id)}>History ({plan.instalments.length})</button>}
         <button type="button" className="sip-remove" disabled={readOnly} onClick={() => setDeleteId(plan.id)}>Remove</button>
       </div>
@@ -187,7 +191,7 @@ export function SipSettings() {
         </li>)}</ul>
         <p>{recorded.length} recorded · {mask(money(recorded.reduce((total, item) => total + item.amount, 0)))} · {mask(`${unitCount(recorded.reduce((total, item) => total + item.units, 0))} units`)}{recorded.some((item) => !item.imported && item.added) && ` · ${recorded.filter((item) => !item.imported && item.added).length} added to holdings`}</p>
       </div>}
-      {deleteId === plan.id && <div className="sip-delete" role="group" aria-label={`Remove tracking for ${mask(name)}`}><p>Remove tracking for <strong>{mask(name)}</strong>?</p><div className="sip-actions"><button type="button" onClick={() => { if (controller.deleteSipPlan(plan.id)) setMessage('SIP tracking removed.'); setDeleteId(null); setEditor(null); addButton.current?.focus() }}>Remove tracking</button><button type="button" data-sip-keep onClick={() => setDeleteId(null)}>Keep SIP</button></div></div>}
+      {deleteId === plan.id && <div className="sip-delete" role="group" aria-label={`Remove tracking for ${mask(name)}`}><p>Remove tracking for <strong>{mask(name)}</strong>?{addedUnits > 0 && <> This removes {mask(`${unitCount(addedUnits)} units`)} from holdings.</>}</p><div className="sip-actions"><button type="button" disabled={readOnly} onClick={() => { if (controller.deleteSipPlan(plan.id)) setMessage('SIP tracking removed.'); setDeleteId(null); setEditor(null); addButton.current?.focus() }}>Remove tracking</button><button type="button" data-sip-keep onClick={() => setDeleteId(null)}>Keep SIP</button></div></div>}
     </div>
   }
 
