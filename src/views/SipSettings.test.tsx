@@ -20,6 +20,8 @@ const pending: Position = { ...confirmed, id: 'mid', name: 'Motilal Oswal Midcap
 let root: Root
 let container: HTMLDivElement
 const button = (text: string) => [...container.querySelectorAll<HTMLButtonElement>('button')].find((item) => item.textContent === text)
+/** Opens a SIP row, which holds its history and actions. */
+const openPlan = () => act(async () => container.querySelector<HTMLButtonElement>('.sip-plan-toggle[aria-expanded="false"]')!.click())
 const saved = () => JSON.parse(localStorage.getItem(MONITOR_STORAGE_KEY) ?? '{}').sipPlans
 
 async function render(positions: Position[], hideValues = false, folios: ReturnType<typeof folioFixture>[] = [], readOnly = false) {
@@ -58,7 +60,9 @@ it('tracks a SIP for an imported fund, saves it and keeps it across reloads', as
   expect(container.querySelector<HTMLInputElement>('input[type="date"]')!.value).toBe('2026-12-05')
   await act(async () => container.querySelector('form')!.requestSubmit())
   expect(saved()).toEqual([expect.objectContaining({ schemeCode: 122639, schemeName, amount: 5000, day: 5, start: '2026-12-05', provider: 'groww', paused: false })])
-  expect(container.querySelector('.sip-plan-context')!.textContent).toBe('ActiveNext 5 DecNAV est. 7 Dec')
+  expect(container.querySelector('.sip-plan-context')!.textContent).toBe('Next 5 Dec')
+  await openPlan()
+  expect(container.querySelector('.sip-plan-terms')!.textContent).toBe('Groww · Every 5th · NAV est. 7 Dec')
   expect(container.querySelector('.sip-schemes .listing-review-copy')!.textContent).toBe('Recurring SIPs1 SIP tracked · ₹5,000 / month')
 
   await act(async () => root.unmount())
@@ -74,8 +78,9 @@ it('skips one instalment, pauses, resumes and removes tracking', async () => {
   await act(async () => root.unmount())
   root = createRoot(container)
   await render([confirmed])
+  await openPlan()
   await act(async () => button('Skip next')!.click())
-  expect(container.querySelector('.sip-plan-context')!.textContent).toBe('Skipped 5 DecNext 5 Jan 2027')
+  expect(container.querySelector('.sip-plan-context')!.textContent).toBe('Skipped 5 Dec → Next 5 Jan 2027')
   expect(saved()[0].skipDate).toBe('2026-12-05')
   await act(async () => button('Pause')!.click())
   await act(async () => button('Resume')!.click())
@@ -99,6 +104,7 @@ it.each([
   const plan = { id: 'p1', schemeCode: 122639, schemeName, amount: 5000, provider: 'zerodha', method: 'Provider AutoPay', paused: false, ...schedule }
   localStorage.setItem(MONITOR_STORAGE_KEY, JSON.stringify({ version: 1, rules: [], events: [], alerts: [], sipPlans: [plan] }))
   await render([confirmed])
+  await openPlan()
   await act(async () => button('Edit')!.click())
   await act(async () => container.querySelector('form')!.requestSubmit())
   if (_label === 'an instalment still waiting for its NAV') {
@@ -142,6 +148,7 @@ it('freezes a waiting instalment when skipping the next scheduled date', async (
     { id: 'p1', schemeCode: 122639, schemeName, amount: 5000, day: 20, start: '2026-11-20', provider: 'zerodha', method: 'Provider AutoPay', paused: false },
   ] }))
   await render([confirmed])
+  await openPlan()
   await act(async () => button('Skip next')!.click())
   expect(saved()[0]).toMatchObject({ skipDate: '2026-12-20', start: '2026-12-20', pending: [{ date: '2026-11-20', amount: 5000, skipped: false }] })
 })
@@ -152,6 +159,7 @@ it('mentions added units when removing a plan and omits the detail when there ar
       instalments: [{ date: '2026-11-05', status: 'recorded', amount: 5000, navDate: '2026-11-05', nav: 100, units: 50, added: true }] },
   ] }))
   await render([confirmed])
+  await openPlan()
   await act(async () => button('Remove')!.click())
   expect(container.querySelector('.sip-delete')?.textContent).toContain('50 units from holdings')
   await act(async () => button('Keep SIP')!.click())
@@ -161,6 +169,7 @@ it('mentions added units when removing a plan and omits the detail when there ar
   await act(async () => root.unmount())
   root = createRoot(container)
   await render([confirmed])
+  await openPlan()
   await act(async () => button('Remove')!.click())
   expect(container.querySelector('.sip-delete')?.textContent).not.toContain('units from holdings')
 })
@@ -174,4 +183,16 @@ it('labels a tracked SIP whose fund is no longer held, and hides everything when
   await render([confirmed], true)
   expect(container.querySelector('.sip-hidden')).not.toBeNull()
   expect(container.textContent).not.toContain('Sold Fund')
+})
+
+it('keeps history and actions inside the row until it is opened', async () => {
+  localStorage.setItem(MONITOR_STORAGE_KEY, JSON.stringify({ version: 1, rules: [], events: [], alerts: [], sipPlans: [
+    { id: 'p1', schemeCode: 122639, schemeName, amount: 5000, day: 20, start: '2026-11-20', provider: 'zerodha', method: 'Provider AutoPay', paused: false,
+      instalments: [{ date: '2026-10-20', status: 'recorded', amount: 5000, navDate: '2026-10-20', nav: 100, units: 50 }] },
+  ] }))
+  await render([confirmed])
+  expect(container.querySelector('.sip-plan')!.textContent).toBe(`${schemeName}₹5,000Next 20 Dec`)
+  await openPlan()
+  expect([...container.querySelectorAll('.sip-history li')].map((item) => item.textContent)).toEqual(['20 NovWaiting for NAV', '20 Oct₹5,000NAV ₹100.00+50 units est.'])
+  expect(button('Edit')).toBeDefined()
 })
