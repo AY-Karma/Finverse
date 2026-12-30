@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EQUITY_MF_MARKET_CALENDAR_2026, nextFundBusinessDate, type FundBusinessCalendar } from './fundBusinessDays'
+import { EQUITY_MF_MARKET_CALENDAR, nextFundBusinessDate, type FundBusinessCalendar } from './fundBusinessDays'
 
 const calendar: FundBusinessCalendar = {
   from: '2026-01-01', through: '2026-12-31',
@@ -19,8 +19,11 @@ describe('mutual-fund next-business-day projection', () => {
 })
 
 it('includes the official January amendment without treating settlement-only bank holidays as equity closures', () => {
-  expect(nextFundBusinessDate('2026-01-15', EQUITY_MF_MARKET_CALENDAR_2026)).toEqual({ status: 'available', date: '2026-01-16', rolledForward: true })
-  expect(nextFundBusinessDate('2026-02-19', EQUITY_MF_MARKET_CALENDAR_2026)).toEqual({ status: 'available', date: '2026-02-19', rolledForward: false })
-  expect(nextFundBusinessDate('2026-04-01', EQUITY_MF_MARKET_CALENDAR_2026)).toEqual({ status: 'available', date: '2026-04-01', rolledForward: false })
-  expect(nextFundBusinessDate('2026-11-08', EQUITY_MF_MARKET_CALENDAR_2026)).toEqual({ status: 'available', date: '2026-11-09', rolledForward: true })
+  expect(nextFundBusinessDate('2026-01-15', EQUITY_MF_MARKET_CALENDAR)).toEqual({ status: 'available', date: '2026-01-16', rolledForward: true })
+  expect(nextFundBusinessDate('2026-02-19', EQUITY_MF_MARKET_CALENDAR)).toEqual({ status: 'available', date: '2026-02-19', rolledForward: false })
+  expect(nextFundBusinessDate('2026-04-01', EQUITY_MF_MARKET_CALENDAR)).toEqual({ status: 'available', date: '2026-04-01', rolledForward: false })
+  expect(nextFundBusinessDate('2026-11-08', EQUITY_MF_MARKET_CALENDAR)).toEqual({ status: 'available', date: '2026-11-09', rolledForward: true })
+  expect(nextFundBusinessDate('2026-12-31', EQUITY_MF_MARKET_CALENDAR)).toEqual({ status: 'available', date: '2026-12-31', rolledForward: false })
+  expect(nextFundBusinessDate('2027-01-26', EQUITY_MF_MARKET_CALENDAR)).toEqual({ status: 'available', date: '2027-01-27', rolledForward: true })
+  expect(nextFundBusinessDate('2028-01-03', EQUITY_MF_MARKET_CALENDAR)).toEqual({ status: 'calendar-unavailable' })
 })

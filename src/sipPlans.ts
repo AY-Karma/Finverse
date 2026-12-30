@@ -1,11 +1,13 @@
-import { EQUITY_MF_MARKET_CALENDAR_2026, isCalendarDate, nextFundBusinessDate } from './fundBusinessDays'
+import { EQUITY_MF_MARKET_CALENDAR, isCalendarDate, nextFundBusinessDate } from './fundBusinessDays'
 
 /** A later import that already contains an instalment. Units and NAV are set only when the import pins them down exactly. */
-export interface SipImportMatch { statementDate: string; units?: number; nav?: number }
+export interface SipImportMatch { statementDate: string; accountId?: string; importId?: string; carriedImportIds?: string[]; units?: number; nav?: number }
+export interface SipImportReview { accountId: string; importId: string; statementDate: string }
+export interface PendingSipInstalment { date: string; amount: number; skipped: boolean }
 
 /** One settled instalment: recorded against its expected NAV, or skipped by the user. */
 export type SipInstalment =
-  | { date: string; status: 'recorded'; amount: number; navDate: string; nav: number; units: number; imported?: SipImportMatch; added?: true }
+  | { date: string; status: 'recorded'; amount: number; navDate: string; nav: number; units: number; imported?: SipImportMatch; added?: true; review?: SipImportReview[] }
   | { date: string; status: 'skipped' }
 
 /** A SIP the user already runs with a provider; Finverse tracks its schedule and estimates units from published NAVs. */
@@ -25,6 +27,8 @@ export interface SipPlan {
   skipDate?: string
   /** Settled instalments, oldest first. Estimates only: imported holdings are never changed. */
   instalments?: SipInstalment[]
+  /** Due dates frozen before changing a schedule while their NAV is still unpublished. */
+  pending?: PendingSipInstalment[]
 }
 
 export const SIP_PROVIDERS = [
@@ -110,7 +114,7 @@ export function dueSipDates(plan: Pick<SipPlan, 'start' | 'day'>, today: string)
 /** The NAV an instalment is allotted at: the expected business day's NAV for equity schemes, otherwise the first published on or after the date. */
 function allotmentNav(date: string, today: string, navs: readonly { date: string; close: number }[], equityCalendar: boolean) {
   const published = navs.filter((item) => item.date >= date && item.date <= today && Number.isFinite(item.close) && item.close > 0)
-  const expected = equityCalendar ? nextFundBusinessDate(date, EQUITY_MF_MARKET_CALENDAR_2026) : undefined
+  const expected = equityCalendar ? nextFundBusinessDate(date, EQUITY_MF_MARKET_CALENDAR) : undefined
   if (expected?.status !== 'available') return published[0]
   // A later NAV with none for the expected day means the calendar and the publication disagree; fall back to publication order.
   return published.find((item) => item.date === expected.date) ?? (published.some((item) => item.date > expected.date) ? published[0] : undefined)
@@ -118,28 +122,70 @@ function allotmentNav(date: string, today: string, navs: readonly { date: string
 
 /** Settles due instalments in order; settlement stops at the first instalment whose NAV is not yet published. */
 export function settleSipPlan(plan: SipPlan, today: string, navs: readonly { date: string; close: number }[], equityCalendar = true): SipPlan {
-  if (plan.paused) return plan
   const settled: SipInstalment[] = []
   let start = plan.start
-  for (const date of dueSipDates(plan, today)) {
-    if (date === plan.skipDate) settled.push({ date, status: 'skipped' })
+  const frozen = plan.pending ?? []
+  for (const pending of frozen) {
+    if (pending.skipped) settled.push({ date: pending.date, status: 'skipped' })
     else {
-      const point = allotmentNav(date, today, navs, equityCalendar)
+      const point = allotmentNav(pending.date, today, navs, equityCalendar)
       if (!point) break
-      settled.push({ date, status: 'recorded', amount: plan.amount, navDate: point.date, nav: point.close, units: sipUnits(plan.amount, point.close) })
+      settled.push({ date: pending.date, status: 'recorded', amount: pending.amount, navDate: point.date, nav: point.close, units: sipUnits(pending.amount, point.close) })
     }
-    start = sipDateOnOrAfter(plan, dayAfter(date))
+  }
+  if (!frozen.length && plan.paused) return plan
+  if (!plan.paused && (!frozen.length || settled.length === frozen.length)) {
+    for (const date of dueSipDates(plan, today)) {
+      if (date < start) continue
+      if (date === plan.skipDate) settled.push({ date, status: 'skipped' })
+      else {
+        const point = allotmentNav(date, today, navs, equityCalendar)
+        if (!point) break
+        settled.push({ date, status: 'recorded', amount: plan.amount, navDate: point.date, nav: point.close, units: sipUnits(plan.amount, point.close) })
+      }
+      start = sipDateOnOrAfter(plan, dayAfter(date))
+    }
   }
   if (!settled.length) return plan
-  const { skipDate, ...rest } = plan
+  const { skipDate, pending: _pending, ...rest } = plan
+  const remainingFrozen = frozen.slice(settled.length)
   return {
-    ...rest, start, instalments: [...(plan.instalments ?? []), ...settled].slice(-MAX_SIP_INSTALMENTS),
+    ...rest, start, ...(remainingFrozen.length ? { pending: remainingFrozen } : {}), instalments: [...(plan.instalments ?? []), ...settled].slice(-MAX_SIP_INSTALMENTS),
     ...(skipDate && skipDate >= start ? { skipDate } : {}),
+  }
+}
+
+/** Freeze overdue unsettled dates with their current amount and skip state before editing a plan. */
+export function freezeDueSipInstalments(plan: SipPlan, today: string, keepDate?: string): SipPlan {
+  if (plan.paused) return plan
+  const dates = dueSipDates(plan, today).filter((date) => date !== keepDate)
+  if (!dates.length) return plan
+  const pending = [...(plan.pending ?? [])]
+  for (const date of dates) {
+    if (!pending.some((item) => item.date === date)) pending.push({ date, amount: plan.amount, skipped: date === plan.skipDate })
+  }
+  const start = sipDateOnOrAfter(plan, dayAfter(dates.at(-1)!))
+  const { skipDate, ...rest } = plan
+  return { ...rest, start, pending: pending.sort((a, b) => a.date.localeCompare(b.date)), ...(skipDate && skipDate > dates.at(-1)! ? { skipDate } : {}) }
+}
+
+/** Applies an edit to a saved plan without changing instalments that already fell due. */
+export function editSipPlan(previous: SipPlan, input: SipPlan, today: string): SipPlan {
+  // Skipping today's instalment, or undoing that skip, must still change today's.
+  const keepDate = input.skipDate === today || previous.skipDate === today ? today : undefined
+  const pending = freezeDueSipInstalments(previous, today, keepDate).pending ?? []
+  const lastSettled = [...(previous.instalments ?? []), ...pending].reduce((last, item) => item.date > last ? item.date : last, '')
+  const floor = lastSettled && dayAfter(lastSettled)
+  return {
+    ...input, start: input.start >= floor ? input.start : sipDateOnOrAfter({ day: input.day, start: floor }, floor),
+    ...(pending.length ? { pending } : {}),
   }
 }
 
 /** The earliest due instalment still waiting for its NAV, if any. */
 export function pendingSipDate(plan: SipPlan, today: string): string | undefined {
+  const frozen = plan.pending?.find((item) => !item.skipped)
+  if (frozen) return frozen.date
   if (plan.paused) return undefined
   return dueSipDates(plan, today).find((date) => date !== plan.skipDate)
 }
@@ -163,13 +209,23 @@ export function parseSipPlan(value: unknown): SipPlan | null {
     || typeof row.paused !== 'boolean'
     || (row.skipDate !== undefined && (typeof row.skipDate !== 'string' || !isCalendarDate(row.skipDate)))) return null
   const instalments = row.instalments === undefined ? [] : Array.isArray(row.instalments) && row.instalments.length <= MAX_SIP_INSTALMENTS ? row.instalments.map(parseInstalment) : [null]
-  if (instalments.some((item) => item === null)) return null
+  const pending = row.pending === undefined ? [] : Array.isArray(row.pending) && row.pending.length <= 24 ? row.pending.map(parsePendingInstalment) : [null]
+  if (instalments.some((item) => item === null) || pending.some((item) => item === null)) return null
   return {
     id, schemeCode: row.schemeCode, schemeName: name, amount, day: row.day, start: row.start,
     provider: row.provider as string, method: row.method as string, paused: row.paused,
     ...(row.skipDate ? { skipDate: row.skipDate as string } : {}),
     ...(instalments.length ? { instalments: instalments as SipInstalment[] } : {}),
+    ...(pending.length ? { pending: pending as PendingSipInstalment[] } : {}),
   }
+}
+
+function parsePendingInstalment(value: unknown): PendingSipInstalment | null {
+  if (!value || typeof value !== 'object') return null
+  const row = value as Record<string, unknown>
+  return typeof row.date === 'string' && isCalendarDate(row.date) && typeof row.amount === 'number'
+    && parseSipAmount(String(row.amount)) === row.amount && typeof row.skipped === 'boolean'
+    ? { date: row.date, amount: row.amount, skipped: row.skipped } : null
 }
 
 function parseInstalment(value: unknown): SipInstalment | null {
@@ -183,9 +239,22 @@ function parseInstalment(value: unknown): SipInstalment | null {
   if (row.imported !== undefined) {
     const match = row.imported as Record<string, unknown> | null
     if (!match || typeof match.statementDate !== 'string' || !isCalendarDate(match.statementDate)
+      || (match.accountId !== undefined && (typeof match.accountId !== 'string' || !match.accountId))
+      || (match.importId !== undefined && (typeof match.importId !== 'string' || !match.importId))
+      || (match.carriedImportIds !== undefined && (!Array.isArray(match.carriedImportIds) || match.carriedImportIds.length > 100 || match.carriedImportIds.some((id) => typeof id !== 'string' || !id)))
       || (match.units !== undefined && !positive(match.units)) || (match.nav !== undefined && !positive(match.nav))) return null
-    imported = { statementDate: match.statementDate, ...(match.units !== undefined ? { units: match.units as number } : {}), ...(match.nav !== undefined ? { nav: match.nav as number } : {}) }
+    imported = { statementDate: match.statementDate, ...(match.accountId ? { accountId: match.accountId as string } : {}), ...(match.importId ? { importId: match.importId as string } : {}), ...(Array.isArray(match.carriedImportIds) && match.carriedImportIds.length ? { carriedImportIds: match.carriedImportIds as string[] } : {}), ...(match.units !== undefined ? { units: match.units as number } : {}), ...(match.nav !== undefined ? { nav: match.nav as number } : {}) }
   }
   if (row.added !== undefined && row.added !== true) return null
-  return { date: row.date, status: 'recorded', amount: row.amount, navDate: row.navDate, nav: row.nav, units: row.units, ...(imported ? { imported } : {}), ...(row.added ? { added: true as const } : {}) }
+  const review = row.review === undefined ? [] : Array.isArray(row.review) && row.review.length <= 20 ? row.review.map(parseSipImportReview) : [null]
+  if (review.some((answer) => answer === null) || (review.length && imported)) return null
+  return { date: row.date, status: 'recorded', amount: row.amount, navDate: row.navDate, nav: row.nav, units: row.units, ...(imported ? { imported } : {}), ...(row.added ? { added: true as const } : {}), ...(review.length ? { review: review as SipImportReview[] } : {}) }
+}
+
+function parseSipImportReview(value: unknown): SipImportReview | null {
+  if (!value || typeof value !== 'object') return null
+  const row = value as Record<string, unknown>
+  return typeof row.accountId === 'string' && !!row.accountId && typeof row.importId === 'string' && !!row.importId
+    && typeof row.statementDate === 'string' && isCalendarDate(row.statementDate)
+    ? { accountId: row.accountId, importId: row.importId, statementDate: row.statementDate } : null
 }

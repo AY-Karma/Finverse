@@ -24,7 +24,7 @@ it('simulates a next import that covers recorded instalments and matches the lat
   const folios = JSON.parse(localStorage.getItem('finverse:folios')!) as Folio[]
   const [reconciled] = reconcileSipImports([settled], folios)
   expect(reconciled.instalments!.map((item) => item.status === 'recorded' && item.imported)).toEqual([
-    { statementDate: '2026-11-22' },
-    { statementDate: '2026-11-22', units: 53.93, nav: expect.any(Number) },
+    undefined,
+    { accountId: 'sample-account', importId: 'sample-2026-11-22', statementDate: '2026-11-22', units: 53.93, nav: expect.any(Number) },
   ])
 })

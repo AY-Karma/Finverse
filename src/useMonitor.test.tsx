@@ -161,3 +161,34 @@ describe('monitor workspace reload', () => {
     } finally { await act(async () => root.unmount()) }
   })
 })
+
+describe('recurring SIP NAV checks', () => {
+  it('asks only once the instalment\'s NAV should be out, and once across screens and reloads', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    const at = (time: string) => vi.setSystemTime(new Date(`${time}+05:30`))
+    const fetcher = vi.fn<typeof fetch>(async () => Response.json({ points: [{ date: '2026-12-30', close: 100 }] }))
+    vi.stubGlobal('fetch', fetcher)
+    state.allowExternalData = true
+    localStorage.setItem(MONITOR_STORAGE_KEY, JSON.stringify({ version: 1, ...emptyMonitorState(), sipPlans: [
+      { id: 'p', schemeCode: 122639, schemeName: 'Fund Direct Growth', amount: 5000, day: 30, start: '2026-12-30', provider: 'groww', method: 'Provider AutoPay', paused: false },
+    ] }))
+    const controllers: MonitorController[] = []
+    const Capture = ({ index }: { index: number }) => { controllers[index] = useMonitor(); return null }
+    const open = async () => {
+      const root = createRoot(document.createElement('div'))
+      await act(async () => root.render(<><Capture index={0} /><Capture index={1} /></>))
+      await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)) })
+      await act(async () => root.unmount())
+    }
+    try {
+      for (const time of ['2026-12-30T09:00:00', '2026-12-30T22:00:00']) { at(time); await open() }
+      expect(fetcher).not.toHaveBeenCalled()
+      at('2026-12-30T23:17:00')
+      await open()
+      expect(fetcher).toHaveBeenCalledTimes(1)
+      expect(controllers[0].sipPlans[0].instalments).toMatchObject([{ date: '2026-12-30', nav: 100 }])
+      await open()
+      expect(fetcher).toHaveBeenCalledTimes(1)
+    } finally { vi.unstubAllGlobals() }
+  })
+})

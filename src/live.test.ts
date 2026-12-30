@@ -179,7 +179,7 @@ describe('market data client', () => {
       : [{ date: '24-09-2026', nav: '90' }, { date: '28-09-2026', nav: '99' }, { date: '27-09-2026', nav: '0' }, { date: 'invalid', nav: '999' }, { date: '25-09-2026', nav: '100' }, { date: '28-09-2026', nav: '98' }] })))
     const result = await fetchLiveQuotes([fund], {})
     expect(result.quotes[quoteKey(fund)]).toMatchObject({ price: 99, change: -1, changePct: -1, at: Date.parse('2026-09-28T00:00:00+05:30') })
-    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(fetch).toHaveBeenCalledTimes(2)
   })
 
   it.each(['failed'])('retains the latest NAV without inventing a move when prior history is %s', async (history) => {
@@ -302,14 +302,14 @@ describe('market data client', () => {
   })
 
   it('accepts a scheduled newly published NAV and reuses the completed same-day publication', async () => {
-    vi.useFakeTimers()
+    vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-09-25T04:37:00Z'))
     try {
       const fund: Position = { ...position('Fund Direct Growth'), type: 'mutual-fund', mfScheme: { code: 881, name: 'Fund Direct Growth', source: 'confirmed' } }
       const stock = position('INFY')
       let published = false
       const fetcher = vi.fn<typeof fetch>(async (url) => String(url).startsWith('/api/quotes')
-        ? Response.json({ fetchedAt: new Date().toISOString(), quotes: [{ symbol: 'INFY.NS', price: 200, change: 2, marketTime: new Date().toISOString(), source: 'yahoo' }] })
+        ? Response.json({ fetchedAt: new Date().toISOString(), quotes: [{ symbol: 'INFY.NS', price: 200, change: 2, marketTime: new Date(Math.min(Date.now(), Date.parse('2026-09-25T10:00:00Z'))).toISOString(), source: 'yahoo' }] })
         : Response.json({ data: published
           ? [{ date: '25-09-2026', nav: '125' }, { date: '24-09-2026', nav: '120' }]
           : [{ date: '24-09-2026', nav: '120' }, { date: '23-09-2026', nav: '119' }] }))
@@ -319,14 +319,14 @@ describe('market data client', () => {
       const initial = await fetchLiveQuotes(holdings, {})
       expect(investmentWorkspace.readSnapshot({ folios, quotes: initial.quotes })).toMatchObject({ dailyChange: 2, dailyChangeCount: 1, sessionHoldingCount: 1 })
       published = true
-      vi.setSystemTime(new Date('2026-09-25T08:37:00Z'))
+      vi.setSystemTime(new Date('2026-09-25T17:47:00Z'))
       const updated = await fetchLiveQuotes(holdings, initial.quotes)
       expect(updated).toMatchObject({ updated: 2, failed: 0 })
       expect(updated.quotes[quoteKey(fund)]).toMatchObject({ at: Date.parse('2026-09-25T00:00:00+05:30'), change: 5 })
       expect(investmentWorkspace.readSnapshot({ folios, quotes: updated.quotes })).toMatchObject({ dailyChange: 7, dailyChangeCount: 2, sessionHoldingCount: 2 })
-      vi.setSystemTime(new Date('2026-09-25T12:37:00Z'))
+      vi.setSystemTime(new Date('2026-09-25T21:41:00Z'))
       expect(await fetchLiveQuotes(holdings, updated.quotes)).toMatchObject({ updated: 1, skipped: 1 })
-      expect(fetcher).toHaveBeenCalledTimes(5)
+      expect(fetcher).toHaveBeenCalledTimes(7)
     } finally { vi.useRealTimers() }
   })
 
@@ -370,12 +370,13 @@ describe('market data client', () => {
     const range = [new Date('2026-09-01T00:00:00Z'), new Date('2026-09-23T00:00:00Z')] as const
     await expect(fetchNavHistory({ ...fund, name: 'Changed alias' }, ...range)).resolves.toEqual([{ date: '2026-09-22', close: 77.5 }])
     expect(fetcher.mock.calls.map(([url]) => String(url))).toEqual([
+      '/api/schemeNavs?codes=42',
       expect.stringMatching(/^https:\/\/api\.mfapi\.in\/mf\/42\?startDate=\d{4}-\d{2}-\d{2}&endDate=\d{4}-\d{2}-\d{2}$/),
       'https://api.mfapi.in/mf/42?startDate=2026-09-01&endDate=2026-09-23',
     ])
     expect(stored.has('finverse:history:v2:mfapi:42')).toBe(true)
     await expect(fetchNavHistory({ ...fund, name: 'Another alias' }, ...range)).resolves.toHaveLength(1)
-    expect(fetcher).toHaveBeenCalledTimes(2)
+    expect(fetcher).toHaveBeenCalledTimes(3)
     await fetchNavHistory({ ...fund, mfScheme: { ...fund.mfScheme!, code: 43 } }, ...range)
     expect(String(fetcher.mock.calls.at(-1)?.[0])).toContain('/mf/43?')
   })

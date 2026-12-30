@@ -19,14 +19,15 @@ import { marketData } from './marketData'
 import type { LiveQuotesResult } from './live'
 import type { ImportRowIssue } from './spreadsheet'
 import { createWorkspaceArchive } from './workspaceArchive'
-import { canConfirmFundScheme, type FundSchemeCandidate } from './fundSchemes'
+import { canConfirmFundScheme, hasCompatibleFundScheme, type FundSchemeCandidate } from './fundSchemes'
 import { applyNsePricing, preferNsePricing, type NsePricingCandidate } from './nsePricing'
 import { nextNavRefreshAt as navRefreshDeadline } from './navRefreshSchedule'
+import { navUpdateNeeded } from './navChecks'
 import { loadCachedQuotes, saveCachedQuotes } from './liveQuoteCache'
 import { BSE_PRICING_NOTICE, hasInrDenomination, normalizePosition, repairMisreadFunds } from './instruments'
 import { combinedPositionMembers, hasSupportedValuationCurrency, quoteKey } from './valuation'
 import { loadMonitorState, MONITOR_CHANGED, MONITOR_STORAGE_KEY, saveMonitorState } from './monitor'
-import { applySipEstimates } from './sipHoldings'
+import { answerSipImport as applySipImportAnswer, applySipEstimates } from './sipHoldings'
 import type { SipPlan } from './sipPlans'
 import { remapMonitorReferences } from './workspaceReferences'
 import { captureWorkspaceRecords, workspaceWritesBlocked, writeWorkspaceRecords } from './workspaceStorage'
@@ -37,6 +38,7 @@ import {
   MANUAL_REFRESH_COOLDOWN_MS,
   CLOSED_QUOTE_RECHECK_MS,
   manualRefreshCheck,
+  fetchNavByCode,
   recordManualRefresh,
 } from './live'
 import { randomId } from './randomId'
@@ -53,7 +55,6 @@ const FAILED_QUOTE_REFRESH_MS = 30_000
 const MAX_SNAPSHOT_WAIT_MS = 10 * 60_000
 const MAX_REFRESH_BACKOFF_MS = 5 * 60_000
 const CLOSED_QUOTE_RETRY_MS = 15 * 60_000
-const NAV_SLOT_WINDOW_MS = 60_000
 const EMPTY_QUOTES: Record<string, LiveQuote> = {}
 
 export interface ImportPreview {
@@ -91,6 +92,7 @@ interface Store {
   sipPlans: SipPlan[]
   /** Adds SIP estimates to, or removes them from, the holding. Returns false when the workspace cannot be written. */
   setSipEstimatesAdded: (planId: string, dates: string[], added: boolean) => boolean
+  answerSipImport: (planId: string, date: string, review: { accountId: string; importId: string; statementDate: string }, yes: boolean) => boolean
   confirmFundScheme: (holdingId: string, candidate: FundSchemeCandidate) => Promise<void>
   confirmInstrument: (holdingId: string, correction: InstrumentCorrection) => Promise<void>
   confirmNsePricing: (holdingId: string, candidate: NsePricingCandidate) => Promise<void>
@@ -488,6 +490,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return true
   }, [workspaceChanged])
 
+  const answerSipImport = useCallback((planId: string, date: string, review: { accountId: string; importId: string; statementDate: string }, yes: boolean): boolean => {
+    if (workspaceChanged) return false
+    const loaded = loadMonitorState()
+    if (loaded.error) return false
+    const sipPlans = (loaded.state.sipPlans ?? []).map((plan) => plan.id === planId ? applySipImportAnswer(plan, date, review, yes) : plan)
+    if (!saveMonitorState({ ...loaded.state, sipPlans })) return false
+    window.dispatchEvent(new CustomEvent(MONITOR_CHANGED, { detail: null }))
+    return true
+  }, [workspaceChanged])
+
   const exportPortfolio = useCallback(async (format: 'backup' | 'csv') => {
     setWorkspaceError('')
     try {
@@ -512,7 +524,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, [folios, importedHoldings, settings, portfolioHistory])
 
-  // Equities and scheduled NAV batches have independent request lifecycles.
+  // Equities and NAV checks have independent request lifecycles.
   const refreshQuoteGroup = useCallback(async (group: 'equity' | 'nav'): Promise<LiveQuotesResult | null> => {
     if (!settings.allowExternalData || workspaceChangedRef.current) return null
     assertCurrentWorkspace()
@@ -715,24 +727,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!settings.allowExternalData || !positionsRef.current.some((position) => position.type === 'mutual-fund')) return
     let active = true
     let timer: ReturnType<typeof setTimeout>
-    const schedule = () => {
-      const scheduledAt = navRefreshDeadline()
-      timer = setTimeout(() => {
-        if (!active) return
-        schedule()
-        const lateness = Date.now() - scheduledAt
-        // A suspended tab skips missed windows rather than fetching on return.
-        if (document.hidden || lateness < 0 || lateness >= NAV_SLOT_WINDOW_MS) return
-        void refreshQuoteGroup('nav').catch(() => {
-          // Permission, workspace or identity changes cancel the old request.
-        })
-      }, Math.max(0, scheduledAt - Date.now()))
+    const check = (retry = true) => {
+      if (!active || document.hidden) return
+      const funds = positionsRef.current.filter((position) => position.type === 'mutual-fund' && hasCompatibleFundScheme(position))
+      if (!funds.some((fund) => navUpdateNeeded(fund.mfScheme!.code, liveQuotesRef.current[quoteKey(fund)]?.at))) return
+      // Watched funds asked for now travel in the same request.
+      for (const { security, active } of loadMonitorState().state.rules) if (active && security?.kind === 'fund') void fetchNavByCode(security.code)
+      // A folio save cancels the request; its answer is still saved, so one more pass applies it.
+      void refreshQuoteGroup('nav').catch(() => { if (retry && !workspaceChangedRef.current) check(false) })
     }
+    const schedule = () => {
+      timer = setTimeout(() => { schedule(); check() }, Math.max(0, navRefreshDeadline() - Date.now()))
+    }
+    const visibility = () => check()
+    check()
     schedule()
+    document.addEventListener('visibilitychange', visibility)
     return () => {
       active = false
       activeNavController.current?.abort()
       clearTimeout(timer)
+      document.removeEventListener('visibilitychange', visibility)
     }
   }, [folioRefreshKey, settings.allowExternalData, positions.length, refreshQuoteGroup])
 
@@ -778,6 +793,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     exportPortfolio,
     sipPlans,
     setSipEstimatesAdded,
+    answerSipImport,
     confirmFundScheme,
     confirmInstrument,
     confirmNsePricing,
@@ -786,7 +802,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     refreshNow,
   }), [folios, positions, rawPositions, liveQuotes, snapshot, portfolioHistory, marketDataRefreshing,
     marketDataResult, removeFolio, confirmFolioUnchanged, settings, setSettings, previewFile, commitImport, commitImports,
-    undoLastImport, exportPortfolio, sipPlans, setSipEstimatesAdded, confirmFundScheme, confirmInstrument, confirmNsePricing, workspaceChanged, settingsSaveFailed, refreshNow])
+    undoLastImport, exportPortfolio, sipPlans, setSipEstimatesAdded, answerSipImport, confirmFundScheme, confirmInstrument, confirmNsePricing, workspaceChanged, settingsSaveFailed, refreshNow])
 
   return <StoreContext.Provider value={value}>
     {!!snapshot.unsupportedCurrencyCount && <div className="folio-save-warning" role="status"><span>Partial INR totals. {snapshot.unsupportedCurrencyCount} holding{snapshot.unsupportedCurrencyCount === 1 ? '' : 's'} in unsupported native currencies excluded. Original amounts remain in exports.</span></div>}

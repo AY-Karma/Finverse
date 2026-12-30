@@ -35,7 +35,7 @@
 
 **Imports.** Use the holdings export from Zerodha, Groww, INDmoney, Angel One or any `.xlsx`, `.xls` or `.csv` file. Add an account or update an existing one; every update shows the position changes and new totals before saving, and the previous statement is kept for undo.
 
-**Prices.** Stock and index quotes refresh during NSE sessions from a public snapshot feed (not broker streaming). Mutual-fund NAVs are checked at MFAPI's published daily slots. Listings are matched to NSE by ISIN; nothing is guessed.
+**Prices.** Stock and index quotes refresh during NSE sessions from a public snapshot feed (not broker streaming). Mutual-fund NAVs, for holdings and recurring SIPs, come from AMFI first with MFAPI as the backup. The app asks only when a newer NAV could be out: on opening it, on returning to it, or at 11:17 pm, with later retries for a late NAV. Listings are matched to NSE by ISIN; nothing is guessed.
 
 **SIPs.** Track recurring SIPs per confirmed scheme. Finverse estimates each instalment's NAV date from the NSE MF calendar; you choose which recorded instalments to add to a holding until your next statement confirms them.
 

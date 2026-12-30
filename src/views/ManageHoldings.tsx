@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { useStore } from '../useStore'
 import { ActionIcon } from './ActionIcon'
@@ -53,9 +53,6 @@ export function ManageHoldings({ onRequestImport, reviewOpen, onReviewListings }
   const [reviewingId, setReviewingId] = useState<string | null>(null)
   const [reviewedId, setReviewedId] = useState<string | null>(null)
   const [reviewError, setReviewError] = useState('')
-  const [actionsOpen, setActionsOpen] = useState(false)
-  const actionsId = useId()
-  const actionsTriggerRef = useRef<HTMLButtonElement>(null)
   const [restoreActionsTarget, setRestoreActionsTarget] = useState<HTMLDivElement | null>(null)
 
   useEffect(() => {
@@ -101,8 +98,6 @@ export function ManageHoldings({ onRequestImport, reviewOpen, onReviewListings }
     finally { busyRef.current = false; setReviewingId(null) }
   }
 
-  const undoImport = undoImportFolioId && <UndoImportButton tile={phone} targetId={undoImportFolioId} targetName={privateValue(folios.find((folio) => folio.id === undoImportFolioId)?.name ?? '', hideValues)} onConfirm={undoLastImport} />
-
   const folioActions = (folio: typeof folios[number]) => <>
     <div className="folio-review-actions">
       <button type="button" className="btn btn--secondary btn--small" aria-haspopup="dialog" disabled={workspaceReadOnly || reviewingId !== null} aria-label={phone ? 'Update folio' : undefined} onClick={() => onRequestImport(folio.id)}>{phone ? 'Update' : 'Update folio'}</button>
@@ -116,30 +111,14 @@ export function ManageHoldings({ onRequestImport, reviewOpen, onReviewListings }
     <div className="panel-head">
       <h2 className="panel-title"><ActionIcon name="holdings" />Manage holdings</h2>
     </div>
-    {phone ? <div className="manage-tiles">
+    <div className="manage-tiles">
       <button className="manage-tile manage-tile--primary" type="button" aria-haspopup="dialog" onClick={() => onRequestImport()}><ActionIcon name="import" />Import</button>
       {hasPositions && <button className="manage-tile" type="button" title="Download all holdings as a CSV file." onClick={() => void exportPortfolio('csv')}><ActionIcon name="export" />Export</button>}
       <button className="manage-tile" type="button" title="Download a complete workspace backup as an Excel file." onClick={() => void exportPortfolio('backup')}><ActionIcon name="backup" />Back up</button>
       <div className="manage-restore-actions" ref={setRestoreActionsTarget} />
-      {undoImport}
-    </div> : <div className="manage-actions" onKeyDown={(event) => {
-      if (event.key !== 'Escape' || !actionsOpen) return
-      setActionsOpen(false)
-      actionsTriggerRef.current?.focus()
-    }}>
-      <div className="manage-import-control">
-      <button className="btn btn--import" type="button" aria-haspopup="dialog" title="Choose a broker or local file to add or update holdings." onClick={() => onRequestImport()}><ActionIcon name="import" />Import holdings</button>
-      <button ref={actionsTriggerRef} className="btn btn--import manage-actions-toggle" type="button" aria-label="More holdings actions" aria-expanded={actionsOpen} aria-controls={actionsId} onClick={() => setActionsOpen(!actionsOpen)}><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m8 6 4 4-4 4" /></svg></button>
-      </div>
-      <div id={actionsId} className="manage-actions-reveal" data-open={actionsOpen} aria-hidden={!actionsOpen} inert={!actionsOpen}>
-      <div className="manage-actions-clip"><div className="manage-actions-list">
-      {hasPositions && <button className="btn btn--secondary btn--small" type="button" title="Download all holdings as a CSV file." onClick={() => void exportPortfolio('csv')}>Export CSV</button>}
-      <button className="btn btn--secondary btn--small" type="button" title="Download a complete workspace backup as an Excel file." onClick={() => void exportPortfolio('backup')}>Download backup</button>
-      {undoImport}
-      <div className="manage-restore-actions" ref={setRestoreActionsTarget} />
-      </div></div></div>
-    </div>}
-    <WorkspaceRestore actionsTarget={restoreActionsTarget} tile={phone} />
+      {undoImportFolioId && <UndoImportButton targetId={undoImportFolioId} targetName={privateValue(folios.find((folio) => folio.id === undoImportFolioId)?.name ?? '', hideValues)} onConfirm={undoLastImport} />}
+    </div>
+    <WorkspaceRestore actionsTarget={restoreActionsTarget} tile />
     {folios.length > 0 && <div className={`imported-statements imported-portfolio${phone ? ' imported-portfolio--phone' : ''}`}>
       {phone ? <>
         <h3 className="portfolio-facts-title">Imported portfolio</h3>

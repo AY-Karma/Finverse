@@ -17,6 +17,7 @@ import { handleEconomicCalendarRequest } from './api/economicCalendar'
 import { handleMarketMoodRequest } from './api/marketMood'
 import { handleWeekPositioningRequest } from './api/weekPositioning'
 import { handleHealthReferenceRequest } from './api/healthReference'
+import { handleSchemeNavsRequest } from './api/schemeNavs'
 
 function localMarketDataApi(): Plugin {
   const handlers = new Map([
@@ -29,6 +30,7 @@ function localMarketDataApi(): Plugin {
     ['/api/marketMood', handleMarketMoodRequest],
     ['/api/weekPositioning', handleWeekPositioningRequest],
     ['/api/healthReference', handleHealthReferenceRequest],
+    ['/api/schemeNavs', handleSchemeNavsRequest],
   ])
   return {
     name: 'finverse-local-market-data-api',
